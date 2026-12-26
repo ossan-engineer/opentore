@@ -137,27 +137,28 @@ export function WorkoutScreen({
         ? '完了済みセットだけを履歴に保存します。未完了セットは保存されません。'
         : '完了したトレーニングを履歴に保存します。',
       action: () => {
-        update((s) =>
-          s.active
-            ? {
-                ...s,
-                history: [
-                  {
-                    ...s.active,
-                    finishedAt: Date.now(),
-                    exercises: s.active.exercises
-                      .map((e) => ({ ...e, sets: e.sets.filter((x) => x.done) }))
-                      .filter((e) => e.sets.length),
-                  },
-                  ...s.history,
-                ],
-                active: null,
-                rest: null,
-              }
-            : s,
+        update(
+          (s) =>
+            s.active
+              ? {
+                  ...s,
+                  history: [
+                    {
+                      ...s.active,
+                      finishedAt: Date.now(),
+                      exercises: s.active.exercises
+                        .map((e) => ({ ...e, sets: e.sets.filter((x) => x.done) }))
+                        .filter((e) => e.sets.length),
+                    },
+                    ...s.history,
+                  ],
+                  active: null,
+                  rest: null,
+                }
+              : s,
+          () => setToast('トレーニングを保存しました'),
         );
         setTab('history');
-        setToast('トレーニングを保存しました');
       },
     });
   };

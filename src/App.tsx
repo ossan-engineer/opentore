@@ -46,11 +46,13 @@ export default function App() {
   const [detail, setDetail] = useState<Workout | null>(null);
   const [confirm, setConfirm] = useState<Confirmation | null>(null);
   const latest = useRef<State | null>(null);
+  const persisted = useRef<State | null>(null);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const timerAlert = useRef<number | null>(null);
   useEffect(() => {
     loadState()
       .then((s) => {
+        persisted.current = s;
         latest.current = s;
         setState(s);
         setNow(Date.now());
@@ -63,19 +65,22 @@ export default function App() {
     const id = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(id);
   }, []);
-  const update = (fn: (s: State) => State) => {
+  const update = (fn: (s: State) => State, onSaved?: () => void) => {
     if (!latest.current) return;
     const next = fn(latest.current);
     latest.current = next;
     setState(next);
     queue.current = queue.current
-      .catch(() => {})
-      .then(() => saveState(next))
+      .then(async () => {
+        if (!persisted.current) throw Error('Missing initial state');
+        await saveState(persisted.current, next);
+        persisted.current = next;
+        setError('');
+        onSaved?.();
+      })
       .catch(() => {
         setError('データの保存に失敗しました。設定からバックアップを取得してください。');
-        throw new Error('IndexedDB write failed');
       });
-    queue.current.catch(() => {});
   };
   const restEnd = state?.rest?.end ?? 0;
   useEffect(() => {

@@ -13,7 +13,8 @@ import {
   Typography,
 } from '@mui/material';
 import { type ChangeEvent, useRef, useState } from 'react';
-import { isState, type State } from '../../models/model';
+import type { State } from '../../models/model';
+import { readBackup as parseBackup, toBackup } from '../../models/storage';
 import type { UpdateState } from '../types';
 
 const repository = `https://github.com/${import.meta.env.SOURCE_REPOSITORY}`;
@@ -33,7 +34,9 @@ export function SettingsScreen({
   const [backup, setBackup] = useState<State | null>(null);
   const upload = useRef<HTMLInputElement>(null);
   const download = () => {
-    const file = new Blob([JSON.stringify(latest.current, null, 2)], { type: 'application/json' });
+    const file = new Blob([JSON.stringify(toBackup(latest.current ?? state), null, 2)], {
+      type: 'application/json',
+    });
     const url = URL.createObjectURL(file);
     const a = document.createElement('a');
     a.href = url;
@@ -48,8 +51,7 @@ export function SettingsScreen({
     if (!file) return;
     try {
       const b: unknown = JSON.parse(await file.text());
-      if (!isState(b)) throw Error();
-      setBackup(b);
+      setBackup(parseBackup(b));
     } catch {
       setToast('有効なOpenToreのバックアップではありません');
     }
@@ -131,9 +133,11 @@ export function SettingsScreen({
             variant="contained"
             onClick={() => {
               if (backup) {
-                update(() => backup);
+                update(
+                  () => backup,
+                  () => setToast('復元しました'),
+                );
                 setBackup(null);
-                setToast('復元しました');
               }
             }}
           >
