@@ -24,4 +24,4 @@ OpenTore は、記録をブラウザに保存する日本語の筋トレアプ�
 
 ## 提出
 
-[参加ガイド](CONTRIBUTING.md) に従って GitHub Flow を使います。最新の main から作業ブランチを切り、コミットと PR タイトルは英語の Conventional Commits、Issue と PR 本文は日本語で書きます。関連 Issue を参照し、レビュー後の取り込みには Squash and merge を使います。
+[参加ガイド](CONTRIBUTING.md) に従って GitHub Flow を使います。最新の main から英語名の作業ブランチを切ります。コミットメッセージと PR タイトルは Conventional Commits 形式で、プレフィックスは英語、説明は日本語で書きます。Issue と PR 本文も日本語で書きます。関連 Issue を参照し、レビュー後の取り込みには Squash and merge を使います。

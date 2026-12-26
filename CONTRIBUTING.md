@@ -41,7 +41,7 @@ Lint、整形、import の整理をプロジェクトで固定した Biome に�
 GitHub Flow を採用します。最新の `main` から変更目的ごとにブランチを作り、プルリクエスト（PR）で取り込みます。
 
 - ブランチ名は `feat/123-workout-history` のように目的、関連 Issue 番号、英語の概要を組み合わせます。Issue がなければ番号は省略できます。
-- コミットメッセージと PR タイトルは英語の Conventional Commits 形式で書きます。例は `fix(timer): restore the remaining rest time` です。
+- コミットメッセージと PR タイトルは Conventional Commits 形式に統一します。種別と任意のスコープは英語、説明は日本語で書きます。例は `fix(timer): 休憩タイマーの残り時間を復元する` です。コミットの本文も日本語で書きます。
 - Issue と PR 本文は日本語で記載し、対応する Issue があれば PR 本文から参照します。
 - レビューと動作確認を終えた PR は Squash and merge で取り込みます。最終コミットの件名には PR タイトルを使います。
 - リリースには Semantic Versioning を採用し、タグは `vX.Y.Z` 形式にします。
