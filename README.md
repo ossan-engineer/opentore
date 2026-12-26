@@ -21,11 +21,16 @@ OpenTore は、スマートフォンのブラウザで使える日本語の筋�
 
 ## ローカルで起動する
 
-Node.js 20.9 以上と npm を使用します。動作確認には Node.js 24 を使っています。
+開発には [Node.js 24.22.1](.node-version) と npm を使用します。
 
 ```sh
 git clone https://github.com/ossan-engineer/opentore.git
 cd opentore
+```
+
+nodenv を使う場合は、プロジェクトのルートで `nodenv install -s "$(cat .node-version)"` を実行します。`node -v` が `v24.22.1` になっていることを確認してください。別のバージョンが表示されたら、`nodenv exec node -v` と比較し、シェルの初期化設定や PATH の優先順位を確認してください。
+
+```sh
 npm ci
 npm run dev
 ```
