@@ -8,11 +8,11 @@
 2. [README](README.md) の環境を用意し、次のコマンドで確認します。
 
 ```sh
-npm ci
-npx playwright install chromium
-npm run typecheck
-npm run build
-npm test
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+pnpm typecheck
+pnpm build
+pnpm test
 ```
 
 3. テスト時は開発サーバーを停止してください。Playwright がポート 3000 でビルド済みのサイトを起動します。
