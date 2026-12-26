@@ -1,0 +1,146 @@
+import Download from '@mui/icons-material/Download';
+import Upload from '@mui/icons-material/Upload';
+import {
+  Button,
+  Card,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  MenuItem,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
+import { type ChangeEvent, useRef, useState } from 'react';
+import { isState, type State } from '../../models/model';
+import type { UpdateState } from '../types';
+
+const repository = `https://github.com/${import.meta.env.SOURCE_REPOSITORY}`;
+const revision = import.meta.env.SOURCE_REVISION;
+
+export function SettingsScreen({
+  state,
+  latest,
+  update,
+  setToast,
+}: {
+  state: State;
+  latest: React.RefObject<State | null>;
+  update: UpdateState;
+  setToast: (message: string) => void;
+}) {
+  const [backup, setBackup] = useState<State | null>(null);
+  const upload = useRef<HTMLInputElement>(null);
+  const download = () => {
+    const file = new Blob([JSON.stringify(latest.current, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `opentore-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setToast('バックアップを書き出しました');
+  };
+  const readBackup = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const b: unknown = JSON.parse(await file.text());
+      if (!isState(b)) throw Error();
+      setBackup(b);
+    } catch {
+      setToast('有効なOpenToreのバックアップではありません');
+    }
+  };
+  return (
+    <>
+      {' '}
+      <Stack gap={2}>
+        <Card sx={{ p: 2 }}>
+          <Typography variant="h6" sx={{ mb: 2 }}>
+            休憩タイマー
+          </Typography>
+          <TextField
+            select
+            fullWidth
+            label="デフォルト休憩時間"
+            value={state.restSeconds}
+            onChange={(e) => update((s) => ({ ...s, restSeconds: +e.target.value }))}
+          >
+            {[15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 600].map((s) => (
+              <MenuItem key={s} value={s}>
+                {s} 秒
+              </MenuItem>
+            ))}
+          </TextField>
+        </Card>
+        <Card sx={{ p: 2 }}>
+          <Typography variant="h6" sx={{ mb: 1 }}>
+            データ管理
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            記録はこの端末のIndexedDBに保存されます。端末変更やブラウザデータ削除に備え、定期的にバックアップしてください。
+          </Typography>
+          <Stack gap={1}>
+            <Button variant="outlined" startIcon={<Download />} onClick={download}>
+              バックアップを書き出す
+            </Button>
+            <Button
+              variant="outlined"
+              startIcon={<Upload />}
+              onClick={() => upload.current?.click()}
+            >
+              バックアップを復元
+            </Button>
+            <input
+              type="file"
+              accept=".json,application/json"
+              hidden
+              ref={upload}
+              onChange={readBackup}
+            />
+          </Stack>
+        </Card>
+        <Card sx={{ p: 2 }}>
+          <Typography variant="h6" sx={{ mb: 1 }}>
+            ホーム画面に追加
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            iPhoneのSafariでは共有メニューから「ホーム画面に追加」。Androidではブラウザのメニューからインストールできます。起動や再読み込みにはインターネット接続が必要です。
+          </Typography>
+        </Card>
+        <Card sx={{ p: 2 }}>
+          <Typography variant="h6">OpenTore</Typography>
+          <Stack gap={1} sx={{ mt: 1 }}>
+            <a href={`${repository}/tree/${revision}`}>ソースコード</a>
+            <a href={`${repository}/blob/${revision}/LICENSE`}>ライセンス（AGPL v3）</a>
+          </Stack>
+        </Card>
+      </Stack>
+      <Dialog open={!!backup} onClose={() => setBackup(null)}>
+        <DialogTitle>バックアップを復元しますか？</DialogTitle>
+        <DialogContent>
+          現在のデータを置き換えます。復元する履歴は {backup?.history.length} 件、ルーティンは{' '}
+          {backup?.routines.length} 件です。
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setBackup(null)}>キャンセル</Button>
+          <Button
+            variant="contained"
+            onClick={() => {
+              if (backup) {
+                update(() => backup);
+                setBackup(null);
+                setToast('復元しました');
+              }
+            }}
+          >
+            復元
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </>
+  );
+}
