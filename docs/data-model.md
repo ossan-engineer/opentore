@@ -6,12 +6,12 @@
 
 DB 名は `repbase-v1`、Dexie のバージョンは 3 です。各ストアの主キーは文字列の `id` です。
 
-| ストア | キー | 内容 |
-| --- | --- | --- |
+| ストア   | キー            | 内容                                                    |
+| -------- | --------------- | ------------------------------------------------------- |
 | workouts | ワークアウト ID | position と value（Workout）。進行中も履歴も1件ずつ保存 |
-| routines | ルーティン ID | position と value（Routine） |
-| session | current | activeId（進行中の ID または null）と rest |
-| settings | preferences | restSeconds |
+| routines | ルーティン ID   | position と value（Routine）                            |
+| session  | current         | activeId（進行中の ID または null）と rest              |
+| settings | preferences     | restSeconds                                             |
 
 position の昇順で元の配列を復元します。新規ワークアウトは先頭、ルーティンは末尾に追加し、削除時は欠番を詰めません。終了時刻が同じ場合も順序を保持します。進行中かどうかは activeId で判定します。
 

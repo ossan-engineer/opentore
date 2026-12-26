@@ -8,7 +8,7 @@ Node.js 24.24.0、pnpm 11.28.0 と macOS の Google Chrome を使用。Playwrigh
 | `pnpm typecheck`     | 成功                                              |
 | `pnpm build`         | Vite による静的出力に成功。プリキャッシュ生成なし |
 | `pnpm test`          | Vitest の単体テスト 38 件すべて成功               |
-| `pnpm test:coverage` | src/models/ を対象に V8 で計測            |
+| `pnpm test:coverage` | src/models/ を対象に V8 で計測                    |
 | `pnpm test:e2e`      | pnpm preview で 9 件すべて成功                    |
 
 ## E2E の確認項目
