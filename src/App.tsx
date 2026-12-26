@@ -87,6 +87,9 @@ const theme = createTheme({
     MuiIconButton: { styleOverrides: { root: { borderRadius: 12 } } },
   },
 });
+const repository = `https://github.com/${import.meta.env.SOURCE_REPOSITORY}`;
+const revision = import.meta.env.SOURCE_REVISION;
+
 const setCounts = Array.from({ length: 12 }, (_, index) => index + 1);
 const catalog = [
   'Bench Press (Barbell)',
@@ -1041,10 +1044,8 @@ export default function App() {
             <Card sx={{ p: 2 }}>
               <Typography variant="h6">OpenTore</Typography>
               <Stack gap={1} sx={{ mt: 1 }}>
-                <a href="https://github.com/ossan-engineer/opentore">ソースコード</a>
-                <a href="https://github.com/ossan-engineer/opentore/blob/main/LICENSE">
-                  ライセンス（AGPL v3）
-                </a>
+                <a href={`${repository}/tree/${revision}`}>ソースコード</a>
+                <a href={`${repository}/blob/${revision}/LICENSE`}>ライセンス（AGPL v3）</a>
               </Stack>
             </Card>
           </Stack>

@@ -1,7 +1,7 @@
 # ADR-0007 Vercel で PR をプレビューする
 
 - 状態　Accepted
-- 実装状況　計画中。現在は静的成果物を手動で配信できる。
+- 実装状況　[配信設定と確認手順](../deployment.md) を整備。Git 連携はプロジェクト単位で設定する。
 - 関連 Issue　[#7](https://github.com/ossan-engineer/opentore/issues/7)
 
 ## 背景
