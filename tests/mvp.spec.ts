@@ -78,6 +78,10 @@ test('OpenTore branding and compatibility with Repbase v1 data',async({page,requ
  await expect(page.getByRole('heading',{name:'ホーム',exact:true})).toBeVisible();
  await expect(page).toHaveTitle('OpenTore（オープントレ） | 筋トレ記録');
  await expect(page.getByText('OpenTore.',{exact:true})).toBeVisible();
+ await expect(page.locator('html')).toHaveAttribute('lang','ja');
+ await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content','#f6f7f5');
+ await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href','/manifest.webmanifest');
+ await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href','/icon-192.png');
  const manifest=await (await request.get('/manifest.webmanifest')).json();
  expect(manifest.name).toBe('OpenTore（オープントレ）');
  expect(manifest.short_name).toBe('OpenTore');

@@ -1,7 +1,20 @@
-'use client';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Alert, Box, Button, Card, Chip, CssBaseline, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, LinearProgress, MenuItem, Snackbar, Stack, TextField, ThemeProvider, Typography, createTheme } from '@mui/material';
-import { Add, ArrowForward, Check, Close, DeleteOutline, Download, EditOutlined, FitnessCenter, History, HomeRounded, PlayArrow, SettingsOutlined, TimerOutlined, Upload, ViewListOutlined } from '@mui/icons-material';
+import Add from '@mui/icons-material/Add';
+import ArrowForward from '@mui/icons-material/ArrowForward';
+import Check from '@mui/icons-material/Check';
+import Close from '@mui/icons-material/Close';
+import DeleteOutline from '@mui/icons-material/DeleteOutline';
+import Download from '@mui/icons-material/Download';
+import EditOutlined from '@mui/icons-material/EditOutlined';
+import FitnessCenter from '@mui/icons-material/FitnessCenter';
+import History from '@mui/icons-material/History';
+import HomeRounded from '@mui/icons-material/HomeRounded';
+import PlayArrow from '@mui/icons-material/PlayArrow';
+import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
+import TimerOutlined from '@mui/icons-material/TimerOutlined';
+import Upload from '@mui/icons-material/Upload';
+import ViewListOutlined from '@mui/icons-material/ViewListOutlined';
 import { cloneExercises, clock, dateLabel, isState, newExercise, newSet, previous, setCount, uid, validSet, volume, type Exercise, type Routine, type SetEntry, type State, type Workout } from '../lib/model';
 import { loadState, saveState } from '../lib/db';
 
@@ -17,12 +30,12 @@ function RoutineEditor({routine,onClose,onSave}:{routine:Routine;onClose:()=>voi
  const add=()=>{if(name.trim()){setDraft(r=>({...r,exercises:[...r.exercises,newExercise(name.trim())]}));setName('')}};
  return <Dialog open onClose={onClose} fullWidth maxWidth="sm"><DialogTitle>ルーティンを編集</DialogTitle><DialogContent><Stack gap={2} sx={{pt:1}}><TextField label="ルーティン名" value={draft.name} onChange={e=>setDraft(r=>({...r,name:e.target.value}))} fullWidth/>{draft.exercises.map((e,i)=><Card key={e.id} sx={{p:1.5}}><Stack direction="row" alignItems="center" gap={1}><TextField fullWidth label="種目名" value={e.name} onChange={ev=>setDraft(r=>({...r,exercises:r.exercises.map((x,j)=>j===i?{...x,name:ev.target.value}:x)}))}/><IconButton aria-label="種目を削除" onClick={()=>setDraft(r=>({...r,exercises:r.exercises.filter(x=>x.id!==e.id)}))}><DeleteOutline/></IconButton></Stack><Stack direction="row" alignItems="center" justifyContent="space-between" sx={{mt:1}}><Typography color="text.secondary" variant="body2">セット数</Typography><TextField select value={e.sets.length} aria-label="セット数" onChange={ev=>setDraft(r=>({...r,exercises:r.exercises.map((x,j)=>j===i?{...x,sets:Array.from({length:+ev.target.value},(_,k)=>x.sets[k]??newSet())}:x)}))}>{Array.from({length:12},(_,k)=><MenuItem key={k+1} value={k+1}>{k+1}</MenuItem>)}</TextField></Stack></Card>)}<Stack direction="row" gap={1}><TextField label="追加する種目" value={name} onChange={e=>setName(e.target.value)} fullWidth/><Button onClick={add} disabled={!name.trim()}>追加</Button></Stack></Stack></DialogContent><DialogActions><Button onClick={onClose}>キャンセル</Button><Button variant="contained" disabled={!draft.name.trim()||!draft.exercises.length||draft.exercises.some(e=>!e.name.trim())} onClick={()=>onSave({...draft,name:draft.name.trim(),exercises:draft.exercises.map(e=>({...e,name:e.name.trim()}))})}>保存</Button></DialogActions></Dialog>
 }
-export default function Page(){
+export default function App(){
  const [state,setState]=useState<State|null>(null);const [tab,setTab]=useState<Tab>('home');const [now,setNow]=useState(0);
  const [toast,setToast]=useState('');const [error,setError]=useState('');const [editing,setEditing]=useState<Routine|null>(null);
  const [addOpen,setAddOpen]=useState(false);const [search,setSearch]=useState('');const [detail,setDetail]=useState<Workout|null>(null);const [confirm,setConfirm]=useState<{title:string;body:string;action:()=>void}|null>(null);
  const [backup,setBackup]=useState<State|null>(null);const upload=useRef<HTMLInputElement>(null);const latest=useRef<State|null>(null);const queue=useRef<Promise<void>>(Promise.resolve());const timerAlert=useRef<number|null>(null);
- useEffect(()=>{loadState().then(s=>{latest.current=s;setState(s);setNow(Date.now())}).catch(()=>setError('データベースを開けません。ブラウザのストレージ設定を確認してください。')); if('serviceWorker'in navigator&&process.env.NODE_ENV==='production')navigator.serviceWorker.register('/sw.js').catch(()=>{});},[]);
+ useEffect(()=>{loadState().then(s=>{latest.current=s;setState(s);setNow(Date.now())}).catch(()=>setError('データベースを開けません。ブラウザのストレージ設定を確認してください。')); if('serviceWorker'in navigator&&import.meta.env.PROD)navigator.serviceWorker.register('/sw.js').catch(()=>{});},[]);
  useEffect(()=>{const id=setInterval(()=>setNow(Date.now()),500);return()=>clearInterval(id)},[]);
  const update=(fn:(s:State)=>State)=>{if(!latest.current)return;const next=fn(latest.current);latest.current=next;setState(next);queue.current=queue.current.catch(()=>{}).then(()=>saveState(next)).catch(()=>{setError('データの保存に失敗しました。設定からバックアップを取得してください。');throw new Error('IndexedDB write failed')});queue.current.catch(()=>{});};
  const restEnd=state?.rest?.end??0;
