@@ -2,12 +2,16 @@
 
 Node.js 24.22.1、pnpm 11.28.0 と macOS の Google Chrome を使用。Playwright の `CHROMIUM_PATH` にインストール済みの Chrome を指定し、iPhone 13 相当の画面サイズとタッチ設定で実行しました。
 
-| コマンド         | 結果                                               |
-| ---------------- | -------------------------------------------------- |
-| `pnpm dev`       | ホーム画面の表示と Service Worker の未登録を確認   |
-| `pnpm typecheck` | 成功                                               |
-| `pnpm build`     | Vite による 静的出力に成功。プリキャッシュ生成なし |
-| `pnpm test`      | pnpm preview で 4 件すべて成功                     |
+| コマンド             | 結果                                              |
+| -------------------- | ------------------------------------------------- |
+| `pnpm dev`           | ホーム画面の表示と Service Worker の未登録を確認  |
+| `pnpm typecheck`     | 成功                                              |
+| `pnpm build`         | Vite による静的出力に成功。プリキャッシュ生成なし |
+| `pnpm test`          | Vitest の単体テスト 35 件すべて成功               |
+| `pnpm test:coverage` | lib/model.ts を対象に V8 で計測                   |
+| `pnpm test:e2e`      | pnpm preview で 4 件すべて成功                    |
+
+## E2E の確認項目
 
 1. ルーティン開始、セット入力、タイマー、再読み込み、履歴、前回値の引き継ぎ、新規登録がないこと
 2. ルーティン作成・編集、カスタム種目、JSON バックアップの書き出しと復元
@@ -16,10 +20,10 @@ Node.js 24.22.1、pnpm 11.28.0 と macOS の Google Chrome を使用。Playwrigh
 
 ## 配信切り替えの検証
 
-圏外での起動は保証対象外です。通常の `pnpm test` はテスト用サーバーで旧登録を再現します。今回は移行前のコミット `c1b0117` から生成した実際の静的ファイルでも全4件が成功しました。再検証時は旧版の dist を別ディレクトリに保存し、新版のビルド後に次を実行します。
+圏外での起動は保証対象外です。通常の `pnpm test:e2e` はテスト用サーバーで旧登録を再現します。Service Worker 廃止時には移行前のコミット `c1b0117` から生成した実際の静的ファイルでも全4件が成功しました。再検証時は旧版の dist を別ディレクトリに保存し、新版のビルド後に次を実行します。
 
 ```sh
-OPENTORE_PREVIOUS_DIST=/path/to/previous/dist pnpm test
+OPENTORE_PREVIOUS_DIST=/path/to/previous/dist pnpm test:e2e
 ```
 
 テストではブラウザの更新確認を明示的に実行します。登録解除後も既存タブに制御が残る場合があるため、再読み込み後の記録と、タブを開き直した後の登録・制御の両方を検証します。

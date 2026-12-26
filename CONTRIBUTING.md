@@ -9,19 +9,27 @@
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm exec playwright install chromium
 pnpm check
 pnpm typecheck
-pnpm build
 pnpm test
+pnpm build
+pnpm exec playwright install chromium
+pnpm test:e2e
 ```
 
-3. テスト時は開発サーバーと手動で起動したプレビューを停止してください。Playwright がポート 3000 で `pnpm preview` を起動し、ビルド済みの `dist/` を検証します。
+3. E2E テスト時は開発サーバーと手動で起動したプレビューを停止してください。Playwright がポート 3000 で `pnpm preview` を起動し、ビルド済みの `dist/` を検証します。
 4. フォークに push し、上流の `main` 宛てにプルリクエストを作成します。目的、変更点、確認結果を日本語で記載してください。
 
 画面変更にはスマートフォン幅でのスクリーンショットを添えてください。保存形式を変える場合は、既存の履歴・進行中の記録・バックアップを読み込めることをテストしてください。
 
 [移行計画](docs/architecture.md) に沿って、画面の整理とデータ移行は別々にレビューできる大きさに分けてください。
+
+## テストの使い分け
+
+- `pnpm test` は Vitest で単体テストを1回実行します。ブラウザのインストールや事前ビルドは不要です。テストは lib または src 内で対象コードの隣に `*.test.ts` として置きます。
+- `pnpm test:watch` は変更を監視して再実行します。終了するには q を押します。
+- `pnpm test:coverage` はモデル層のカバレッジを集計します。端末の出力と `coverage/index.html` で結果を確認できます。
+- `pnpm test:e2e` は tests 内の Playwright テストを実行します。画面操作や IndexedDB、JSON 復元はこちらで検証します。コードを変更したら先に `pnpm build` を実行してください。
 
 ## Biome でコードを確認する
 

@@ -1,7 +1,7 @@
 # ADR-0009 Vitest と Playwright で検証範囲を分ける
 
 - 状態　Accepted
-- 実装状況　Playwright は導入済み。Vitest と CI は計画中。
+- 実装状況　Vitest と Playwright は導入済み。CI は計画中。
 - 関連 Issue　[#5](https://github.com/ossan-engineer/opentore/issues/5)
 
 ## 背景
