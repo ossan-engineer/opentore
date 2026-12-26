@@ -6,3 +6,4 @@ test-results/
 .pnpm-store/
 coverage/
 /vitest-results.xml
+.vercel/

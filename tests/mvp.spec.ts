@@ -172,3 +172,18 @@ test('OpenTore branding and compatibility with Repbase v1 data', async ({ page, 
   ).toBeVisible();
   await expect(page.getByText('前回', { exact: true })).toBeVisible();
 });
+
+test('設定のソースコードとライセンスは同じ配布コミットを参照する', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '設定', exact: true }).click();
+  const source = page.getByRole('link', { name: 'ソースコード' });
+  await expect(source).toHaveAttribute(
+    'href',
+    /^https:\/\/github\.com\/[^/]+\/[^/]+\/tree\/[a-f0-9]{40}$/,
+  );
+  const url = await source.getAttribute('href');
+  await expect(page.getByRole('link', { name: 'ライセンス（AGPL v3）' })).toHaveAttribute(
+    'href',
+    `${url?.replace('/tree/', '/blob/')}/LICENSE`,
+  );
+});
