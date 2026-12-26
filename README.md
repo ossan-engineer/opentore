@@ -23,14 +23,14 @@ OpenTore は、スマートフォンのブラウザで使える日本語の筋�
 
 ## ローカルで起動する
 
-開発には [Node.js 24.22.1](.node-version) と pnpm 11.28.0 を使用します。
+開発には [Node.js 24 系](.node-version) と pnpm 11.28.0 を使用します。
 
 ```sh
 git clone https://github.com/ossan-engineer/opentore.git
 cd opentore
 ```
 
-nodenv を使う場合は、プロジェクトのルートで `nodenv install -s "$(cat .node-version)"` を実行します。`node -v` が `v24.22.1` になっていることを確認してください。別のバージョンが表示されたら、`nodenv exec node -v` と比較し、シェルの初期化設定や PATH の優先順位を確認してください。
+nodenv を使う場合は、プロジェクトのルートで `nodenv install -s "$(cat .node-version)"` を実行します。`node -v` が `.node-version` の指定と一致することを確認してください。別のバージョンが表示されたら、`nodenv exec node -v` と比較し、シェルの初期化設定や PATH の優先順位を確認してください。
 
 初めて pnpm を使う場合は Node.js 24 付属の Corepack を `corepack enable pnpm` で有効にします。プロジェクト内で `pnpm --version` が `package.json` の `packageManager` と一致することを確認してください。
 
