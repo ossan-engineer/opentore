@@ -1,6 +1,6 @@
 # OpenTore のデータモデル
 
-[設計方針](architecture.md) のうち、記録の保存と復元を扱います。前半は [型と検証](../lib/model.ts)、[永続化](../lib/db.ts)、[画面の更新処理](../app/page.tsx) に基づく現行仕様です。末尾の4ストアは [#9](https://github.com/ossan-engineer/opentore/issues/9) の移行案です。
+[設計方針](architecture.md) のうち、記録の保存と復元を扱います。前半は [型と検証](../lib/model.ts)、[永続化](../lib/db.ts)、[画面の更新処理](../src/App.tsx) に基づく現行仕様です。末尾の4ストアは [#9](https://github.com/ossan-engineer/opentore/issues/9) の移行案です。
 
 ## 現行の保存単位
 

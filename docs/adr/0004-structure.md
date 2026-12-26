@@ -1,7 +1,7 @@
 # ADR-0004 画面を機能別に配置する
 
 - 状態　Accepted
-- 実装状況　計画中。現行の画面は app/page.tsx に集中している。
+- 実装状況　計画中。現行の画面は src/App.tsx に集中している。
 - 関連 Issue　[#8](https://github.com/ossan-engineer/opentore/issues/8)
 
 ## 背景
