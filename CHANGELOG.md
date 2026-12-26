@@ -15,3 +15,4 @@
 ### 変更
 
 - 開発用の Node.js を [24.22.1](.node-version) に固定し、[セットアップ手順](README.md) を更新しました（[#23](https://github.com/ossan-engineer/opentore/pull/23)）。
+- 開発用のパッケージ管理を npm から pnpm 11.28.0 に移行しました。依存関係のインストールには `pnpm install --frozen-lockfile` を使います（[#24](https://github.com/ossan-engineer/opentore/pull/24)）。
