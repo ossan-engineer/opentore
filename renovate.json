@@ -1,0 +1,56 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "dependencyDashboard": { "enabled": true },
+  "timezone": "Asia/Tokyo",
+  "schedule": ["* 0-5 * * 1"],
+  "prConcurrentLimit": 5,
+  "automerge": false,
+  "labels": ["dependencies"],
+  "lockFileMaintenance": { "enabled": true, "schedule": ["* 0-5 * * 1"] },
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "schedule": ["at any time"],
+    "prCreation": "immediate",
+    "groupName": null
+  },
+  "packageRules": [
+    { "matchPackageNames": ["node", "@types/node"], "allowedVersions": "24.x" },
+    {
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom"],
+      "groupName": "React"
+    },
+    {
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchPackageNames": ["@mui/**", "@emotion/**"],
+      "groupName": "MUI"
+    },
+    {
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchPackageNames": ["vite", "@vitejs/**"],
+      "groupName": "Vite"
+    },
+    {
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchPackageNames": ["vitest", "@vitest/**"],
+      "groupName": "Vitest"
+    },
+    {
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchPackageNames": ["@playwright/**", "playwright"],
+      "groupName": "Playwright"
+    },
+    {
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchPackageNames": ["@biomejs/**"],
+      "groupName": "Biome"
+    },
+    {
+      "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
+      "matchManagers": ["github-actions"],
+      "groupName": "GitHub Actions"
+    },
+    { "matchUpdateTypes": ["major"], "groupName": null }
+  ]
+}
