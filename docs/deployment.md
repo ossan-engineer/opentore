@@ -14,7 +14,7 @@ Vercel の New Project で GitHub の `ossan-engineer/opentore` をインポー�
 | Build Command     | corepack pnpm build                     |
 | Output Directory  | dist                                    |
 
-ビルド設定は [vercel.json](../vercel.json) で管理します。Corepack が package.json の packageManager を参照します。公開 URL と本番ブランチは Vercel 側で確認します。GitHub Actions はテストを担当し、Vercel 用のトークンは使用しません。
+ビルド設定は [vercel.json](../vercel.json) で管理します。Corepack が package.json の packageManager を参照します。本番は [opentore-gamma.vercel.app](https://opentore-gamma.vercel.app/) です。GitHub Actions はテストを担当し、Vercel 用のトークンは使用しません。
 
 ## レビューと公開
 
