@@ -10,15 +10,15 @@ test('routine, training, timer, persistence, prior sets', async ({ page }) => {
   await page.getByRole('button', { name: '開始', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'トレーニング', exact: true })).toBeVisible();
   const weight = page.getByRole('textbox', {
-    name: 'Bench Press (Barbell) セット1 重量',
+    name: 'バーベルベンチプレス セット1 重量',
     exact: true,
   });
   await weight.fill('80');
   await page
-    .getByRole('textbox', { name: 'Bench Press (Barbell) セット1 回数', exact: true })
+    .getByRole('textbox', { name: 'バーベルベンチプレス セット1 回数', exact: true })
     .fill('12');
   await page
-    .getByRole('textbox', { name: 'Bench Press (Barbell) セット1 RIR', exact: true })
+    .getByRole('textbox', { name: 'バーベルベンチプレス セット1 RIR', exact: true })
     .fill('1');
   await page.getByRole('button', { name: 'セット1 完了', exact: true }).first().click();
   await expect(page.getByRole('button', { name: 'タイマー停止' })).toBeVisible();
@@ -173,11 +173,16 @@ test('OpenTore branding and compatibility with Repbase v1 data', async ({ page, 
   await expect(page.getByText('80 kg × 12')).toBeVisible();
   await expect(page.getByText('旧版メモ')).toBeVisible();
   await page.getByRole('button', { name: '閉じる', exact: true }).click();
-  await page.getByRole('button', { name: 'ホーム', exact: true }).click();
+  await page.getByRole('button', { name: 'ルーティン', exact: true }).click();
+  await page.getByRole('button', { name: '旧版ルーティンを編集' }).click();
+  const exerciseName = page.getByRole('textbox', { name: '種目名', exact: true });
+  await expect(exerciseName).toHaveValue('バーベルベンチプレス');
+  await exerciseName.fill('胸の日のベンチ');
+  await page.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(page.getByText('ルーティンを保存しました')).toBeVisible();
+  await page.reload();
   await page.getByRole('button', { name: '開始', exact: true }).first().click();
-  await expect(
-    page.getByRole('textbox', { name: 'Bench Press (Barbell) セット1 重量', exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('textbox', { name: '胸の日のベンチ セット1 重量' })).toBeVisible();
   await expect(page.getByText('前回', { exact: true })).toBeVisible();
 });
 
@@ -194,4 +199,19 @@ test('設定のソースコードとライセンスは同じ配布コミット�
     'href',
     `${url?.replace('/tree/', '/blob/')}/LICENSE`,
   );
+});
+
+test('和名と英語で同じ標準種目を検索し、部位を確認して追加できる', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '空のトレーニングを開始' }).click();
+  await page.getByRole('button', { name: '種目を追加', exact: true }).click();
+  const input = page.getByRole('textbox', { name: '種目を検索・入力' });
+  const option = page.getByRole('button', { name: /バーベルスクワット.*脚/ });
+  await input.fill('スクワット');
+  await expect(option).toBeVisible();
+  await input.fill('SQUAT');
+  await option.click();
+  await expect(
+    page.getByRole('textbox', { name: 'バーベルスクワット セット1 重量' }),
+  ).toBeVisible();
 });

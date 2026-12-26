@@ -45,7 +45,9 @@ test('旧登録だけを解除し、記録とバックアップを引き継ぐ',
     });
 
     await page.getByRole('button', { name: '開始', exact: true }).first().click();
-    const weight = page.getByRole('textbox', { name: 'Bench Press (Barbell) セット1 重量' });
+    const weight = page.getByRole('textbox', {
+      name: /^(Bench Press \(Barbell\)|バーベルベンチプレス) セット1 重量$/,
+    });
     await weight.fill('42');
     await page.getByRole('button', { name: '設定', exact: true }).click();
     const download = page.waitForEvent('download');
@@ -79,7 +81,7 @@ test('旧登録だけを解除し、記録とバックアップを引き継ぐ',
     const fresh = await context.newPage();
     await fresh.goto(url);
     await expect(
-      fresh.getByRole('textbox', { name: 'Bench Press (Barbell) セット1 重量' }),
+      fresh.getByRole('textbox', { name: 'バーベルベンチプレス セット1 重量' }),
     ).toHaveValue('42');
     expect(await fresh.evaluate(() => navigator.serviceWorker.controller === null)).toBe(true);
     expect(

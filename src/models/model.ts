@@ -1,3 +1,4 @@
+import { catalog } from './catalog';
 export type SetEntry = {
   id: string;
   weight: string;
@@ -6,7 +7,13 @@ export type SetEntry = {
   done: boolean;
   warmup: boolean;
 };
-export type Exercise = { id: string; name: string; sets: SetEntry[]; note: string };
+export type Exercise = {
+  id: string;
+  exerciseId?: string;
+  name: string;
+  sets: SetEntry[];
+  note: string;
+};
 export type Workout = {
   id: string;
   name: string;
@@ -32,12 +39,18 @@ export const newSet = (from?: SetEntry): SetEntry => ({
   done: false,
   warmup: from?.warmup ?? false,
 });
-export const newExercise = (name: string, count = 3): Exercise => ({
+export const newExercise = (name: string, count = 3, exerciseId = `custom:${uid()}`): Exercise => ({
+  exerciseId,
   id: uid(),
   name,
   sets: Array.from({ length: count }, () => newSet()),
   note: '',
 });
+function standardExercise(id: string) {
+  const item = catalog.find((item) => item.exerciseId === id);
+  if (!item) throw Error(`Unknown exercise: ${id}`);
+  return newExercise(item.name, 3, item.exerciseId);
+}
 export const initial = (): State => ({
   version: 1,
   active: null,
@@ -48,29 +61,29 @@ export const initial = (): State => ({
     {
       id: uid(),
       name: '胸',
-      exercises: ['Bench Press (Barbell)', 'Incline Press (Dumbbell)', 'Cable Fly'].map((n) =>
-        newExercise(n),
+      exercises: ['barbell-bench-press', 'incline-dumbbell-press', 'cable-fly'].map(
+        standardExercise,
       ),
     },
     {
       id: uid(),
       name: '肩・脚',
       exercises: [
-        'Overhead Press (Barbell)',
-        'Chin Up',
-        'Squat (Barbell)',
-        'Lateral Raise (Dumbbell)',
-      ].map((n) => newExercise(n)),
+        'barbell-overhead-press',
+        'chin-up',
+        'barbell-squat',
+        'dumbbell-lateral-raise',
+      ].map(standardExercise),
     },
     {
       id: uid(),
       name: '腕',
       exercises: [
-        'Barbell Curl',
-        'Lying Triceps Extension',
-        'Incline Curl (Dumbbell)',
-        'Triceps Extension (Cable)',
-      ].map((n) => newExercise(n)),
+        'barbell-curl',
+        'lying-triceps-extension',
+        'incline-dumbbell-curl',
+        'cable-triceps-extension',
+      ].map(standardExercise),
     },
   ],
 });
@@ -95,10 +108,11 @@ export const volume = (w: Workout) =>
         .reduce((v, s) => v + Number(s.weight) * Number(s.reps), 0),
     0,
   );
-export function previous(history: Workout[], name: string) {
+export function previous(history: Workout[], exerciseId: string | undefined) {
+  if (!exerciseId) return [];
   for (const w of [...history].sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0))) {
     const matches = w.exercises
-      .filter((e) => e.name.trim().toLowerCase() === name.trim().toLowerCase())
+      .filter((e) => e.exerciseId === exerciseId)
       .flatMap((e) => e.sets.filter((s) => s.done));
     if (matches.length) return matches;
   }
@@ -130,7 +144,12 @@ const isSet = (x: unknown): x is SetEntry =>
   typeof x.warmup === 'boolean' &&
   (!x.done || validSet(x as SetEntry));
 const isExercise = (x: unknown): x is Exercise =>
-  obj(x) && str(x.id) && str(x.name) && str(x.note) && arr(x.sets, isSet);
+  obj(x) &&
+  str(x.id) &&
+  (x.exerciseId === undefined || (str(x.exerciseId) && x.exerciseId.trim().length > 0)) &&
+  str(x.name) &&
+  str(x.note) &&
+  arr(x.sets, isSet);
 const isRoutine = (x: unknown): x is Routine =>
   obj(x) && str(x.id) && str(x.name) && arr(x.exercises, isExercise);
 const isWorkout = (x: unknown): x is Workout =>

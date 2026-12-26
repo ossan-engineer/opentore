@@ -18,11 +18,11 @@ import {
   Typography,
 } from '@mui/material';
 import { useState } from 'react';
+import { ExercisePicker } from '../../components/ExercisePicker';
 import { Metric } from '../../components/Metric';
 import {
   clock,
   type Exercise,
-  newExercise,
   newSet,
   previous,
   type SetEntry,
@@ -33,27 +33,6 @@ import {
 } from '../../models/model';
 import type { Confirmation, UpdateState } from '../types';
 
-const catalog = [
-  'Bench Press (Barbell)',
-  'Incline Press (Dumbbell)',
-  'Cable Fly',
-  'Overhead Press (Barbell)',
-  'Chin Up',
-  'Squat (Barbell)',
-  'Lateral Raise (Dumbbell)',
-  'Barbell Curl',
-  'Lying Triceps Extension',
-  'Incline Curl (Dumbbell)',
-  'Triceps Extension (Cable)',
-  'Deadlift (Barbell)',
-  'Lat Pulldown',
-  'Seated Row',
-  'Leg Press',
-  'Leg Curl',
-  'Calf Raise',
-  'Push Up',
-  'Dips',
-];
 const labelStyle = {
   fontSize: 11,
   fontWeight: 700,
@@ -79,7 +58,7 @@ export function WorkoutScreen({
   setTab: (tab: 'history') => void;
 }) {
   const [addOpen, setAddOpen] = useState(false);
-  const [search, setSearch] = useState('');
+
   const remain = state.rest
     ? Math.max(0, Math.min(state.rest.duration, Math.ceil((state.rest.end - now) / 1000)))
     : 0;
@@ -168,19 +147,10 @@ export function WorkoutScreen({
       body: '進行中の記録が削除されます。',
       action: () => update((s) => ({ ...s, active: null, rest: null })),
     });
-  const addExercise = (n: string) => {
-    if (!n.trim()) return;
-    changeActive((w) => ({ ...w, exercises: [...w.exercises, newExercise(n.trim())] }));
+  const addExercise = (exercise: Exercise) => {
+    changeActive((w) => ({ ...w, exercises: [...w.exercises, exercise] }));
     setAddOpen(false);
-    setSearch('');
   };
-  const options = [
-    ...new Set([
-      ...catalog,
-      ...state.history.flatMap((w) => w.exercises.map((e) => e.name)),
-      ...state.routines.flatMap((r) => r.exercises.map((e) => e.name)),
-    ]),
-  ].filter((n) => n.toLowerCase().includes(search.trim().toLowerCase()));
   return (
     <>
       {' '}
@@ -276,7 +246,7 @@ export function WorkoutScreen({
           )}
         </Box>
         {active.exercises.map((e) => {
-          const prev = previous(state.history, e.name);
+          const prev = previous(state.history, e.exerciseId);
           return (
             <Card key={e.id} sx={{ p: { xs: 1.25, sm: 2 } }}>
               <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1 }}>
@@ -420,7 +390,6 @@ export function WorkoutScreen({
           variant="outlined"
           startIcon={<Add />}
           onClick={() => {
-            setSearch('');
             setAddOpen(true);
           }}
         >
@@ -433,31 +402,7 @@ export function WorkoutScreen({
       <Dialog open={addOpen} onClose={() => setAddOpen(false)} fullWidth>
         <DialogTitle>種目を追加</DialogTitle>
         <DialogContent>
-          <TextField
-            fullWidth
-            autoFocus
-            placeholder="種目を検索・入力"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            inputProps={{ 'aria-label': '種目を検索・入力' }}
-            sx={{ my: 1 }}
-          />
-          <Stack sx={{ maxHeight: 320, overflow: 'auto' }}>
-            {options.map((n) => (
-              <Button
-                key={n}
-                onClick={() => addExercise(n)}
-                sx={{ justifyContent: 'flex-start', textAlign: 'left' }}
-              >
-                {n}
-              </Button>
-            ))}
-          </Stack>
-          {search.trim() && !options.includes(search.trim()) && (
-            <Button fullWidth variant="outlined" onClick={() => addExercise(search)}>
-              ＋「{search.trim()}」を登録
-            </Button>
-          )}
+          <ExercisePicker state={state} onAdd={addExercise} />
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setAddOpen(false)}>閉じる</Button>

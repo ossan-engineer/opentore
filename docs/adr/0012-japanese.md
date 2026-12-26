@@ -1,7 +1,7 @@
 # ADR-0012 日本語で記録と開発に参加できるようにする
 
 - 状態　Accepted
-- 実装状況　UI と文書は日本語。標準種目には英語名が残る。
+- 実装状況　標準19種目を日本語で表示し、英語の旧名でも検索できる。
 - 関連 Issue　[#10](https://github.com/ossan-engineer/opentore/issues/10)
 
 ## 背景
