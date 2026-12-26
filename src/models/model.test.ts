@@ -25,7 +25,7 @@ function workout(sets: SetEntry[], finishedAt?: number): Workout {
     name: 'サンプル',
     startedAt: 1000,
     finishedAt,
-    exercises: [{ ...newExercise('Bench Press', 0), sets }],
+    exercises: [{ ...newExercise('Bench Press', 0, 'barbell-bench-press'), sets }],
   };
 }
 
@@ -98,9 +98,9 @@ describe('前回記録', () => {
     const first = completed({ weight: '50' });
     const second = completed({ weight: '55' });
     const match = workout([first, newSet()], 3000);
-    match.exercises.push({ ...newExercise(' bench press ', 0), sets: [second] });
+    match.exercises.push({ ...newExercise('改名後', 0, 'barbell-bench-press'), sets: [second] });
     const history = [workout([completed()], 2000), workout([newSet()], 4000), match];
-    expect(previous(history, ' BENCH PRESS ')).toEqual([first, second]);
+    expect(previous(history, 'barbell-bench-press')).toEqual([first, second]);
     expect(history.map((w) => w.finishedAt)).toEqual([2000, 4000, 3000]);
   });
 
@@ -108,12 +108,12 @@ describe('前回記録', () => {
     const set = completed({ weight: '60' });
     const dated = workout([set], 2000);
     const undated = workout([completed()]);
-    expect(previous([undated, dated], 'Bench Press')).toEqual([set]);
-    expect(previous([dated, undated], 'Bench Press')).toEqual([set]);
+    expect(previous([undated, dated], 'barbell-bench-press')).toEqual([set]);
+    expect(previous([dated, undated], 'barbell-bench-press')).toEqual([set]);
   });
 
   it('履歴が空、または一致する種目がない場合は空配列を返す', () => {
-    expect(previous([], 'Bench Press')).toEqual([]);
+    expect(previous([], 'barbell-bench-press')).toEqual([]);
     expect(previous([workout([completed()], 2000)], 'Press')).toEqual([]);
   });
 });

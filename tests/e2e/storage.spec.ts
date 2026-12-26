@@ -101,7 +101,8 @@ test('終了時にsessionの書き込みが失敗したら進行中の記録も�
   await page.getByRole('button', { name: 'バックアップを書き出す' }).click();
   const { readFile } = await import('node:fs/promises');
   const backup = JSON.parse(await readFile(await (await download).path(), 'utf8'));
-  expect(backup.workouts).toEqual([workout, ...legacy.history]);
+  expect(backup.workouts).toMatchObject([workout, ...legacy.history]);
+  expect(backup.workouts).toHaveLength(2);
   expect(backup.session.rest).toEqual(legacy.rest);
 });
 

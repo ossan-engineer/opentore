@@ -7,9 +7,9 @@ Node.js 24.24.0、pnpm 11.28.0 と macOS の Google Chrome を使用。Playwrigh
 | `pnpm dev`           | ホーム画面の表示と Service Worker の未登録を確認  |
 | `pnpm typecheck`     | 成功                                              |
 | `pnpm build`         | Vite による静的出力に成功。プリキャッシュ生成なし |
-| `pnpm test`          | Vitest の単体テスト 38 件すべて成功               |
+| `pnpm test`          | Vitest の単体テスト 41 件すべて成功               |
 | `pnpm test:coverage` | src/models/ を対象に V8 で計測                    |
-| `pnpm test:e2e`      | pnpm preview で 9 件すべて成功                    |
+| `pnpm test:e2e`      | pnpm preview で 10 件すべて成功                   |
 
 ## E2E の確認項目
 
@@ -22,6 +22,8 @@ Node.js 24.24.0、pnpm 11.28.0 と macOS の Google Chrome を使用。Playwrigh
 7. ID 重複による移行失敗時の旧スキーマと旧データの保持
 8. 終了時の session 書き込み失敗に対するロールバック
 9. 重量変更時の進行中ワークアウト1件だけの書き込み
+
+10. 標準種目の日本語・英語検索と部位表示、旧英語名からの移行後の改名と前回値の確認
 
 別途、v0.2.0 のビルドで架空のセットを完了し、同じオリジンで新版を読み込みました。移行前後の JSON を比較し、ワークアウト、ルーティン、進行中 ID、タイマー、既定の休憩秒数の一致を確認しました。
 

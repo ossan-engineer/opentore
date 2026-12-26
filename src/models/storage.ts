@@ -1,3 +1,4 @@
+import { identify } from './catalog';
 import { isState, type State } from './model';
 
 export function sessionOf(state: State) {
@@ -21,7 +22,16 @@ function unique(rows: { id: string }[]) {
 export function validateState(value: unknown): State {
   if (!isState(value) || !unique(workoutsOf(value)) || !unique(value.routines))
     throw Error('Invalid or duplicate records');
-  return value;
+  const withIds = <T extends State['routines'][number]>(row: T) => ({
+    ...row,
+    exercises: row.exercises.map(identify),
+  });
+  return {
+    ...value,
+    active: value.active ? withIds(value.active) : null,
+    history: value.history.map(withIds),
+    routines: value.routines.map(withIds),
+  };
 }
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;

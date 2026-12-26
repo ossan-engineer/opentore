@@ -16,27 +16,23 @@ import {
   Typography,
 } from '@mui/material';
 import { useState } from 'react';
-import { newExercise, newSet, type Routine, type State, uid } from '../../models/model';
+import { ExercisePicker } from '../../components/ExercisePicker';
+import { newSet, type Routine, type State, uid } from '../../models/model';
 import type { Confirmation, UpdateState } from '../types';
 
 const setCounts = Array.from({ length: 12 }, (_, index) => index + 1);
 function RoutineEditor({
+  state,
   routine,
   onClose,
   onSave,
 }: {
+  state: State;
   routine: Routine;
   onClose: () => void;
   onSave: (r: Routine) => void;
 }) {
   const [draft, setDraft] = useState(routine);
-  const [name, setName] = useState('');
-  const add = () => {
-    if (name.trim()) {
-      setDraft((r) => ({ ...r, exercises: [...r.exercises, newExercise(name.trim())] }));
-      setName('');
-    }
-  };
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="sm">
       <DialogTitle>ルーティンを編集</DialogTitle>
@@ -112,17 +108,11 @@ function RoutineEditor({
               </Stack>
             </Card>
           ))}
-          <Stack direction="row" gap={1}>
-            <TextField
-              label="追加する種目"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              fullWidth
-            />
-            <Button onClick={add} disabled={!name.trim()}>
-              追加
-            </Button>
-          </Stack>
+          <ExercisePicker
+            compact
+            state={state}
+            onAdd={(exercise) => setDraft((r) => ({ ...r, exercises: [...r.exercises, exercise] }))}
+          />
         </Stack>
       </DialogContent>
       <DialogActions>
@@ -222,6 +212,7 @@ export function RoutinesScreen({
       </Stack>
       {editing && (
         <RoutineEditor
+          state={state}
           routine={editing}
           onClose={() => setEditing(null)}
           onSave={(r) => {
