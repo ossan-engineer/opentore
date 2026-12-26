@@ -1,0 +1,48 @@
+import ArrowForward from '@mui/icons-material/ArrowForward';
+import History from '@mui/icons-material/History';
+import { Box, Button, Card, IconButton, Stack, Typography } from '@mui/material';
+import { clock, dateLabel, type State, setCount, type Workout } from '../../models/model';
+
+export function HistoryScreen({
+  state,
+  setDetail,
+  setTab,
+}: {
+  state: State;
+  setDetail: (detail: Workout | null) => void;
+  setTab: (tab: 'home') => void;
+}) {
+  return (
+    <Stack gap={1.5}>
+      {!state.history.length && (
+        <Card sx={{ p: 3, textAlign: 'center' }}>
+          <History sx={{ fontSize: 40, color: 'text.secondary' }} />
+          <Typography sx={{ mt: 1, fontWeight: 700 }}>記録がまだありません</Typography>
+          <Button onClick={() => setTab('home')}>ホームへ</Button>
+        </Card>
+      )}
+      {[...state.history]
+        .sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0))
+        .map((w) => (
+          <Card key={w.id} sx={{ p: 2 }}>
+            <Stack direction="row" alignItems="center" gap={1}>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="caption" color="text.secondary">
+                  {dateLabel(w.finishedAt ?? w.startedAt)}
+                </Typography>
+                <Typography variant="h6">{w.name}</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {w.exercises.length} 種目 · {setCount(w)}
+                  {' セット · '}
+                  {clock(((w.finishedAt ?? w.startedAt) - w.startedAt) / 1000)}
+                </Typography>
+              </Box>
+              <IconButton aria-label={`${w.name}の詳細`} onClick={() => setDetail(w)}>
+                <ArrowForward />
+              </IconButton>
+            </Stack>
+          </Card>
+        ))}
+    </Stack>
+  );
+}

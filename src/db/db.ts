@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import { initial, type State } from './model';
+import { initial, type State } from '../models/model';
 
 class OpenToreDB extends Dexie {
   snapshots!: Table<{ id: string; state: State }, string>;

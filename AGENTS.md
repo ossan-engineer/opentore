@@ -14,14 +14,14 @@ OpenTore は、記録をブラウザに保存する日本語の筋トレアプ�
 
 - 初回は `pnpm install --frozen-lockfile` と `pnpm exec playwright install chromium` を実行します。開発サーバーは `pnpm dev` で起動します。
 - 入力検証・集計などは対象コードの隣に `*.test.ts` を追加し、`pnpm test` で単体テストを実行します。
-- コード変更時は `pnpm typecheck` と `pnpm build` で確認します。画面や保存処理の変更には [Playwright のテスト](tests/mvp.spec.ts) を追加・更新します。
+- コード変更時は `pnpm typecheck` と `pnpm build` で確認します。画面や保存処理の変更には [Playwright のテスト](tests/e2e/mvp.spec.ts) を追加・更新します。
 - 開発サーバーを停止し、ビルド後に `pnpm test:e2e` を実行します。Playwright がポート 3000 で配信を開始します。
 - 文書だけの変更ではリンク、コマンド、実装との整合性を確認します。PR には実施した検証と未確認事項を記載します。
 
 ## 記録と秘密情報の保護
 
 - テスト、スクリーンショット、Issue には架空データを使います。認証情報や実際の記録・バックアップはコミットせず、外部にも送信しません。
-- 保存形式の変更では [モデル](lib/model.ts) と [DB](lib/db.ts) を確認し、既存の履歴・進行中の記録・旧 JSON を引き継ぐテストを用意します。移行失敗時に初期値で上書きしません。
+- 保存形式の変更では [モデル](src/models/model.ts) と [DB](src/db/db.ts) を確認し、既存の履歴・進行中の記録・旧 JSON を引き継ぐテストを用意します。移行失敗時に初期値で上書きしません。
 
 ## 提出
 

@@ -1,0 +1,241 @@
+import Add from '@mui/icons-material/Add';
+import DeleteOutline from '@mui/icons-material/DeleteOutline';
+import EditOutlined from '@mui/icons-material/EditOutlined';
+import PlayArrow from '@mui/icons-material/PlayArrow';
+import {
+  Button,
+  Card,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  MenuItem,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
+import { useState } from 'react';
+import { newExercise, newSet, type Routine, type State, uid } from '../../models/model';
+import type { Confirmation, UpdateState } from '../types';
+
+const setCounts = Array.from({ length: 12 }, (_, index) => index + 1);
+function RoutineEditor({
+  routine,
+  onClose,
+  onSave,
+}: {
+  routine: Routine;
+  onClose: () => void;
+  onSave: (r: Routine) => void;
+}) {
+  const [draft, setDraft] = useState(routine);
+  const [name, setName] = useState('');
+  const add = () => {
+    if (name.trim()) {
+      setDraft((r) => ({ ...r, exercises: [...r.exercises, newExercise(name.trim())] }));
+      setName('');
+    }
+  };
+  return (
+    <Dialog open onClose={onClose} fullWidth maxWidth="sm">
+      <DialogTitle>ルーティンを編集</DialogTitle>
+      <DialogContent>
+        <Stack gap={2} sx={{ pt: 1 }}>
+          <TextField
+            label="ルーティン名"
+            value={draft.name}
+            onChange={(e) => setDraft((r) => ({ ...r, name: e.target.value }))}
+            fullWidth
+          />
+          {draft.exercises.map((e, i) => (
+            <Card key={e.id} sx={{ p: 1.5 }}>
+              <Stack direction="row" alignItems="center" gap={1}>
+                <TextField
+                  fullWidth
+                  label="種目名"
+                  value={e.name}
+                  onChange={(ev) =>
+                    setDraft((r) => ({
+                      ...r,
+                      exercises: r.exercises.map((x, j) =>
+                        j === i ? { ...x, name: ev.target.value } : x,
+                      ),
+                    }))
+                  }
+                />
+                <IconButton
+                  aria-label="種目を削除"
+                  onClick={() =>
+                    setDraft((r) => ({ ...r, exercises: r.exercises.filter((x) => x.id !== e.id) }))
+                  }
+                >
+                  <DeleteOutline />
+                </IconButton>
+              </Stack>
+              <Stack
+                direction="row"
+                alignItems="center"
+                justifyContent="space-between"
+                sx={{ mt: 1 }}
+              >
+                <Typography color="text.secondary" variant="body2">
+                  セット数
+                </Typography>
+                <TextField
+                  select
+                  value={e.sets.length}
+                  aria-label="セット数"
+                  onChange={(ev) =>
+                    setDraft((r) => ({
+                      ...r,
+                      exercises: r.exercises.map((x, j) =>
+                        j === i
+                          ? {
+                              ...x,
+                              sets: Array.from(
+                                { length: +ev.target.value },
+                                (_, k) => x.sets[k] ?? newSet(),
+                              ),
+                            }
+                          : x,
+                      ),
+                    }))
+                  }
+                >
+                  {setCounts.map((count) => (
+                    <MenuItem key={count} value={count}>
+                      {count}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Stack>
+            </Card>
+          ))}
+          <Stack direction="row" gap={1}>
+            <TextField
+              label="追加する種目"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              fullWidth
+            />
+            <Button onClick={add} disabled={!name.trim()}>
+              追加
+            </Button>
+          </Stack>
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>キャンセル</Button>
+        <Button
+          variant="contained"
+          disabled={
+            !draft.name.trim() ||
+            !draft.exercises.length ||
+            draft.exercises.some((e) => !e.name.trim())
+          }
+          onClick={() =>
+            onSave({
+              ...draft,
+              name: draft.name.trim(),
+              exercises: draft.exercises.map((e) => ({ ...e, name: e.name.trim() })),
+            })
+          }
+        >
+          保存
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+export function RoutinesScreen({
+  state,
+  begin,
+  update,
+  setConfirm,
+  setToast,
+}: {
+  state: State;
+  begin: (routine?: Routine) => void;
+  update: UpdateState;
+  setConfirm: (confirmation: Confirmation) => void;
+  setToast: (message: string) => void;
+}) {
+  const [editing, setEditing] = useState<Routine | null>(null);
+  return (
+    <>
+      {' '}
+      <Stack gap={1.5}>
+        <Button
+          variant="contained"
+          startIcon={<Add />}
+          onClick={() => setEditing({ id: uid(), name: '', exercises: [] })}
+        >
+          ルーティンを作成
+        </Button>
+        {state.routines.map((r) => (
+          <Card key={r.id} sx={{ p: 2 }}>
+            <Stack direction="row" alignItems="center">
+              <Typography variant="h6" sx={{ flex: 1 }}>
+                {r.name}
+              </Typography>
+              <IconButton aria-label={`${r.name}を編集`} onClick={() => setEditing(r)}>
+                <EditOutlined />
+              </IconButton>
+              <IconButton
+                aria-label={`${r.name}を削除`}
+                onClick={() =>
+                  setConfirm({
+                    title: 'ルーティンを削除しますか？',
+                    body: r.name,
+                    action: () =>
+                      update((s) => ({
+                        ...s,
+                        routines: s.routines.filter((x) => x.id !== r.id),
+                      })),
+                  })
+                }
+              >
+                <DeleteOutline />
+              </IconButton>
+            </Stack>
+            <Stack gap={0.5} sx={{ my: 1.5 }}>
+              {r.exercises.map((e) => (
+                <Stack key={e.id} direction="row" justifyContent="space-between" gap={1}>
+                  <Typography variant="body2">{e.name}</Typography>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ whiteSpace: 'nowrap' }}
+                  >
+                    {e.sets.length} set
+                  </Typography>
+                </Stack>
+              ))}
+            </Stack>
+            <Button fullWidth variant="outlined" startIcon={<PlayArrow />} onClick={() => begin(r)}>
+              開始
+            </Button>
+          </Card>
+        ))}
+      </Stack>
+      {editing && (
+        <RoutineEditor
+          routine={editing}
+          onClose={() => setEditing(null)}
+          onSave={(r) => {
+            update((s) => ({
+              ...s,
+              routines: s.routines.some((x) => x.id === r.id)
+                ? s.routines.map((x) => (x.id === r.id ? r : x))
+                : [...s.routines, r],
+            }));
+            setEditing(null);
+            setToast('ルーティンを保存しました');
+          }}
+        />
+      )}
+    </>
+  );
+}

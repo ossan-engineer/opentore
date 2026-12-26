@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { State } from '../lib/model';
+import type { State } from '../../src/models/model';
 
 test('routine, training, timer, persistence, prior sets', async ({ page }) => {
   const errors: string[] = [];
