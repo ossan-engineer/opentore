@@ -10,15 +10,21 @@ test('旧登録だけを解除し、記録とバックアップを引き継ぐ',
     configFile: false,
     preview: { host, port: 0, cors: false },
     build: { outDir: previous || 'dist' },
-    plugins: previous ? [] : [{
-      name: 'legacy-worker',
-      configurePreviewServer({ middlewares }) {
-        middlewares.use('/sw.js', (_, response) => {
-          response.setHeader('Content-Type', 'application/javascript');
-          response.end("self.addEventListener('activate', e => e.waitUntil(self.clients.claim()))");
-        });
-      },
-    }],
+    plugins: previous
+      ? []
+      : [
+          {
+            name: 'legacy-worker',
+            configurePreviewServer({ middlewares }) {
+              middlewares.use('/sw.js', (_, response) => {
+                response.setHeader('Content-Type', 'application/javascript');
+                response.end(
+                  "self.addEventListener('activate', e => e.waitUntil(self.clients.claim()))",
+                );
+              });
+            },
+          },
+        ],
   });
 
   try {
@@ -26,7 +32,10 @@ test('旧登録だけを解除し、記録とバックアップを引き継ぐ',
     if (!address || typeof address === 'string') throw new Error('Missing preview port');
     const port = address.port;
     await page.goto(`http://${host}:${port}/`);
-    if (!previous) await page.evaluate(async () => { await navigator.serviceWorker.register('/sw.js'); });
+    if (!previous)
+      await page.evaluate(async () => {
+        await navigator.serviceWorker.register('/sw.js');
+      });
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     await page.evaluate(async () => {
       await caches.open('opentore-0123456789abcdef');
@@ -55,7 +64,6 @@ test('旧登録だけを解除し、記録とバックアップを引き継ぐ',
     await expect(weight).toHaveValue('42');
     expect(await page.evaluate(() => caches.keys())).toEqual(['opentore-other', 'unrelated']);
 
-
     await weight.fill('50');
     await page.getByRole('button', { name: '設定', exact: true }).click();
     await expect(page.getByText(/起動や再読み込みには/)).toBeVisible();
@@ -70,9 +78,13 @@ test('旧登録だけを解除し、記録とバックアップを引き継ぐ',
     await page.close();
     const fresh = await context.newPage();
     await fresh.goto(url);
-    await expect(fresh.getByRole('textbox', { name: 'Bench Press (Barbell) セット1 重量' })).toHaveValue('42');
+    await expect(
+      fresh.getByRole('textbox', { name: 'Bench Press (Barbell) セット1 重量' }),
+    ).toHaveValue('42');
     expect(await fresh.evaluate(() => navigator.serviceWorker.controller === null)).toBe(true);
-    expect(await fresh.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
+    expect(
+      await fresh.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length),
+    ).toBe(0);
   } finally {
     await server.close();
   }
