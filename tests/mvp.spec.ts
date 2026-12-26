@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { State } from '../lib/model';
 
 test('routine, training, timer, persistence, prior sets', async ({ page }) => {
   const errors: string[] = [];
@@ -28,13 +29,13 @@ test('routine, training, timer, persistence, prior sets', async ({ page }) => {
       q.onsuccess = () => res(q.result);
       q.onerror = rej;
     });
-    const row = await new Promise<any>((res, rej) => {
+    const row = await new Promise<{ state: State } | undefined>((res, rej) => {
       const q = db.transaction('snapshots').objectStore('snapshots').get('local');
       q.onsuccess = () => res(q.result);
       q.onerror = rej;
     });
     db.close();
-    return row.state.active.exercises[0].sets[0].done;
+    return row?.state.active?.exercises[0]?.sets[0]?.done;
   });
   await page.reload();
   await expect(weight).toHaveValue('80');

@@ -63,6 +63,7 @@ button {
 }
 @media (prefers-reduced-motion: reduce) {
   * {
+    /* biome-ignore lint/complexity/noImportantStyles: 動きを減らす設定を個別のスクロール指定より優先する */
     scroll-behavior: auto !important;
   }
 }

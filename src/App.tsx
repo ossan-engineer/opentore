@@ -87,6 +87,7 @@ const theme = createTheme({
     MuiIconButton: { styleOverrides: { root: { borderRadius: 12 } } },
   },
 });
+const setCounts = Array.from({ length: 12 }, (_, index) => index + 1);
 const catalog = [
   'Bench Press (Barbell)',
   'Incline Press (Dumbbell)',
@@ -239,9 +240,9 @@ function RoutineEditor({
                     }))
                   }
                 >
-                  {Array.from({ length: 12 }, (_, k) => (
-                    <MenuItem key={k + 1} value={k + 1}>
-                      {k + 1}
+                  {setCounts.map((count) => (
+                    <MenuItem key={count} value={count}>
+                      {count}
                     </MenuItem>
                   ))}
                 </TextField>
@@ -465,7 +466,7 @@ export default function App() {
     const url = URL.createObjectURL(file);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'opentore-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.download = `opentore-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     setToast('バックアップを書き出しました');
@@ -602,7 +603,8 @@ export default function App() {
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Typography fontWeight={800}>{r.name}</Typography>
                         <Typography variant="caption" color="text.secondary">
-                          {r.exercises.length} 種目 ·{' '}
+                          {r.exercises.length}
+                          {' 種目 · '}
                           {r.exercises.reduce((n, e) => n + e.sets.length, 0)} セット
                         </Typography>
                       </Box>
@@ -739,7 +741,7 @@ export default function App() {
                     </Typography>
                     <IconButton
                       size="small"
-                      aria-label={e.name + 'を削除'}
+                      aria-label={`${e.name}を削除`}
                       onClick={() =>
                         setConfirm({
                           title: '種目を削除しますか？',
@@ -764,7 +766,7 @@ export default function App() {
                     }
                     variant="standard"
                     sx={{ mb: 1.5 }}
-                    inputProps={{ 'aria-label': e.name + 'のメモ' }}
+                    inputProps={{ 'aria-label': `${e.name}のメモ` }}
                   />
                   <Typography
                     variant="caption"
@@ -774,8 +776,8 @@ export default function App() {
                     SET番号タップでウォームアップ（W）
                   </Typography>
                   <Box className="setGrid" sx={{ mb: 0.5 }}>
-                    {['SET', 'kg', 'Reps', 'RIR', '完了', ''].map((t, i) => (
-                      <Typography key={i} sx={labelStyle}>
+                    {['SET', 'kg', 'Reps', 'RIR', '完了', ''].map((t) => (
+                      <Typography key={t} sx={labelStyle}>
                         {t}
                       </Typography>
                     ))}
@@ -805,7 +807,7 @@ export default function App() {
                           <Button
                             size="small"
                             variant="text"
-                            aria-label={'セット' + (i + 1) + ' ウォームアップ切替'}
+                            aria-label={`セット${i + 1} ウォームアップ切替`}
                             onClick={() => modifySet(e.id, s.id, { warmup: !s.warmup })}
                             sx={{
                               minWidth: 0,
@@ -825,13 +827,12 @@ export default function App() {
                               onChange={(ev) => modifySet(e.id, s.id, { [key]: ev.target.value })}
                               inputProps={{
                                 inputMode: k === 0 ? 'decimal' : 'numeric',
-                                'aria-label':
-                                  e.name + ' セット' + (i + 1) + ' ' + ['重量', '回数', 'RIR'][k],
+                                'aria-label': `${e.name} セット${i + 1} ${['重量', '回数', 'RIR'][k]}`,
                               }}
                             />
                           ))}
                           <IconButton
-                            aria-label={'セット' + (i + 1) + (s.done ? ' 完了解除' : ' 完了')}
+                            aria-label={`セット${i + 1}${s.done ? ' 完了解除' : ' 完了'}`}
                             onClick={() => toggleSet(e.id, s, p)}
                             sx={{
                               bgcolor: s.done ? '#214f44' : '#e8ede7',
@@ -842,7 +843,7 @@ export default function App() {
                             <Check fontSize="small" />
                           </IconButton>
                           <IconButton
-                            aria-label={'セット' + (i + 1) + 'を削除'}
+                            aria-label={`セット${i + 1}を削除`}
                             size="small"
                             onClick={() =>
                               modifyExercise(e.id, (x) => ({
@@ -903,11 +904,11 @@ export default function App() {
                   <Typography variant="h6" sx={{ flex: 1 }}>
                     {r.name}
                   </Typography>
-                  <IconButton aria-label={r.name + 'を編集'} onClick={() => setEditing(r)}>
+                  <IconButton aria-label={`${r.name}を編集`} onClick={() => setEditing(r)}>
                     <EditOutlined />
                   </IconButton>
                   <IconButton
-                    aria-label={r.name + 'を削除'}
+                    aria-label={`${r.name}を削除`}
                     onClick={() =>
                       setConfirm({
                         title: 'ルーティンを削除しますか？',
@@ -969,11 +970,12 @@ export default function App() {
                       </Typography>
                       <Typography variant="h6">{w.name}</Typography>
                       <Typography variant="body2" color="text.secondary">
-                        {w.exercises.length} 種目 · {setCount(w)} セット ·{' '}
+                        {w.exercises.length} 種目 · {setCount(w)}
+                        {' セット · '}
                         {clock(((w.finishedAt ?? w.startedAt) - w.startedAt) / 1000)}
                       </Typography>
                     </Box>
-                    <IconButton aria-label={w.name + 'の詳細'} onClick={() => setDetail(w)}>
+                    <IconButton aria-label={`${w.name}の詳細`} onClick={() => setDetail(w)}>
                       <ArrowForward />
                     </IconButton>
                   </Stack>
