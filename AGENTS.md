@@ -10,7 +10,7 @@ OpenTore は、記録をブラウザに保存する日本語の筋トレアプ�
 
 ## 検証
 
-[package.json](package.json) とロックファイルを基準にします。[README](README.md) に従い、指定の pnpm と pnpm-lock.yaml を使います。npm のロックファイルは生成しません。Biome は移行予定です。
+[package.json](package.json) とロックファイルを基準にします。[README](README.md) に従い、指定の pnpm と pnpm-lock.yaml を使います。npm のロックファイルは生成しません。Lint・整形・import 整理は Biome に統一し、提出前に `pnpm check` を実行します。
 
 - 初回は `pnpm install --frozen-lockfile` と `pnpm exec playwright install chromium` を実行します。開発サーバーは `pnpm dev` で起動します。
 - コード変更時は `pnpm typecheck` と `pnpm build` で確認します。画面や保存処理の変更には [Playwright のテスト](tests/mvp.spec.ts) を追加・更新します。
@@ -24,4 +24,4 @@ OpenTore は、記録をブラウザに保存する日本語の筋トレアプ�
 
 ## 提出
 
-[参加ガイド](CONTRIBUTING.md) に従って GitHub Flow を使います。最新の main から作業ブランチを切り、コミットと PR タイトルは英語の Conventional Commits、Issue と PR 本文は日本語で書きます。関連 Issue を参照し、レビュー後の取り込みには Squash and merge を使います。
+[参加ガイド](CONTRIBUTING.md) に従って GitHub Flow を使います。最新の main から英語名の作業ブランチを切ります。コミットメッセージと PR タイトルは Conventional Commits 形式で、プレフィックスは英語、説明は日本語で書きます。Issue と PR 本文も日本語で書きます。関連 Issue を参照し、レビュー後の取り込みには Squash and merge を使います。

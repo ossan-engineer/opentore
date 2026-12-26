@@ -2,12 +2,12 @@
 
 Node.js 24.22.1、pnpm 11.28.0 と macOS の Google Chrome を使用。Playwright の `CHROMIUM_PATH` にインストール済みの Chrome を指定し、iPhone 13 相当の画面サイズとタッチ設定で実行しました。
 
-| コマンド | 結果 |
-| --- | --- |
-| `pnpm dev` | ホーム画面の表示と Service Worker の未登録を確認 |
-| `pnpm typecheck` | 成功 |
-| `pnpm build` | Vite による 静的出力に成功。プリキャッシュ生成なし |
-| `pnpm test` | pnpm preview で 4 件すべて成功 |
+| コマンド         | 結果                                               |
+| ---------------- | -------------------------------------------------- |
+| `pnpm dev`       | ホーム画面の表示と Service Worker の未登録を確認   |
+| `pnpm typecheck` | 成功                                               |
+| `pnpm build`     | Vite による 静的出力に成功。プリキャッシュ生成なし |
+| `pnpm test`      | pnpm preview で 4 件すべて成功                     |
 
 1. ルーティン開始、セット入力、タイマー、再読み込み、履歴、前回値の引き継ぎ、新規登録がないこと
 2. ルーティン作成・編集、カスタム種目、JSON バックアップの書き出しと復元

@@ -10,6 +10,7 @@
 ```sh
 pnpm install --frozen-lockfile
 pnpm exec playwright install chromium
+pnpm check
 pnpm typecheck
 pnpm build
 pnpm test
@@ -22,12 +23,25 @@ pnpm test
 
 [移行計画](docs/architecture.md) に沿って、画面の整理とデータ移行は別々にレビューできる大きさに分けてください。
 
+## Biome でコードを確認する
+
+Lint、整形、import の整理をプロジェクトで固定した Biome に統一します。TypeScript の型チェックは `pnpm typecheck` で別途実行します。
+
+| コマンド         | 用途                                             |
+| ---------------- | ------------------------------------------------ |
+| `pnpm check`     | ファイルを変更せずに Lint、整形、import 順を確認 |
+| `pnpm check:fix` | 安全な自動修正、整形、import 整理を適用          |
+| `pnpm format`    | 整形だけを適用                                   |
+| `pnpm ci:check`  | CI 用に書き込みなしで一括検証                    |
+
+変更を適用したら `git diff` で対象を確認してください。スペース2個、LF、行幅100を基本とし、JavaScript・TypeScript はセミコロンと末尾カンマを付け、文字列はシングルクォート、JSX 属性はダブルクォートを使います。[設定](biome.json) では Hooks の呼び出し位置と依存配列、明示的な any を検査します。生成物は .gitignore と Biome の除外設定で対象外にします。
+
 ## Git の運用
 
 GitHub Flow を採用します。最新の `main` から変更目的ごとにブランチを作り、プルリクエスト（PR）で取り込みます。
 
 - ブランチ名は `feat/123-workout-history` のように目的、関連 Issue 番号、英語の概要を組み合わせます。Issue がなければ番号は省略できます。
-- コミットメッセージと PR タイトルは英語の Conventional Commits 形式で書きます。例は `fix(timer): restore the remaining rest time` です。
+- コミットメッセージと PR タイトルは Conventional Commits 形式に統一します。種別と任意のスコープは英語、説明は日本語で書きます。例は `fix(timer): 休憩タイマーの残り時間を復元する` です。コミットの本文も日本語で書きます。
 - Issue と PR 本文は日本語で記載し、対応する Issue があれば PR 本文から参照します。
 - レビューと動作確認を終えた PR は Squash and merge で取り込みます。最終コミットの件名には PR タイトルを使います。
 - リリースには Semantic Versioning を採用し、タグは `vX.Y.Z` 形式にします。

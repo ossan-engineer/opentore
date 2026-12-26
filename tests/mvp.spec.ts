@@ -1,109 +1,174 @@
-import {test,expect} from '@playwright/test';
-test('routine, training, timer, persistence, prior sets',async({page})=>{
- const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('/');
- await expect(page.getByRole('heading',{name:'ホーム',exact:true})).toBeVisible();
- await page.screenshot({path:'test-results/home.png',fullPage:false});
- await page.getByRole('button',{name:'開始',exact:true}).first().click();
- await expect(page.getByRole('heading',{name:'トレーニング',exact:true})).toBeVisible();
- const weight=page.getByRole('textbox',{name:'Bench Press (Barbell) セット1 重量',exact:true});
- await weight.fill('80');
- await page.getByRole('textbox',{name:'Bench Press (Barbell) セット1 回数',exact:true}).fill('12');
- await page.getByRole('textbox',{name:'Bench Press (Barbell) セット1 RIR',exact:true}).fill('1');
- await page.getByRole('button',{name:'セット1 完了',exact:true}).first().click();
- await expect(page.getByRole('button',{name:'タイマー停止'})).toBeVisible();
- await page.screenshot({path:'test-results/workout.png',fullPage:false});
- await page.waitForFunction(async()=>{const db=await new Promise<IDBDatabase>((res,rej)=>{const q=indexedDB.open('repbase-v1');q.onsuccess=()=>res(q.result);q.onerror=rej;});const row=await new Promise<any>((res,rej)=>{const q=db.transaction('snapshots').objectStore('snapshots').get('local');q.onsuccess=()=>res(q.result);q.onerror=rej});db.close();return row.state.active.exercises[0].sets[0].done;});
- await page.reload();
- await expect(weight).toHaveValue('80');
- await expect(page.getByRole('button',{name:'セット1 完了解除',exact:true})).toBeVisible();
- await page.getByRole('button',{name:'終了',exact:true}).click();
- await page.getByRole('button',{name:'実行',exact:true}).click();
- await expect(page.getByRole('heading',{name:'履歴',exact:true})).toBeVisible();
- await page.getByRole('button',{name:'胸の詳細'}).click();
- await expect(page.getByText('80 kg × 12')).toBeVisible();
- await page.getByRole('button',{name:'閉じる',exact:true}).click();
- await page.getByRole('button',{name:'ホーム',exact:true}).click();
- await page.getByRole('button',{name:'開始',exact:true}).first().click();
- await expect(page.getByText('前回',{exact:true})).toBeVisible();
- await expect(weight).toHaveAttribute('placeholder','80');
- await page.getByRole('button',{name:'セット1 完了',exact:true}).first().click();
- await expect(weight).toHaveValue('80');
- expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
- expect(errors).toEqual([]);
+import { expect, test } from '@playwright/test';
+import type { State } from '../lib/model';
+
+test('routine, training, timer, persistence, prior sets', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'ホーム', exact: true })).toBeVisible();
+  await page.screenshot({ path: 'test-results/home.png', fullPage: false });
+  await page.getByRole('button', { name: '開始', exact: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'トレーニング', exact: true })).toBeVisible();
+  const weight = page.getByRole('textbox', {
+    name: 'Bench Press (Barbell) セット1 重量',
+    exact: true,
+  });
+  await weight.fill('80');
+  await page
+    .getByRole('textbox', { name: 'Bench Press (Barbell) セット1 回数', exact: true })
+    .fill('12');
+  await page
+    .getByRole('textbox', { name: 'Bench Press (Barbell) セット1 RIR', exact: true })
+    .fill('1');
+  await page.getByRole('button', { name: 'セット1 完了', exact: true }).first().click();
+  await expect(page.getByRole('button', { name: 'タイマー停止' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/workout.png', fullPage: false });
+  await page.waitForFunction(async () => {
+    const db = await new Promise<IDBDatabase>((res, rej) => {
+      const q = indexedDB.open('repbase-v1');
+      q.onsuccess = () => res(q.result);
+      q.onerror = rej;
+    });
+    const row = await new Promise<{ state: State } | undefined>((res, rej) => {
+      const q = db.transaction('snapshots').objectStore('snapshots').get('local');
+      q.onsuccess = () => res(q.result);
+      q.onerror = rej;
+    });
+    db.close();
+    return row?.state.active?.exercises[0]?.sets[0]?.done;
+  });
+  await page.reload();
+  await expect(weight).toHaveValue('80');
+  await expect(page.getByRole('button', { name: 'セット1 完了解除', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '終了', exact: true }).click();
+  await page.getByRole('button', { name: '実行', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '履歴', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '胸の詳細' }).click();
+  await expect(page.getByText('80 kg × 12')).toBeVisible();
+  await page.getByRole('button', { name: '閉じる', exact: true }).click();
+  await page.getByRole('button', { name: 'ホーム', exact: true }).click();
+  await page.getByRole('button', { name: '開始', exact: true }).first().click();
+  await expect(page.getByText('前回', { exact: true })).toBeVisible();
+  await expect(weight).toHaveAttribute('placeholder', '80');
+  await page.getByRole('button', { name: 'セット1 完了', exact: true }).first().click();
+  await expect(weight).toHaveValue('80');
+  expect(
+    await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length),
+  ).toBe(0);
+  expect(errors).toEqual([]);
 });
-test('create and edit routine, custom exercise, export backup',async({page})=>{
- await page.goto('/');
- await page.getByRole('button',{name:'ルーティン',exact:true}).click();
- await page.getByRole('button',{name:'ルーティンを作成'}).click();
- await page.getByRole('textbox',{name:'ルーティン名'}).fill('背中');
- await page.getByRole('textbox',{name:'追加する種目'}).fill('Pull Up');
- await page.getByRole('button',{name:'追加',exact:true}).click();
- await page.getByRole('button',{name:'保存',exact:true}).click();
- await expect(page.getByRole('heading',{name:'背中',exact:true})).toBeVisible();
- await page.getByRole('button',{name:'背中を編集'}).click();
- await page.getByRole('textbox',{name:'ルーティン名'}).fill('背中の日');
- await page.getByRole('button',{name:'保存',exact:true}).click();
- await expect(page.getByRole('heading',{name:'背中の日',exact:true})).toBeVisible();
- await page.getByRole('button',{name:'ホーム',exact:true}).click();
- await page.getByRole('button',{name:'空のトレーニングを開始'}).click();
- await page.getByRole('button',{name:'種目を追加',exact:true}).click();
- await page.getByRole('textbox',{name:'種目を検索・入力'}).fill('Custom Row');
- await page.getByRole('button',{name:'＋「Custom Row」を登録'}).click();
- await expect(page.getByRole('textbox',{name:'Custom Row セット1 重量'})).toBeVisible();
- await page.getByRole('button',{name:'設定',exact:true}).click();
- const download=page.waitForEvent('download');
- await page.getByRole('button',{name:'バックアップを書き出す'}).click();
- const exported=await download;
- expect(exported.suggestedFilename()).toMatch(/^opentore-backup-.*\.json$/);
- const backupPath=await exported.path();
- if(!backupPath)throw new Error('Missing backup file');
- await page.getByRole('button',{name:'ホーム',exact:true}).click();
- await page.getByRole('button',{name:'トレーニングを破棄'}).click();
- await page.getByRole('button',{name:'実行',exact:true}).click();
- await page.getByRole('button',{name:'設定',exact:true}).click();
- await page.locator('input[type=file]').setInputFiles(backupPath);
- await page.getByRole('button',{name:'復元',exact:true}).click();
- await page.getByRole('button',{name:'ホーム',exact:true}).click();
- await expect(page.getByRole('textbox',{name:'Custom Row セット1 重量'})).toBeVisible();
+test('create and edit routine, custom exercise, export backup', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'ルーティン', exact: true }).click();
+  await page.getByRole('button', { name: 'ルーティンを作成' }).click();
+  await page.getByRole('textbox', { name: 'ルーティン名' }).fill('背中');
+  await page.getByRole('textbox', { name: '追加する種目' }).fill('Pull Up');
+  await page.getByRole('button', { name: '追加', exact: true }).click();
+  await page.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '背中', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '背中を編集' }).click();
+  await page.getByRole('textbox', { name: 'ルーティン名' }).fill('背中の日');
+  await page.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '背中の日', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'ホーム', exact: true }).click();
+  await page.getByRole('button', { name: '空のトレーニングを開始' }).click();
+  await page.getByRole('button', { name: '種目を追加', exact: true }).click();
+  await page.getByRole('textbox', { name: '種目を検索・入力' }).fill('Custom Row');
+  await page.getByRole('button', { name: '＋「Custom Row」を登録' }).click();
+  await expect(page.getByRole('textbox', { name: 'Custom Row セット1 重量' })).toBeVisible();
+  await page.getByRole('button', { name: '設定', exact: true }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'バックアップを書き出す' }).click();
+  const exported = await download;
+  expect(exported.suggestedFilename()).toMatch(/^opentore-backup-.*\.json$/);
+  const backupPath = await exported.path();
+  if (!backupPath) throw new Error('Missing backup file');
+  await page.getByRole('button', { name: 'ホーム', exact: true }).click();
+  await page.getByRole('button', { name: 'トレーニングを破棄' }).click();
+  await page.getByRole('button', { name: '実行', exact: true }).click();
+  await page.getByRole('button', { name: '設定', exact: true }).click();
+  await page.locator('input[type=file]').setInputFiles(backupPath);
+  await page.getByRole('button', { name: '復元', exact: true }).click();
+  await page.getByRole('button', { name: 'ホーム', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Custom Row セット1 重量' })).toBeVisible();
 });
 
-test('OpenTore branding and compatibility with Repbase v1 data',async({page,request})=>{
- await page.goto('/');
- await expect(page.getByRole('heading',{name:'ホーム',exact:true})).toBeVisible();
- await expect(page).toHaveTitle('OpenTore（オープントレ） | 筋トレ記録');
- await expect(page.getByText('OpenTore.',{exact:true})).toBeVisible();
- await expect(page.locator('html')).toHaveAttribute('lang','ja');
- await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content','#f6f7f5');
- await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href','/manifest.webmanifest');
- await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href','/icon-192.png');
- const manifest=await (await request.get('/manifest.webmanifest')).json();
- expect(manifest.name).toBe('OpenTore（オープントレ）');
- expect(manifest.short_name).toBe('OpenTore');
- expect(manifest.id).toBe('/');
- // Store a snapshot in the exact IndexedDB format used by the original app.
- await page.evaluate(async()=>{
-  const db=await new Promise<IDBDatabase>((resolve,reject)=>{
-   const open=indexedDB.open('repbase-v1');
-   open.onsuccess=()=>resolve(open.result);
-   open.onerror=()=>reject(open.error);
+test('OpenTore branding and compatibility with Repbase v1 data', async ({ page, request }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'ホーム', exact: true })).toBeVisible();
+  await expect(page).toHaveTitle('OpenTore（オープントレ） | 筋トレ記録');
+  await expect(page.getByText('OpenTore.', { exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#f6f7f5');
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
+    'href',
+    '/manifest.webmanifest',
+  );
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute(
+    'href',
+    '/icon-192.png',
+  );
+  const manifest = await (await request.get('/manifest.webmanifest')).json();
+  expect(manifest.name).toBe('OpenTore（オープントレ）');
+  expect(manifest.short_name).toBe('OpenTore');
+  expect(manifest.id).toBe('/');
+  // Store a snapshot in the exact IndexedDB format used by the original app.
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open('repbase-v1');
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    const tx = db.transaction('snapshots', 'readwrite');
+    const finishedAt = Date.now() - 60000;
+    const exercise = {
+      id: 'legacy-exercise',
+      name: 'Bench Press (Barbell)',
+      note: '旧版メモ',
+      sets: [{ id: 'legacy-set', weight: '80', reps: '12', rir: '1', done: true, warmup: false }],
+    };
+    tx.objectStore('snapshots').put({
+      id: 'local',
+      state: {
+        version: 1,
+        active: null,
+        history: [
+          {
+            id: 'legacy-workout',
+            name: '旧版の胸',
+            startedAt: finishedAt - 3600000,
+            finishedAt,
+            exercises: [exercise],
+          },
+        ],
+        routines: [
+          {
+            id: 'legacy-routine',
+            name: '旧版ルーティン',
+            exercises: [{ ...exercise, sets: [{ ...exercise.sets[0], done: false }] }],
+          },
+        ],
+        rest: null,
+        restSeconds: 120,
+      },
+    });
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
   });
-  const tx=db.transaction('snapshots','readwrite');
-  const finishedAt=Date.now()-60000;
-  const exercise={id:'legacy-exercise',name:'Bench Press (Barbell)',note:'旧版メモ',sets:[{id:'legacy-set',weight:'80',reps:'12',rir:'1',done:true,warmup:false}]};
-  tx.objectStore('snapshots').put({id:'local',state:{version:1,active:null,history:[{id:'legacy-workout',name:'旧版の胸',startedAt:finishedAt-3600000,finishedAt,exercises:[exercise]}],routines:[{id:'legacy-routine',name:'旧版ルーティン',exercises:[{...exercise,sets:[{...exercise.sets[0],done:false}]}]}],rest:null,restSeconds:120}});
-  await new Promise<void>((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});
-  db.close();
- });
- await page.reload();
- await expect(page.getByText('旧版ルーティン',{exact:true})).toBeVisible();
- await page.getByRole('button',{name:'履歴',exact:true}).click();
- await page.getByRole('button',{name:'旧版の胸の詳細'}).click();
- await expect(page.getByText('80 kg × 12')).toBeVisible();
- await expect(page.getByText('旧版メモ')).toBeVisible();
- await page.getByRole('button',{name:'閉じる',exact:true}).click();
- await page.getByRole('button',{name:'ホーム',exact:true}).click();
- await page.getByRole('button',{name:'開始',exact:true}).first().click();
- await expect(page.getByRole('textbox',{name:'Bench Press (Barbell) セット1 重量',exact:true})).toBeVisible();
- await expect(page.getByText('前回',{exact:true})).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('旧版ルーティン', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '履歴', exact: true }).click();
+  await page.getByRole('button', { name: '旧版の胸の詳細' }).click();
+  await expect(page.getByText('80 kg × 12')).toBeVisible();
+  await expect(page.getByText('旧版メモ')).toBeVisible();
+  await page.getByRole('button', { name: '閉じる', exact: true }).click();
+  await page.getByRole('button', { name: 'ホーム', exact: true }).click();
+  await page.getByRole('button', { name: '開始', exact: true }).first().click();
+  await expect(
+    page.getByRole('textbox', { name: 'Bench Press (Barbell) セット1 重量', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText('前回', { exact: true })).toBeVisible();
 });

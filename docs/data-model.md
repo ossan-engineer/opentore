@@ -23,18 +23,18 @@ flowchart TD
 
 `?` の付いた項目だけ省略できます。null 許容のキーも必須です。時刻は Unix 時間のミリ秒、休憩の長さは秒です。
 
-| 型 | キー | 値と制約 |
-| --- | --- | --- |
-| State | version | 数値の 1。JSON の形式を識別する |
-| State | active / history / routines | Workout または null、Workout の配列、Routine の配列 |
-| State | rest / restSeconds | タイマーまたは null、既定の休憩秒数。初期値120、復元時は有限数で15以上600以下 |
-| タイマー | end / duration | 終了時刻と設定した長さ。どちらも有限数。延長時は15秒加算 |
-| Routine | id / name / exercises | 文字列 ID、文字列名、Exercise の配列 |
-| Workout | id / name / exercises | Routine と同じ形。独立した記録として保存 |
-| Workout | startedAt / finishedAt? | 開始時刻と終了時刻。復元時は有限数 |
-| Exercise | id / name / note / sets | 文字列 ID、文字列名、文字列メモ、SetEntry の配列 |
-| SetEntry | id / weight / reps / rir | すべて文字列。重量は kg、回数は回、RIR は余力回数 |
-| SetEntry | done / warmup | 完了・ウォームアップを示す真偽値 |
+| 型       | キー                        | 値と制約                                                                      |
+| -------- | --------------------------- | ----------------------------------------------------------------------------- |
+| State    | version                     | 数値の 1。JSON の形式を識別する                                               |
+| State    | active / history / routines | Workout または null、Workout の配列、Routine の配列                           |
+| State    | rest / restSeconds          | タイマーまたは null、既定の休憩秒数。初期値120、復元時は有限数で15以上600以下 |
+| タイマー | end / duration              | 終了時刻と設定した長さ。どちらも有限数。延長時は15秒加算                      |
+| Routine  | id / name / exercises       | 文字列 ID、文字列名、Exercise の配列                                          |
+| Workout  | id / name / exercises       | Routine と同じ形。独立した記録として保存                                      |
+| Workout  | startedAt / finishedAt?     | 開始時刻と終了時刻。復元時は有限数                                            |
+| Exercise | id / name / note / sets     | 文字列 ID、文字列名、文字列メモ、SetEntry の配列                              |
+| SetEntry | id / weight / reps / rir    | すべて文字列。重量は kg、回数は回、RIR は余力回数                             |
+| SetEntry | done / warmup               | 完了・ウォームアップを示す真偽値                                              |
 
 - 完了セットは重量・回数を空欄にできません。数値化した重量は有限の非負数、回数は正の整数、RIR は空文字または数値化して 0〜10 の整数です。未完了セットには入力途中の文字列も保存できます。
 - アプリは新規 ID に UUID を使います。復元時の `isState` は文字列であることを検査しますが、UUID の形式・一意性、時刻の前後関係、履歴の終了時刻の有無までは検査しません。
@@ -57,19 +57,21 @@ flowchart TD
     "id": "demo-workout",
     "name": "サンプル",
     "startedAt": 1700000000000,
-    "exercises": [{
-      "id": "demo-exercise",
-      "name": "スクワット",
-      "note": "",
-      "sets": [
-        {"id": "a", "weight": "40", "reps": "8", "rir": "2", "done": true, "warmup": false},
-        {"id": "b", "weight": "40", "reps": "", "rir": "", "done": false, "warmup": false}
-      ]
-    }]
+    "exercises": [
+      {
+        "id": "demo-exercise",
+        "name": "スクワット",
+        "note": "",
+        "sets": [
+          { "id": "a", "weight": "40", "reps": "8", "rir": "2", "done": true, "warmup": false },
+          { "id": "b", "weight": "40", "reps": "", "rir": "", "done": false, "warmup": false }
+        ]
+      }
+    ]
   },
   "history": [],
   "routines": [],
-  "rest": {"end": 1700000180000, "duration": 120},
+  "rest": { "end": 1700000180000, "duration": 120 },
   "restSeconds": 120
 }
 ```
@@ -80,12 +82,12 @@ flowchart TD
 
 次の構成は未実装です。IndexedDB のスキーマ番号と JSON の version は独立して管理します。物理的な保存単位を変えるだけなら JSON の形式を変える必要はありません。
 
-| 移行先 | v1 からの対応 | キー案 |
-| --- | --- | --- |
+| 移行先   | v1 からの対応                                                        | キー案          |
+| -------- | -------------------------------------------------------------------- | --------------- |
 | workouts | active があればその記録と history の各記録。種目とセットは配列のまま | ワークアウト ID |
-| routines | routines の各要素 | ルーティン ID |
-| session | active の ID または null、rest の終了時刻と長さ | current |
-| settings | restSeconds | preferences |
+| routines | routines の各要素                                                    | ルーティン ID   |
+| session  | active の ID または null、rest の終了時刻と長さ                      | current         |
+| settings | restSeconds                                                          | preferences     |
 
 1. 同じ DB 名で Dexie のバージョンを上げます。既存行がある場合は読み取りと検証を行い、ID 重複などで欠落する場合は処理を中止します。読み取り失敗を初回起動として扱いません。
 2. 変換と書き込みをアップグレードトランザクションで行い、エラー時は例外を伝播してロールバックします。移行成功前に既存行を破棄しません。
