@@ -10,7 +10,7 @@ OpenTore は、記録をブラウザに保存する日本語の筋トレアプ�
 
 ## 検証
 
-[package.json](package.json) とロックファイルを基準にします。[README](README.md) に従い、指定の pnpm と pnpm-lock.yaml を使います。npm のロックファイルは生成しません。Biome は移行予定です。
+[package.json](package.json) とロックファイルを基準にします。[README](README.md) に従い、指定の pnpm と pnpm-lock.yaml を使います。npm のロックファイルは生成しません。Lint・整形・import 整理は Biome に統一し、提出前に `pnpm check` を実行します。
 
 - 初回は `pnpm install --frozen-lockfile` と `pnpm exec playwright install chromium` を実行します。開発サーバーは `pnpm dev` で起動します。
 - コード変更時は `pnpm typecheck` と `pnpm build` で確認します。画面や保存処理の変更には [Playwright のテスト](tests/mvp.spec.ts) を追加・更新します。

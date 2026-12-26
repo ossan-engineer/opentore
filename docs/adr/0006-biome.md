@@ -1,7 +1,7 @@
 # ADR-0006 Biome で静的解析と整形を統一する
 
 - 状態　Accepted
-- 実装状況　計画中。現行に Biome のスクリプトはない。
+- 実装状況　導入済み。ローカルでは pnpm check、CI 用には pnpm ci:check を使う。
 - 関連 Issue　[#4](https://github.com/ossan-engineer/opentore/issues/4)
 
 ## 背景
