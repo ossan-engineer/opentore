@@ -81,7 +81,7 @@ export default function Page(){
    <Typography variant="h6">OpenTore</Typography>
    <Stack gap={1} sx={{mt:1}}>
      <a href="https://github.com/ossan-engineer/opentore">ソースコード</a>
-     <a href="https://github.com/ossan-engineer/opentore/blob/master/LICENSE">ライセンス（AGPL v3）</a>
+     <a href="https://github.com/ossan-engineer/opentore/blob/main/LICENSE">ライセンス（AGPL v3）</a>
    </Stack>
  </Card></Stack>}
  </Box>
