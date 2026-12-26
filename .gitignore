@@ -5,3 +5,4 @@ test-results/
 *.tsbuildinfo
 .pnpm-store/
 coverage/
+/vitest-results.xml
