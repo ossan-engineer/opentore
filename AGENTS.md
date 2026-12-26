@@ -10,11 +10,11 @@ OpenTore は、記録をブラウザに保存する日本語の筋トレアプ�
 
 ## 検証
 
-[package.json](package.json) とロックファイルを基準にします。現行の npm 環境では次の手順を使います。pnpm と Biome は移行予定です。
+[package.json](package.json) とロックファイルを基準にします。[README](README.md) に従い、指定の pnpm と pnpm-lock.yaml を使います。npm のロックファイルは生成しません。Biome は移行予定です。
 
-- 初回は `npm ci` と `npx playwright install chromium` を実行します。開発サーバーは `npm run dev` で起動します。
-- コード変更時は `npm run typecheck` と `npm run build` で確認します。画面や保存処理の変更には [Playwright のテスト](tests/mvp.spec.ts) を追加・更新します。
-- 開発サーバーを停止し、ビルド後に `npm test` を実行します。Playwright がポート 3000 で配信を開始します。
+- 初回は `pnpm install --frozen-lockfile` と `pnpm exec playwright install chromium` を実行します。開発サーバーは `pnpm dev` で起動します。
+- コード変更時は `pnpm typecheck` と `pnpm build` で確認します。画面や保存処理の変更には [Playwright のテスト](tests/mvp.spec.ts) を追加・更新します。
+- 開発サーバーを停止し、ビルド後に `pnpm test` を実行します。Playwright がポート 3000 で配信を開始します。
 - 文書だけの変更ではリンク、コマンド、実装との整合性を確認します。PR には実施した検証と未確認事項を記載します。
 
 ## 記録と秘密情報の保護

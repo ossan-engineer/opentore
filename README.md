@@ -21,7 +21,7 @@ OpenTore は、スマートフォンのブラウザで使える日本語の筋�
 
 ## ローカルで起動する
 
-開発には [Node.js 24.22.1](.node-version) と npm を使用します。
+開発には [Node.js 24.22.1](.node-version) と pnpm 11.28.0 を使用します。
 
 ```sh
 git clone https://github.com/ossan-engineer/opentore.git
@@ -30,9 +30,11 @@ cd opentore
 
 nodenv を使う場合は、プロジェクトのルートで `nodenv install -s "$(cat .node-version)"` を実行します。`node -v` が `v24.22.1` になっていることを確認してください。別のバージョンが表示されたら、`nodenv exec node -v` と比較し、シェルの初期化設定や PATH の優先順位を確認してください。
 
+初めて pnpm を使う場合は Node.js 24 付属の Corepack を `corepack enable pnpm` で有効にします。プロジェクト内で `pnpm --version` が `package.json` の `packageManager` と一致することを確認してください。
+
 ```sh
-npm ci
-npm run dev
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
 [http://localhost:3000](http://localhost:3000) を開きます。
@@ -40,8 +42,8 @@ npm run dev
 ## 静的サイトとして配信する
 
 ```sh
-npm run build
-npm start
+pnpm build
+pnpm start
 ```
 
 現行版は Next.js で静的ファイルを生成します。セルフホストする場合は `out/` の中身を HTTPS サイトのルートに配置してください。専用の API サーバーや外部データベースは不要です。
