@@ -1,7 +1,7 @@
 # ADR-0003 Dexie でワークアウト単位に保存する
 
 - 状態　Accepted
-- 実装状況　Dexie は導入済み。現在は全状態を一括保存。
+- 実装状況　実装済み。4ストアへの移行と JSON の互換性は[データモデル](../data-model.md)を参照。
 - 関連 Issue　[#9](https://github.com/ossan-engineer/opentore/issues/9)
 
 ## 背景

@@ -1,0 +1,131 @@
+import { expect, type Page, test } from '@playwright/test';
+
+const workout = {
+  id: 'active',
+  name: '移行テスト',
+  startedAt: 100,
+  exercises: [
+    {
+      id: 'ex',
+      name: 'Row',
+      note: 'メモ',
+      sets: [{ id: 'set', weight: '42', reps: '8', rir: '', done: true, warmup: false }],
+    },
+  ],
+};
+const legacy = {
+  version: 1,
+  active: workout,
+  history: [{ ...workout, id: 'old', finishedAt: 200 }],
+  routines: [],
+  rest: { end: Date.now() + 120000, duration: 120 },
+  restSeconds: 90,
+};
+async function seed(page: Page, state: unknown) {
+  await page.goto('/manifest.webmanifest');
+  await page.evaluate(
+    (data) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('repbase-v1', 10);
+        open.onupgradeneeded = () => open.result.createObjectStore('snapshots', { keyPath: 'id' });
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction('snapshots', 'readwrite');
+          if (data) tx.objectStore('snapshots').put({ id: 'local', state: data });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onabort = () => reject(tx.error);
+        };
+      }),
+    state,
+  );
+  await page.goto('/');
+}
+test('空の旧DBを初期化し、旧JSONの進行中記録とタイマーを復元する', async ({ page }) => {
+  await seed(page, null);
+  await expect(page.getByRole('button', { name: '開始', exact: true }).first()).toBeVisible();
+  await page.getByRole('button', { name: '設定', exact: true }).click();
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'old.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(legacy)),
+  });
+  await page.getByRole('button', { name: '復元', exact: true }).click();
+  await expect(page.getByText('復元しました')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'タイマー停止' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Row セット1 重量' })).toHaveValue('42');
+});
+test('重複IDで移行に失敗しても旧スキーマと元の行を保持する', async ({ page }) => {
+  const invalid = { ...legacy, history: [workout] };
+  await seed(page, invalid);
+  await expect(page.getByRole('status')).toContainText('データベースを開けません');
+  const result = await page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open('repbase-v1');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const stores = Array.from(db.objectStoreNames);
+          const q = db.transaction('snapshots').objectStore('snapshots').get('local');
+          q.onsuccess = () => {
+            resolve([db.version, stores, q.result.state]);
+            db.close();
+          };
+        };
+      }),
+  );
+  expect(result).toEqual([10, ['snapshots'], invalid]);
+});
+test('終了時にsessionの書き込みが失敗したら進行中の記録もロールバックする', async ({ page }) => {
+  await seed(page, legacy);
+  await expect(page.getByRole('button', { name: 'タイマー停止' })).toBeVisible();
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (this.name === 'session') throw new Error('simulated failure');
+      return put.call(this, value, key);
+    };
+  });
+  await page.getByRole('button', { name: '終了', exact: true }).click();
+  await page.getByRole('button', { name: '実行', exact: true }).click();
+  await expect(page.getByText(/データの保存に失敗/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'タイマー停止' })).toBeVisible();
+  await page.getByRole('button', { name: '設定', exact: true }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'バックアップを書き出す' }).click();
+  const { readFile } = await import('node:fs/promises');
+  const backup = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+  expect(backup.workouts).toEqual([workout, ...legacy.history]);
+  expect(backup.session.rest).toEqual(legacy.rest);
+});
+
+test('重量を編集したときは進行中の1件だけを書き込む', async ({ page }) => {
+  await seed(page, legacy);
+  const weight = page.getByRole('textbox', { name: 'Row セット1 重量' });
+  await expect(weight).toHaveValue('42');
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    const writes: string[] = [];
+    IDBObjectStore.prototype.put = function (value, key) {
+      writes.push(`${this.name}/${value.id}`);
+      const request = put.call(this, value, key);
+      this.transaction.addEventListener('complete', () => {
+        document.documentElement.dataset.writes = JSON.stringify(writes);
+      });
+      return request;
+    };
+  });
+  await weight.fill('45');
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-writes',
+    JSON.stringify(['workouts/active']),
+  );
+  await page.reload();
+  await expect(weight).toHaveValue('45');
+});

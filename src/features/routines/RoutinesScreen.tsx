@@ -225,14 +225,16 @@ export function RoutinesScreen({
           routine={editing}
           onClose={() => setEditing(null)}
           onSave={(r) => {
-            update((s) => ({
-              ...s,
-              routines: s.routines.some((x) => x.id === r.id)
-                ? s.routines.map((x) => (x.id === r.id ? r : x))
-                : [...s.routines, r],
-            }));
+            update(
+              (s) => ({
+                ...s,
+                routines: s.routines.some((x) => x.id === r.id)
+                  ? s.routines.map((x) => (x.id === r.id ? r : x))
+                  : [...s.routines, r],
+              }),
+              () => setToast('ルーティンを保存しました'),
+            );
             setEditing(null);
-            setToast('ルーティンを保存しました');
           }}
         />
       )}
