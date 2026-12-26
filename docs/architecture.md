@@ -1,5 +1,7 @@
 # OpenTore の設計方針
 
+[技術選定記録（ADR）](adr/README.md) で各決定の理由と代替案を確認できます。
+
 OpenTore は日本語の筋トレ記録に特化した Web アプリです。アカウントや専用バックエンドを必要とせず、利用者が自分の記録を JSON で持ち出せることを重視します。ネイティブアプリや多言語対応は現時点の計画に含めません。
 
 ## 現行版と採用方針
@@ -10,6 +12,7 @@ OpenTore は日本語の筋トレ記録に特化した Web アプリです。ア
 | UI | React、TypeScript、MUI | 継続。状態管理は React 標準機能 |
 | 保存 | Dexie と IndexedDB に全状態を一括保存 | Dexie を継続し、ワークアウト単位で更新 |
 | 起動 | Service Worker で静的ファイルを保存 | 通常の Web 配信。圏外での新規起動は保証しない |
+| 開発環境 | npm と package-lock.json | pnpm と Biome を導入し、Renovate で更新を提案 |
 | 検証 | 型チェック、ビルド、Playwright | GitHub Actions で自動化し、静的解析と単体テストを追加 |
 | 配信 | 静的ファイルを手動配置可能 | Vercel の PR プレビューと本番配信。セルフホストも維持 |
 
