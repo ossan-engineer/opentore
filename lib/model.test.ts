@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vitest';
+import {
+  clock,
+  cloneExercises,
+  dateLabel,
+  initial,
+  isState,
+  newExercise,
+  newSet,
+  previous,
+  type SetEntry,
+  setCount,
+  validSet,
+  volume,
+  type Workout,
+} from './model';
+
+function completed(overrides: Partial<SetEntry> = {}): SetEntry {
+  return { ...newSet(), weight: '40', reps: '8', done: true, ...overrides };
+}
+
+function workout(sets: SetEntry[], finishedAt?: number): Workout {
+  return {
+    id: `workout-${finishedAt ?? 'active'}`,
+    name: 'サンプル',
+    startedAt: 1000,
+    finishedAt,
+    exercises: [{ ...newExercise('Bench Press', 0), sets }],
+  };
+}
+
+describe('セットの入力検証', () => {
+  it.each([
+    ['0', '1', ''],
+    ['2.5', '8', '0'],
+    ['100', '12', '10'],
+  ])('重量 %s kg、%s 回、RIR「%s」を許可する', (weight, reps, rir) => {
+    expect(validSet(completed({ weight, reps, rir }))).toBe(true);
+  });
+
+  it.each([
+    { weight: '' },
+    { weight: '  ' },
+    { weight: '-0.5' },
+    { weight: 'Infinity' },
+    { weight: 'abc' },
+    { reps: '' },
+    { reps: '0' },
+    { reps: '-1' },
+    { reps: '1.5' },
+    { reps: 'abc' },
+    { rir: '-1' },
+    { rir: '11' },
+    { rir: '1.5' },
+    { rir: 'abc' },
+  ])('範囲外または不正な値 %o を拒否する', (values) => {
+    expect(validSet(completed(values))).toBe(false);
+  });
+});
+
+describe('ワークアウトの集計', () => {
+  it('ウォームアップは完了数だけに含め、未完了セットは両方から除く', () => {
+    const record = workout([
+      completed({ warmup: true }),
+      completed({ weight: '12.5', reps: '4' }),
+      completed({ done: false }),
+    ]);
+    record.exercises.push({ ...newExercise('Row', 0), sets: [completed()] });
+    expect(setCount(record)).toBe(3);
+    expect(volume(record)).toBe(370);
+  });
+
+  it('種目がなければ完了数も総重量もゼロになる', () => {
+    const empty = { ...workout([]), exercises: [] };
+    expect(setCount(empty)).toBe(0);
+    expect(volume(empty)).toBe(0);
+  });
+
+  it('複製した種目とセットは別の ID を持ち、入力値を残して未完了に戻る', () => {
+    const set = completed({ warmup: true, rir: '2' });
+    const [original] = workout([set]).exercises;
+    const [copy] = cloneExercises([original]);
+    expect(copy.id).not.toBe(original.id);
+    expect(copy.sets[0].id).not.toBe(set.id);
+    expect(copy.sets[0]).toMatchObject({
+      weight: '40',
+      reps: '8',
+      rir: '2',
+      warmup: true,
+      done: false,
+    });
+    expect(set.done).toBe(true);
+  });
+});
+
+describe('前回記録', () => {
+  it('履歴の順序を変えず、対象種目が完了した最新回のセットを表示順で返す', () => {
+    const first = completed({ weight: '50' });
+    const second = completed({ weight: '55' });
+    const match = workout([first, newSet()], 3000);
+    match.exercises.push({ ...newExercise(' bench press ', 0), sets: [second] });
+    const history = [workout([completed()], 2000), workout([newSet()], 4000), match];
+    expect(previous(history, ' BENCH PRESS ')).toEqual([first, second]);
+    expect(history.map((w) => w.finishedAt)).toEqual([2000, 4000, 3000]);
+  });
+
+  it('終了時刻を持つ履歴を時刻のない履歴より優先する', () => {
+    const set = completed({ weight: '60' });
+    const dated = workout([set], 2000);
+    const undated = workout([completed()]);
+    expect(previous([undated, dated], 'Bench Press')).toEqual([set]);
+    expect(previous([dated, undated], 'Bench Press')).toEqual([set]);
+  });
+
+  it('履歴が空、または一致する種目がない場合は空配列を返す', () => {
+    expect(previous([], 'Bench Press')).toEqual([]);
+    expect(previous([workout([completed()], 2000)], 'Press')).toEqual([]);
+  });
+});
+
+describe('バックアップの検証', () => {
+  it.each([15, 600])(
+    '休憩設定 %i 秒で入力途中のセット・履歴・タイマーを復元できる',
+    (restSeconds) => {
+      const state = {
+        ...initial(),
+        restSeconds,
+        active: workout([newSet()]),
+        history: [workout([completed()], 2000)],
+        rest: { end: 122000, duration: 120 },
+      };
+      expect(isState(JSON.parse(JSON.stringify(state)))).toBe(true);
+    },
+  );
+
+  it('初期状態を受け入れ、完了済みセットの入力漏れは拒否する', () => {
+    const state = initial();
+    expect(isState(state)).toBe(true);
+    expect(isState({ ...state, history: [workout([completed({ reps: '' })], 2000)] })).toBe(false);
+  });
+
+  it.each([
+    { version: 2 },
+    { restSeconds: 14 },
+    { restSeconds: 601 },
+    { rest: { end: 'invalid', duration: 60 } },
+    { active: {} },
+    { history: null },
+    { routines: [{ id: 'r', name: '胸', exercises: [{}] }] },
+  ])('不正なバックアップ項目 %o を拒否する', (patch) => {
+    expect(isState({ ...initial(), ...patch })).toBe(false);
+  });
+});
+
+it('休憩の残り時間は秒未満を切り捨て、負の値を表示しない', () => {
+  expect(clock(61.9)).toBe('01:01');
+  expect(clock(-1)).toBe('00:00');
+});
+
+it('端末の現地時刻で月日と曜日と時分を表示する', () => {
+  const label = dateLabel(new Date(2025, 0, 6, 14, 5).getTime());
+  expect(label).toMatch(/1月6日.*月.*14:05/);
+});
