@@ -7,7 +7,7 @@
   "packageManager": "pnpm@11.28.0",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/pwa.mjs",
+    "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "playwright test"

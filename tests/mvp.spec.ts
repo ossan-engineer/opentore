@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-test('routine, training, timer, persistence, prior sets, offline',async({page,context})=>{
+test('routine, training, timer, persistence, prior sets',async({page})=>{
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');
  await expect(page.getByRole('heading',{name:'ホーム',exact:true})).toBeVisible();
@@ -29,12 +29,7 @@ test('routine, training, timer, persistence, prior sets, offline',async({page,co
  await expect(weight).toHaveAttribute('placeholder','80');
  await page.getByRole('button',{name:'セット1 完了',exact:true}).first().click();
  await expect(weight).toHaveValue('80');
- await page.evaluate(async()=>{await navigator.serviceWorker.ready});
- await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
- await context.setOffline(true);
- await page.reload();
- await expect(weight).toHaveValue('80');
- await expect(page.getByRole('button',{name:'セット1 完了解除',exact:true})).toBeVisible();
+ expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
  expect(errors).toEqual([]);
 });
 test('create and edit routine, custom exercise, export backup',async({page})=>{
