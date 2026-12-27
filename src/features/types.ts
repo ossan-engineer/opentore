@@ -5,6 +5,6 @@ export type Confirmation = {
   title: string;
   body: ReactNode;
   cancelLabel?: string;
-  actionLabel?: string;
+  actionLabel: string;
   action: () => void;
 };

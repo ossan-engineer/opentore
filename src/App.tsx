@@ -282,7 +282,7 @@ export default function App() {
               setConfirm(null);
             }}
           >
-            {confirm?.actionLabel ?? '実行'}
+            {confirm?.actionLabel}
           </Button>
         </DialogActions>
       </Dialog>

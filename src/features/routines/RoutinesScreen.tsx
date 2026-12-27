@@ -178,6 +178,7 @@ export function RoutinesScreen({
                 onClick={() =>
                   setConfirm({
                     title: 'ルーティンを削除しますか？',
+                    actionLabel: '削除する',
                     body: r.name,
                     action: () =>
                       update((s) => ({
@@ -199,7 +200,7 @@ export function RoutinesScreen({
                     color="text.secondary"
                     sx={{ whiteSpace: 'nowrap' }}
                   >
-                    {e.sets.length} set
+                    {e.sets.length}セット
                   </Typography>
                 </Stack>
               ))}

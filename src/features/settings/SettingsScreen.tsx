@@ -141,7 +141,7 @@ export function SettingsScreen({
               }
             }}
           >
-            復元
+            復元する
           </Button>
         </DialogActions>
       </Dialog>

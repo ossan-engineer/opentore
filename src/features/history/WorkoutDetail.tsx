@@ -73,6 +73,7 @@ export function WorkoutDetail({
                 setDetail(null);
                 setConfirm({
                   title: '履歴を削除しますか？',
+                  actionLabel: '削除する',
                   body: 'この記録は元に戻せません。',
                   action: () =>
                     update((s) => ({ ...s, history: s.history.filter((w) => w.id !== id) })),
