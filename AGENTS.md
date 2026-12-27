@@ -19,7 +19,7 @@ OpenTore は、記録をブラウザに保存する日本語の筋トレアプ�
 - PR からは `Refs #番号` でリリース専用 Issue を参照し、Issue にも PR 番号を記載します。マージによる自動クローズは使いません。
 - 公開作業の進捗はリリース専用 Issue に集約します。本番と GitHub Releases の検証後に全項目を確認して Issue を閉じ、残件ゼロを確認してマイルストーンを閉じてから次に進みます。
 
-本番配信は[リリース手順](docs/release.md)に従います。main と PR は Preview 用です。正式リリース時だけ、検証したタグのコミットまで production を早送りします。マージ済みブランチの整理では main と production を削除対象から除外します。
+PR の CI と Preview を確認してから main にマージします。マージ後は [Vercel の本番配信](docs/deployment.md)を確認します。破壊的変更やデータ移行の告知は該当 PR のマージ前に行います。タグと GitHub Releases は[リリース手順](docs/release.md)に従ってマイルストーン単位で公開します。
 
 ## 検証
 

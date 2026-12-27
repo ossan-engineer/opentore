@@ -32,7 +32,7 @@ pnpm test:e2e
 
 ## GitHub Actions での確認
 
-[CI](.github/workflows/ci.yml) は PR の作成・更新・再オープンと main への push で実行されます。同じ PR に追加で push すると、前の実行はキャンセルされます。
+[CI](.github/workflows/ci.yml) は PR の作成・更新・再オープンと main への push で実行されます。main にマージすると [Vercel の本番配信](docs/deployment.md)も始まるため、マージ前に PR の CI と Preview を確認してください。同じ PR に追加で push すると、前の実行はキャンセルされます。
 
 PR の Checks から「品質チェック」を開き、最初に失敗したステップを確認してください。Biome、型チェック、単体テスト、ビルド、Chromium での E2E の順に実行します。失敗時には生成済みの Vitest の JUnit XML、Playwright の HTML レポート、テスト結果を実行ページの Artifacts に7日間保存します。テスト開始前に失敗した場合はログを確認してください。
 

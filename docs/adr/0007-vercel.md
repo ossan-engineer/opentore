@@ -2,7 +2,7 @@
 
 - 状態　Accepted
 - 実装状況　[配信設定と確認手順](../deployment.md) を整備。Git 連携はプロジェクト単位で設定する。
-- 関連 Issue　[#7](https://github.com/ossan-engineer/opentore/issues/7)、[#47](https://github.com/ossan-engineer/opentore/issues/47)
+- 関連 Issue　[#7](https://github.com/ossan-engineer/opentore/issues/7)、[#47](https://github.com/ossan-engineer/opentore/issues/47)、[#58](https://github.com/ossan-engineer/opentore/issues/58)
 
 ## 背景
 
@@ -14,8 +14,8 @@ GitHub Pages では PR 用の配信構成を別途用意する必要がある。
 
 ## 決定と理由
 
-GitHub Actions で検証し、Vercel で PR と main をプレビューする。未リリースの変更や DB 移行が利用者へ届くのを防ぐため、本番は production を追跡し、検証済みのタグと同じコミットに早送りする。外部 PR は承認手順を確認し、秘密情報を渡さない。
+GitHub Actions で検証し、Vercel で PR をプレビューする。#47 で導入した配信用ブランチの手動更新を #58 で廃止し、運用を簡素化するため main へのマージで本番に自動配信する。正式版のタグと GitHub Releases はマイルストーン単位で作成する。
 
 ## 不利益と対応
 
-ホスティングサービスの条件に左右される。別オリジンのプレビューには架空データを使い、静的セルフホストも維持する。
+正式版の公開前に利用者へ変更が届く。移行案内とレビューは該当 PR のマージ前に済ませる。ホスティングサービスの条件に左右される。別オリジンのプレビューには架空データを使い、静的セルフホストも維持する。

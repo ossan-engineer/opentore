@@ -7,14 +7,14 @@ Vercel の New Project で GitHub の `ossan-engineer/opentore` をインポー�
 | 設定              | 値                                      |
 | ----------------- | --------------------------------------- |
 | Root Directory    | リポジトリのルート                      |
-| Production Branch | production                              |
+| Production Branch | main                                    |
 | Node.js           | 24.x                                    |
 | Framework Preset  | Vite                                    |
 | Install Command   | corepack pnpm install --frozen-lockfile |
 | Build Command     | corepack pnpm build                     |
 | Output Directory  | dist                                    |
 
-GitHub の既定ブランチと PR の取り込み先は `main` です。Vercel のプロジェクト設定で Production 環境の追跡ブランチを `production` にします。[main Preview](https://opentore-main-preview.vercel.app/) は main ブランチに紐付け、Vercel の認証を維持します。この指定は Vercel 側に保存されるため、プロジェクトの再作成や Git 再接続後に確認してください。
+GitHub の既定ブランチ、PR の取り込み先、Vercel の Production Branch はすべて `main` です。Git 連携の再設定時にも確認してください。
 
 ビルド設定は [vercel.json](../vercel.json) で管理します。Corepack が package.json の packageManager を参照します。本番は [opentore.vercel.app](https://opentore.vercel.app/) です。GitHub Actions はテストを担当し、Vercel 用のトークンは使用しません。
 
@@ -23,10 +23,17 @@ GitHub の既定ブランチと PR の取り込み先は `main` です。Vercel 
 1. 作業ブランチに push して、GitHub の PR に表示される Vercel のチェックから Preview を開きます。対象のコミットを確認してください。
 2. スマートフォンで架空のセットを入力し、再読み込みして記録が残ること、設定から開いたソースと LICENSE の SHA が配信コミットと一致することを確認します。
 3. 外部フォークでは [Vercel の承認手順](https://vercel.com/docs/git#deploying-forks-of-public-git-repositories) に従います。承認前にビルド設定・依存・スクリプトを確認してください。チームメンバーの変更では承認が省略されることがあります。
-4. CI とプレビューを確認して main にマージします。Vercel の Deployments で main のコミットが Preview になり、本番 URL が以前のコミットを指したままであることを確認します。
-5. 正式配信時だけ、[リリース手順](release.md)に従ってタグのコミットまで production を早送りします。Production の配信完了後に、本番 URL で「設定」のソースコードとライセンスのリンク先がタグの SHA に一致することを確認します。
+4. PR の CI と Preview を確認します。データ移行が必要な場合は[事前告知と復元手順](release.md)をマージ前に案内します。
+5. main にマージすると、本番デプロイと main の CI が並行して始まります。Vercel の Deployments で Production が Ready になり、対象 SHA がマージコミットと一致することを確認します。
+6. 本番 URL で基本操作を試し、「設定」のソースコードとライセンスのリンク先を配信 SHA と照合します。後続のマージがある場合は最新の成功した本番デプロイと照合します。
 
-production は配信用の参照です。作業ブランチや PR のマージ先には使いません。Vercel はタグの有無を検証しないため、手動の本番デプロイや Preview の昇格で手順を迂回しないでください。
+固定の main Preview は使用しません。タグ作成や GitHub Releases の公開を待たず、本番ビルドが成功すると利用者に変更が届きます。
+
+## 障害時の対応
+
+ビルド失敗時は直前の正常版が配信されているか確認し、原因を修正して PR を作成します。反映後の不具合には修正または変更を取り消す PR で対応します。緊急時は移行済みデータとの互換性を確認できる場合のみ Vercel で正常版に戻します。復旧後は自動配信の状態と公開 URL の SHA を再確認します。データ復旧のためにサイトデータの削除を求めないでください。
+
+## プレビューの保護
 
 Preview に本番の秘密情報を渡しません。外部の変更をビルドする前にチーム共有の環境変数や連携サービスも確認してください。OpenTore 自体に API キーは不要です。Preview の閲覧制限はプロジェクトの設定に従います。
 
