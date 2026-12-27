@@ -47,19 +47,20 @@ flowchart TD
 
 `?` の付いた項目だけ省略できます。null 許容のキーも必須です。時刻は Unix 時間のミリ秒、休憩の長さは秒です。
 
-| 型       | キー                        | 値と制約                                                                      |
-| -------- | --------------------------- | ----------------------------------------------------------------------------- |
-| State    | version                     | 数値の 1。JSON の形式を識別する                                               |
-| State    | active / history / routines | Workout または null、Workout の配列、Routine の配列                           |
-| State    | rest / restSeconds          | タイマーまたは null、既定の休憩秒数。初期値120、復元時は有限数で15以上600以下 |
-| タイマー | end / duration              | 終了時刻と設定した長さ。どちらも有限数。延長時は15秒加算                      |
-| Routine  | id / name / exercises       | 文字列 ID、文字列名、Exercise の配列                                          |
-| Workout  | id / name / exercises       | Routine と同じ形。独立した記録として保存                                      |
-| Workout  | startedAt / finishedAt?     | 開始時刻と終了時刻。復元時は有限数                                            |
-| Exercise | id / name / note / sets     | 文字列 ID、文字列名、文字列メモ、SetEntry の配列                              |
-| SetEntry | id / weight / reps / rir    | すべて文字列。重量は kg、回数は回、RIR は余力回数                             |
-| SetEntry | rirPrefilled?               | 未編集の初期値であれば true。項目がない既存データは入力済みとして扱う         |
-| SetEntry | done / warmup               | 完了・ウォームアップを示す真偽値                                              |
+| 型       | キー                        | 値と制約                                                                              |
+| -------- | --------------------------- | ------------------------------------------------------------------------------------- |
+| State    | version                     | 数値の 1。JSON の形式を識別する                                                       |
+| State    | active / history / routines | Workout または null、Workout の配列、Routine の配列                                   |
+| State    | rest / restSeconds          | タイマーまたは null、既定の休憩秒数。初期値120、復元時は有限数で15以上600以下         |
+| タイマー | end / duration              | 終了時刻と設定した長さ。どちらも有限数。延長時は15秒加算                              |
+| Routine  | id / name / exercises       | 文字列 ID、文字列名、Exercise の配列                                                  |
+| Workout  | id / name / exercises       | Routine と同じ形。独立した記録として保存                                              |
+| Workout  | routineId?                  | 開始元のルーティンID。空からの開始は null、旧記録では省略。削除後も履歴は独立して保持 |
+| Workout  | startedAt / finishedAt?     | 開始時刻と終了時刻。復元時は有限数                                                    |
+| Exercise | id / name / note / sets     | 文字列 ID、文字列名、文字列メモ、SetEntry の配列                                      |
+| SetEntry | id / weight / reps / rir    | すべて文字列。重量は kg、回数は回、RIR は余力回数                                     |
+| SetEntry | rirPrefilled?               | 未編集の初期値であれば true。項目がない既存データは入力済みとして扱う                 |
+| SetEntry | done / warmup               | 完了・ウォームアップを示す真偽値                                                      |
 
 - 完了セットは重量・回数を空欄にできません。数値化した重量は有限の非負数、回数は正の整数、RIR は空文字または数値化して 0〜10 の整数です。未完了セットには入力途中の文字列も保存できます。
 - アプリは新規 ID に UUID を使います。復元時の `isState` は文字列であることを検査しますが、UUID の形式・一意性、時刻の前後関係、履歴の終了時刻の有無までは検査しません。

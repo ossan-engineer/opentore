@@ -18,6 +18,7 @@ export type Exercise = {
 export type Workout = {
   id: string;
   name: string;
+  routineId?: string | null;
   startedAt: number;
   finishedAt?: number;
   exercises: Exercise[];
@@ -207,7 +208,11 @@ const isExercise = (x: unknown): x is Exercise =>
 const isRoutine = (x: unknown): x is Routine =>
   obj(x) && str(x.id) && str(x.name) && arr(x.exercises, isExercise);
 const isWorkout = (x: unknown): x is Workout =>
-  obj(x) && num(x.startedAt) && (x.finishedAt === undefined || num(x.finishedAt)) && isRoutine(x);
+  obj(x) &&
+  (x.routineId == null || typeof x.routineId === 'string') &&
+  num(x.startedAt) &&
+  (x.finishedAt === undefined || num(x.finishedAt)) &&
+  isRoutine(x);
 export const isState = (x: unknown): x is State =>
   obj(x) &&
   x.version === 1 &&
@@ -218,3 +223,23 @@ export const isState = (x: unknown): x is State =>
   x.restSeconds >= 15 &&
   x.restSeconds <= 600 &&
   (x.rest === null || (obj(x.rest) && num(x.rest.end) && num(x.rest.duration)));
+
+export function recentRoutine({ history, routines }: State) {
+  for (const w of history) {
+    if (w.routineId === null) continue;
+    if (w.routineId !== undefined) {
+      const routine = routines.find((r) => r.id === w.routineId);
+      if (routine) return routine;
+      continue;
+    }
+    // 旧記録では名前と種目の両方が一致する一意な候補だけを使う。
+    const matches = routines.filter(
+      (r) =>
+        r.name === w.name &&
+        w.exercises.some(
+          (e) => e.exerciseId && r.exercises.some((x) => x.exerciseId === e.exerciseId),
+        ),
+    );
+    if (matches.length === 1) return matches[0];
+  }
+}
