@@ -73,15 +73,35 @@ function RoutineEditor({
                 direction="row"
                 alignItems="center"
                 justifyContent="space-between"
-                sx={{ mt: 1 }}
+                sx={{ mt: 2, flexWrap: 'wrap', gap: 1 }}
               >
-                <Typography color="text.secondary" variant="body2">
-                  セット数
-                </Typography>
+                <TextField
+                  select
+                  label="順番"
+                  value={i}
+                  sx={{ minWidth: 82 }}
+                  SelectProps={{ SelectDisplayProps: { 'aria-label': `${e.name}の順番` } }}
+                  onChange={(ev) => {
+                    const target = Number(ev.target.value);
+                    setDraft((r) => {
+                      const exercises = [...r.exercises];
+                      const [moved] = exercises.splice(i, 1);
+                      exercises.splice(target, 0, moved);
+                      return { ...r, exercises };
+                    });
+                  }}
+                >
+                  {draft.exercises.map((item, index) => (
+                    <MenuItem key={item.id} value={index}>
+                      {index + 1}
+                    </MenuItem>
+                  ))}
+                </TextField>
                 <TextField
                   select
                   value={e.sets.length}
-                  aria-label="セット数"
+                  label="セット数"
+                  sx={{ minWidth: 90 }}
                   onChange={(ev) =>
                     setDraft((r) => ({
                       ...r,

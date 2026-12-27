@@ -104,3 +104,53 @@ test('最近使ったルーティンを集計より上から開始できる', as
   await tap('開始');
   await expect(page.getByRole('textbox', { name: 'トレーニング名' })).toHaveValue('肩・脚');
 });
+
+test('ルーティンを先頭・末尾に並べ替えても進行中の記録と履歴を維持する', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto('/');
+  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  const move = async (name: string, to: number) => {
+    await page.getByRole('combobox', { name: `${name}の順番` }).tap();
+    await page.getByRole('option', { name: String(to), exact: true }).tap();
+  };
+  const bench = 'バーベルベンチプレス';
+  const fly = 'ケーブルフライ';
+  const fields = page.getByRole('textbox', { name: /セット1 重量$/ });
+  await tap('開始');
+  for (const i of [0, 2]) {
+    await fields.nth(i).fill(i === 0 ? '70' : '15');
+    await page
+      .getByRole('textbox', { name: /セット1 回数$/ })
+      .nth(i)
+      .fill('8');
+    await page
+      .getByRole('button', { name: 'セット1 完了', exact: true })
+      .nth(i === 0 ? 0 : 1)
+      .tap();
+  }
+  await tap('ルーティン');
+  await tap('胸を編集');
+  await move(bench, 3);
+  const names = page.getByRole('textbox', { name: '種目名' });
+  await expect(names.last()).toHaveValue(bench);
+  await tap('キャンセル');
+  await tap('胸を編集');
+  await expect(names.first()).toHaveValue(bench);
+  await move(fly, 1);
+  await expect(names.first()).toHaveValue(fly);
+  await tap('保存');
+  await expect(page.getByText('ルーティンを保存しました')).toBeVisible();
+  await page.reload();
+  await expect(fields.first()).toHaveValue('70');
+  await tap('終了');
+  await tap('保存して終了');
+  await tap('胸の詳細');
+  await expect(page.getByRole('dialog')).toHaveText(/バーベルベンチプレス[\s\S]*ケーブルフライ/);
+  await tap('閉じる');
+  await tap('ホーム');
+  await tap('開始');
+  await expect(fields.first()).toHaveAccessibleName(`${fly} セット1 重量`);
+  await expect(fields.first()).toHaveAttribute('placeholder', '15');
+  await expect(fields.nth(1)).toHaveAttribute('placeholder', '70');
+  await expect(page.getByRole('textbox', { name: /ケーブルフライ セット\d 重量/ })).toHaveCount(3);
+});
