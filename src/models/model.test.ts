@@ -8,6 +8,7 @@ import {
   matchPreviousSets,
   newExercise,
   newSet,
+  prefillRir,
   previous,
   type SetEntry,
   setCount,
@@ -77,7 +78,7 @@ describe('ワークアウトの集計', () => {
     expect(volume(empty)).toBe(0);
   });
 
-  it('複製した種目とセットは別の ID を持ち、入力値を残して未完了に戻る', () => {
+  it('複製した種目とセットは別の ID を持ち、RIR を空欄にして未完了に戻る', () => {
     const set = completed({ warmup: true, rir: '2' });
     const [original] = workout([set]).exercises;
     const [copy] = cloneExercises([original]);
@@ -86,15 +87,32 @@ describe('ワークアウトの集計', () => {
     expect(copy.sets[0]).toMatchObject({
       weight: '40',
       reps: '8',
-      rir: '2',
+      rir: '',
       warmup: true,
       done: false,
     });
     expect(set.done).toBe(true);
+    expect(set.rir).toBe('2');
   });
 });
 
 describe('前回記録', () => {
+  it('前回の同じ区分から RIR を初期入力し、編集済みの空欄と既存の値は保持する', () => {
+    const history = [
+      workout([completed({ warmup: true, rir: '3' }), completed({ rir: '0' })], 2000),
+    ];
+    const [exercise] = workout([newSet(), newSet(), newSet()]).exercises;
+    const initialized = prefillRir(exercise, history, true);
+    expect(initialized.sets.map((s) => s.rir)).toEqual(['0', '', '']);
+    initialized.sets[0].warmup = true;
+    const changed = prefillRir(initialized, history);
+    expect(changed.sets.map((s) => s.rir)).toEqual(['3', '0', '']);
+    changed.sets[0] = { ...changed.sets[0], rir: '', rirPrefilled: undefined };
+    changed.sets[1] = { ...changed.sets[1], rir: '4', rirPrefilled: undefined };
+    expect(prefillRir(changed, history).sets.map((s) => s.rir)).toEqual(['', '4', '']);
+    expect(prefillRir(exercise, history)).toEqual(exercise);
+  });
+
   it('W と通常セットが混在し、本数が違っても同じ区分の順番で対応する', () => {
     const warmup = completed({ warmup: true });
     const first = completed({ weight: '70' });
