@@ -65,6 +65,11 @@ export function WorkoutScreen({
   setTab: (tab: 'history') => void;
 }) {
   const [addOpen, setAddOpen] = useState(false);
+  const [removed, setRemoved] = useState<{
+    exerciseId: string;
+    index: number;
+    entry: SetEntry;
+  } | null>(null);
 
   // 完了済みセットの入力途中の値は、検証を通るまで保存済みの記録と分ける。
   const [invalid, setInvalid] = useState<{
@@ -86,6 +91,32 @@ export function WorkoutScreen({
       ...e,
       sets: e.sets.map((s) => (s.id === sid ? { ...s, ...patch } : s)),
     }));
+  const undoAt = (exerciseId: string, index: number) => {
+    if (removed?.exerciseId !== exerciseId || removed.index !== index) return null;
+    const restore = () => {
+      // 削除後の入力やセット追加を残すため、最新の配列に削除した1件だけを戻す。
+      modifyExercise(exerciseId, (exercise) => ({
+        ...exercise,
+        sets: [...exercise.sets.slice(0, index), removed.entry, ...exercise.sets.slice(index)],
+      }));
+      setRemoved(null);
+    };
+    return (
+      <Stack
+        direction="row"
+        alignItems="center"
+        sx={{ bgcolor: 'background.default', borderRadius: 2, pl: 1, mb: 0.65 }}
+      >
+        <Typography role="status" variant="body2" sx={{ flex: 1 }}>
+          セット{index + 1}を削除
+        </Typography>
+        <Button onClick={restore}>元に戻す</Button>
+        <IconButton aria-label="取り消しの案内を閉じる" onClick={() => setRemoved(null)}>
+          <Close fontSize="small" />
+        </IconButton>
+      </Stack>
+    );
+  };
   const toggleSet = (eid: string, entry: SetEntry, prev?: SetEntry) => {
     if (entry.done) {
       modifySet(eid, entry.id, { done: false });
@@ -315,6 +346,7 @@ export function WorkoutScreen({
                   invalid?.exerciseId === e.id && invalid.setId === s.id ? invalid : null;
                 return (
                   <Box key={s.id} sx={{ mb: 0.65 }}>
+                    {undoAt(e.id, i)}
                     {p && (
                       <Box className="previousRow">
                         <span>{p.warmup ? '前回W' : '前回'}</span>
@@ -388,12 +420,14 @@ export function WorkoutScreen({
                       <IconButton
                         aria-label={`セット${i + 1}を削除`}
                         size="small"
-                        onClick={() =>
+                        sx={{ ml: '6px', color: 'text.secondary' }}
+                        onClick={() => {
+                          setRemoved({ exerciseId: e.id, index: i, entry: s });
                           modifyExercise(e.id, (x) => ({
                             ...x,
                             sets: x.sets.filter((y) => y.id !== s.id),
-                          }))
-                        }
+                          }));
+                        }}
                       >
                         <Close sx={{ fontSize: 17 }} />
                       </IconButton>
@@ -406,6 +440,7 @@ export function WorkoutScreen({
                   </Box>
                 );
               })}
+              {undoAt(e.id, e.sets.length)}
               <Button
                 fullWidth
                 startIcon={<Add />}

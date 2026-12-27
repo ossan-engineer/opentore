@@ -29,3 +29,54 @@ for (const width of [320, 375, 430]) {
     expect(await page.evaluate(() => window.scrollX)).toBe(0);
   });
 }
+
+test('削除した完了済みWを元の位置に戻し、他の訂正も再読み込み後に残す', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto('/');
+  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
+  const field = (index: number, label: string) =>
+    page.getByRole('textbox', { name: `バーベルベンチプレス セット${index} ${label}` });
+  const count = page.getByText('完了セット', { exact: true }).locator('..');
+  await button('開始').tap();
+  await field(1, '重量').fill('20');
+  await button('セット2 ウォームアップ切替').tap();
+  await field(2, '重量').fill('40');
+  await field(2, '回数').fill('8');
+  await field(2, 'RIR').fill('2');
+  await button('セット2 完了').tap();
+  await field(3, '重量').fill('60');
+  await button('セット2を削除').tap();
+  await expect(count).toContainText('0');
+  await expect(field(2, '重量')).toHaveValue('60');
+  await field(2, '重量').fill('65');
+  await button('元に戻す').tap({ timeout: 5000 });
+  await expect(count).toContainText('1');
+  await expect(button('元に戻す')).toHaveCount(0);
+  await page.reload();
+  await expect(count).toContainText('1');
+  await expect(field(1, '重量')).toHaveValue('20');
+  await expect(field(2, '重量')).toHaveValue('40');
+  await expect(field(2, '回数')).toHaveValue('8');
+  await expect(field(2, 'RIR')).toHaveValue('2');
+  await expect(button('セット2 ウォームアップ切替')).toHaveText('W');
+  await expect(button('セット2 完了解除')).toBeVisible();
+  await expect(field(3, '重量')).toHaveValue('65');
+});
+
+test('連続削除では最後に削除したセットだけを戻し、別の記録には持ち越さない', async ({ page }) => {
+  await page.goto('/');
+  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  await tap('開始');
+  await tap('セット3を削除');
+  await tap('セット2を削除');
+  await tap('セット1を削除');
+  await tap('元に戻す');
+  await expect(
+    page.getByRole('textbox', { name: /バーベルベンチプレス セット\d 重量/ }),
+  ).toHaveCount(1);
+  await tap('セット1を削除');
+  await tap('トレーニングを破棄');
+  await tap('実行');
+  await tap('開始');
+  await expect(page.getByRole('button', { name: '元に戻す' })).toHaveCount(0);
+});

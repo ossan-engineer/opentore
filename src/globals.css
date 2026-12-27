@@ -36,11 +36,12 @@ button {
 .setGrid,
 .previousRow {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr) 40px 28px;
+  grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr) 40px 42px;
   gap: 5px;
   align-items: center;
 }
 .setGrid .MuiIconButton-root {
+  min-height: 40px;
   padding: 5px;
 }
 .previousRow {
@@ -54,7 +55,7 @@ button {
 @media (min-width: 700px) {
   .setGrid,
   .previousRow {
-    grid-template-columns: 48px 1fr 1fr 0.8fr 48px 36px;
+    grid-template-columns: 48px 1fr 1fr 0.8fr 48px 46px;
     gap: 12px;
   }
 }
