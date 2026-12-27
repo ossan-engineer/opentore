@@ -1,5 +1,7 @@
 # OpenTore への参加
 
+参加前に[行動規範](CODE_OF_CONDUCT.md)をご確認ください。嫌がらせなどの個別の事案は公開せず、行動規範の「報告と相談」を参照してください。
+
 脆弱性が疑われる場合は公開 Issue に詳細を書かず、[セキュリティ方針](SECURITY.md)に沿って非公開で報告してください。
 
 [Issue 作成画面](https://github.com/ossan-engineer/opentore/issues/new/choose)で「不具合報告」または「機能提案」を選択してください。機能提案には、困っている場面と実現したいことを記載してください。
