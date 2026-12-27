@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitForFirstSetSaved } from './persistence';
 
 test('直前の重量だけを空欄に適用できる', async ({ page }) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
@@ -39,4 +40,32 @@ test('前回メモは明示的にコピーしたときだけ入力する', async
   await button('今回のメモにコピー').click();
   await expect(note).toHaveValue('肩を下げる');
   await expect(button('今回のメモにコピー')).toBeHidden();
+});
+test('自重の重量欄を案内し、0kgで完了した懸垂を保持する', async ({ page: p }) => {
+  await p.goto('/');
+  const tap = (name: string) => p.getByRole('button', { name, exact: true }).first().tap();
+  await tap('空のトレーニングを開始');
+  await tap('種目を追加');
+  await p.getByRole('textbox', { name: '種目を検索・入力' }).fill('懸垂');
+  await p.getByRole('button', { name: /逆手懸垂.*背中/ }).tap();
+  const weight = p.getByRole('textbox', { name: '逆手懸垂 セット1 重量' });
+  const reps = p.getByRole('textbox', { name: '逆手懸垂 セット1 回数' });
+  await reps.fill('8');
+  await tap('セット1 完了');
+  await expect(weight).toHaveAccessibleDescription(/自重は0kg/);
+  await expect(reps).toHaveValue('8');
+  await weight.fill('0');
+  await tap('セット1 完了');
+  await waitForFirstSetSaved(p);
+  await p.reload();
+  await expect(p.getByRole('button', { name: 'セット1 完了解除' })).toBeVisible();
+  await expect(weight).toHaveValue('0');
+  await expect(reps).toHaveValue('8');
+  await tap('終了');
+  await tap('保存して終了');
+  await p
+    .getByRole('button', { name: /の詳細$/ })
+    .first()
+    .tap();
+  await expect(p.getByRole('dialog')).toContainText('0 kg × 8');
 });

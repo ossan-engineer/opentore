@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import pkg from '../../package.json' with { type: 'json' };
-import type { State } from '../../src/models/model';
+import { waitForFirstSetSaved } from './persistence';
 
 test('routine, training, timer, persistence, prior sets', async ({ page }) => {
   const errors: string[] = [];
@@ -24,20 +24,7 @@ test('routine, training, timer, persistence, prior sets', async ({ page }) => {
   await page.getByRole('button', { name: 'セット1 完了', exact: true }).first().click();
   await expect(page.getByRole('button', { name: 'タイマー停止' })).toBeVisible();
   await page.screenshot({ path: 'test-results/workout.png', fullPage: false });
-  await page.waitForFunction(async () => {
-    const db = await new Promise<IDBDatabase>((res, rej) => {
-      const q = indexedDB.open('repbase-v1');
-      q.onsuccess = () => res(q.result);
-      q.onerror = rej;
-    });
-    const row = await new Promise<{ value: State['active'] } | undefined>((res, rej) => {
-      const q = db.transaction('workouts').objectStore('workouts').openCursor();
-      q.onsuccess = () => res(q.result?.value);
-      q.onerror = rej;
-    });
-    db.close();
-    return row?.value?.exercises[0]?.sets[0]?.done;
-  });
+  await waitForFirstSetSaved(page);
   await page.reload();
   await expect(weight).toHaveValue('80');
   await expect(page.getByRole('button', { name: 'セット1 完了解除', exact: true })).toBeVisible();
