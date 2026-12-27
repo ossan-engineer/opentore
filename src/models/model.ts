@@ -98,6 +98,22 @@ export const validSet = (s: SetEntry) =>
   Number.isInteger(+s.reps) &&
   +s.reps > 0 &&
   (s.rir === '' || (Number.isInteger(+s.rir) && +s.rir >= 0 && +s.rir <= 10));
+export function pendingSetCount(workout: Workout) {
+  const hasNumber = (value: string) => value.trim() !== '' && Number.isFinite(Number(value));
+  return workout.exercises.reduce(
+    (total, exercise) =>
+      total +
+      exercise.sets.filter(
+        (set) =>
+          !set.done &&
+          (hasNumber(set.weight) ||
+            hasNumber(set.reps) ||
+            (!set.rirPrefilled && hasNumber(set.rir))),
+      ).length,
+    0,
+  );
+}
+
 export const setCount = (w: Workout) =>
   w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
 export const volume = (w: Workout) =>

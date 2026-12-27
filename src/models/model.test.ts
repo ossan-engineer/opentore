@@ -8,6 +8,7 @@ import {
   matchPreviousSets,
   newExercise,
   newSet,
+  pendingSetCount,
   prefillRir,
   previous,
   type SetEntry,
@@ -61,6 +62,23 @@ describe('セットの入力検証', () => {
 });
 
 describe('ワークアウトの集計', () => {
+  it('空行・前回のRIRだけの行・完了行を除き、入力のある未完了行を1件ずつ数える', () => {
+    const record = workout([
+      newSet(),
+      { ...newSet(), rir: '2', rirPrefilled: true },
+      { ...newSet(), weight: '  ' },
+      completed(),
+    ]);
+    expect(pendingSetCount(record)).toBe(0);
+    record.exercises[0].sets.push(
+      { ...newSet(), weight: '0', reps: '8' },
+      { ...newSet(), reps: '1' },
+      { ...newSet(), rir: '0' },
+      { ...newSet(), weight: '40', warmup: true, rirPrefilled: true },
+    );
+    expect(pendingSetCount(record)).toBe(4);
+  });
+
   it('ウォームアップは完了数だけに含め、未完了セットは両方から除く', () => {
     const record = workout([
       completed({ warmup: true }),

@@ -274,7 +274,7 @@ export default function App() {
         <DialogTitle>{confirm?.title}</DialogTitle>
         <DialogContent>{confirm?.body}</DialogContent>
         <DialogActions>
-          <Button onClick={() => setConfirm(null)}>キャンセル</Button>
+          <Button onClick={() => setConfirm(null)}>{confirm?.cancelLabel ?? 'キャンセル'}</Button>
           <Button
             variant="contained"
             onClick={() => {
@@ -282,7 +282,7 @@ export default function App() {
               setConfirm(null);
             }}
           >
-            実行
+            {confirm?.actionLabel ?? '実行'}
           </Button>
         </DialogActions>
       </Dialog>
