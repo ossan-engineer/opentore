@@ -4,10 +4,14 @@
 
 ## 未リリース
 
+## 0.4.1
+
+記録の保存形式と JSON 形式に変更はなく、データ移行は不要です。
+
 ### 変更
 
 - 旧 Service Worker の自動解除用スクリプトの配信を終了しました。古い画面が残る場合は[旧版からの更新](README.md#旧版からの更新)を参照してください（[#53](https://github.com/ossan-engineer/opentore/issues/53)）。
-- PR のプレビューは維持し、main にマージした変更を自動で[本番](https://opentore.vercel.app/)に配信する運用に戻しました。正式版の公開前に変更が反映されることがあります（[#58](https://github.com/ossan-engineer/opentore/issues/58)）。
+- PR のプレビューは維持し、main にマージした変更を自動で[本番](https://opentore.vercel.app/)に配信する運用に戻しました。タグの作成前に変更が反映されることがあります（[#58](https://github.com/ossan-engineer/opentore/issues/58)）。
 
 ## 0.4.0
 
