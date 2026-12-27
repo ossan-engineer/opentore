@@ -33,6 +33,12 @@ import {
 } from '../../models/model';
 import type { Confirmation, UpdateState } from '../types';
 
+const correctionErrors = {
+  weight: '重量は0以上で入力してください',
+  reps: '回数は1以上の整数で入力してください',
+  rir: 'RIR は0〜10の整数または空欄にしてください',
+};
+
 const labelStyle = {
   fontSize: 11,
   fontWeight: 700,
@@ -59,6 +65,14 @@ export function WorkoutScreen({
 }) {
   const [addOpen, setAddOpen] = useState(false);
 
+  // 完了済みセットの入力途中の値は、検証を通るまで保存済みの記録と分ける。
+  const [invalid, setInvalid] = useState<{
+    exerciseId: string;
+    setId: string;
+    key: keyof typeof correctionErrors;
+    value: string;
+  } | null>(null);
+
   const remain = state.rest
     ? Math.max(0, Math.min(state.rest.duration, Math.ceil((state.rest.end - now) / 1000)))
     : 0;
@@ -69,7 +83,7 @@ export function WorkoutScreen({
   const modifySet = (eid: string, sid: string, patch: Partial<SetEntry>) =>
     modifyExercise(eid, (e) => ({
       ...e,
-      sets: e.sets.map((s) => (s.id === sid ? { ...s, ...patch, done: false } : s)),
+      sets: e.sets.map((s) => (s.id === sid ? { ...s, ...patch } : s)),
     }));
   const toggleSet = (eid: string, entry: SetEntry, prev?: SetEntry) => {
     if (entry.done) {
@@ -296,6 +310,8 @@ export function WorkoutScreen({
               </Box>
               {e.sets.map((s, i) => {
                 const p = prev[i];
+                const error =
+                  invalid?.exerciseId === e.id && invalid.setId === s.id ? invalid : null;
                 return (
                   <Box key={s.id} sx={{ mb: 0.65 }}>
                     {p && (
@@ -320,7 +336,7 @@ export function WorkoutScreen({
                         size="small"
                         variant="text"
                         aria-label={`セット${i + 1} ウォームアップ切替`}
-                        onClick={() => modifySet(e.id, s.id, { warmup: !s.warmup })}
+                        onClick={() => modifySet(e.id, s.id, { warmup: !s.warmup, done: false })}
                         sx={{
                           minWidth: 0,
                           minHeight: 36,
@@ -334,9 +350,23 @@ export function WorkoutScreen({
                         <TextField
                           key={key}
                           className="numeric"
-                          value={s[key]}
+                          value={error?.key === key ? error.value : s[key]}
+                          error={error?.key === key}
                           placeholder={p?.[key] || '–'}
-                          onChange={(ev) => modifySet(e.id, s.id, { [key]: ev.target.value })}
+                          onChange={(ev) => {
+                            const value = ev.target.value;
+                            if (s.done && !validSet({ ...s, [key]: value })) {
+                              setInvalid({ exerciseId: e.id, setId: s.id, key, value });
+                              return;
+                            }
+                            setInvalid(null);
+                            modifySet(e.id, s.id, { [key]: value });
+                          }}
+                          onBlur={() => {
+                            if (error?.key !== key) return;
+                            setInvalid(null);
+                            setToast('入力が無効なため、直前の値に戻しました');
+                          }}
                           inputProps={{
                             inputMode: k === 0 ? 'decimal' : 'numeric',
                             'aria-label': `${e.name} セット${i + 1} ${['重量', '回数', 'RIR'][k]}`,
@@ -367,6 +397,11 @@ export function WorkoutScreen({
                         <Close sx={{ fontSize: 17 }} />
                       </IconButton>
                     </Box>
+                    {error && (
+                      <Typography role="alert" variant="caption" color="error">
+                        {correctionErrors[error.key]}
+                      </Typography>
+                    )}
                   </Box>
                 );
               })}
