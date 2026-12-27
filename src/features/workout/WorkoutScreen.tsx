@@ -380,11 +380,20 @@ export function WorkoutScreen({
               </Box>
               {e.sets.map((s, i) => {
                 const p = prev[i];
+                const last = e.sets[i - 1];
                 const error =
                   invalid?.exerciseId === e.id && invalid.setId === s.id ? invalid : null;
                 return (
                   <Box key={s.id} sx={{ mb: 0.65 }}>
                     {undoAt(e.id, i)}
+                    {!s.done && !s.weight && last?.done && s.warmup === last.warmup && (
+                      <Button
+                        size="small"
+                        onClick={() => modifySet(e.id, s.id, { weight: last.weight })}
+                      >
+                        直前の重量 {last.weight}kg を使う
+                      </Button>
+                    )}
                     {p && (
                       <Box className="previousRow">
                         <span>{p.warmup ? '前回W' : '前回'}</span>
@@ -491,7 +500,10 @@ export function WorkoutScreen({
                 onClick={() =>
                   changeSetOrder(e.id, (x) => ({
                     ...x,
-                    sets: [...x.sets, { ...newSet(x.sets.at(-1)), rirPrefilled: true }],
+                    sets: [
+                      ...x.sets,
+                      { ...newSet(), warmup: x.sets.at(-1)?.warmup ?? false, rirPrefilled: true },
+                    ],
                   }))
                 }
               >
