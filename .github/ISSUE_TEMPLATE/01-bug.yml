@@ -1,0 +1,46 @@
+name: 不具合報告
+description: 操作中に起きた問題と再現手順を報告します。
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        この報告は公開されます。個人の記録やバックアップ JSON は投稿せず、架空のデータを使ってください。画像やログにもご注意ください。
+        脆弱性が疑われる場合は、このフォームを使わず[非公開で報告](https://github.com/ossan-engineer/opentore/security/advisories/new)してください。
+  - type: input
+    id: environment
+    attributes:
+      label: 端末・OS・ブラウザ
+      placeholder: 例）iPhone、iOS 18、Safari
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: OpenTore のバージョン
+      description: 分かれば、バージョン番号か設定画面の「ソースコード」リンク先のコミットを記入してください。
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      description: 問題が起きるまでに、どの画面で何をしましたか？
+      placeholder: |
+        1. ホームで「胸」を開始する
+        2. 1セット目に 40 kg、8 回と入力する
+        3. セットを完了して再読み込みする
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待する結果
+      placeholder: 例）入力した重量と回数が残っている。
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 実際の結果
+      description: 表示されたメッセージや発生頻度が分かれば添えてください。
+    validations:
+      required: true
