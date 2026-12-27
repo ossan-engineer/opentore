@@ -153,7 +153,7 @@ export default function App() {
               <FitnessCenter fontSize="small" />
             </Box>
             <Typography sx={{ fontWeight: 900, fontSize: 22, letterSpacing: '-.05em' }}>
-              OpenTore<span style={{ color: '#84a57c' }}>.</span>
+              OpenTore
             </Typography>
           </Stack>
           <Chip
