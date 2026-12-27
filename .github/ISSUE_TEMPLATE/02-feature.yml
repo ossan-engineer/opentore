@@ -1,0 +1,29 @@
+name: 機能提案
+description: 使いづらい点や追加したい機能を提案します。
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        この提案は公開されます。個人の記録やバックアップ JSON は投稿せず、架空のデータを使ってください。画像やログにもご注意ください。
+        脆弱性が疑われる場合は、このフォームを使わず[非公開で報告](https://github.com/ossan-engineer/opentore/security/advisories/new)してください。
+  - type: textarea
+    id: problem
+    attributes:
+      label: 困っていること
+      description: どんな場面で、どの操作に困っていますか？
+      placeholder: 例）休憩中に前回のメモを読むため、毎回履歴を開いています。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 実現したいこと
+      placeholder: 例）記録画面で同じ種目の前回のメモを確認したいです。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 現在の工夫や代替案
+      description: 試した方法や別のアイデアがあれば教えてください。

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 脆弱性を非公開で報告する
+    url: https://github.com/ossan-engineer/opentore/security/advisories/new
+    about: 情報漏えいなどが疑われる場合は、公開 Issue に詳細を書かず、こちらからご報告ください。
