@@ -14,9 +14,9 @@ Vercel の New Project で GitHub の `ossan-engineer/opentore` をインポー�
 | Build Command     | corepack pnpm build                     |
 | Output Directory  | dist                                    |
 
-GitHub の既定ブランチと PR の取り込み先は `main` です。Vercel のプロジェクト設定で Production 環境の追跡ブランチを `production` にします。この指定は Vercel 側に保存されるため、プロジェクトの再作成や Git 再接続後に確認してください。
+GitHub の既定ブランチと PR の取り込み先は `main` です。Vercel のプロジェクト設定で Production 環境の追跡ブランチを `production` にします。[main Preview](https://opentore-main-preview.vercel.app/) は main ブランチに紐付け、Vercel の認証を維持します。この指定は Vercel 側に保存されるため、プロジェクトの再作成や Git 再接続後に確認してください。
 
-ビルド設定は [vercel.json](../vercel.json) で管理します。Corepack が package.json の packageManager を参照します。本番は [opentore-gamma.vercel.app](https://opentore-gamma.vercel.app/) です。GitHub Actions はテストを担当し、Vercel 用のトークンは使用しません。
+ビルド設定は [vercel.json](../vercel.json) で管理します。Corepack が package.json の packageManager を参照します。本番は [opentore.vercel.app](https://opentore.vercel.app/) です。GitHub Actions はテストを担当し、Vercel 用のトークンは使用しません。
 
 ## レビューと公開
 

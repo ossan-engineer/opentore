@@ -8,7 +8,7 @@ OpenTore は、スマートフォンのブラウザで使える日本語の筋�
 
 | 環境         | 固定 URL                                                                      | 用途                                                 |
 | ------------ | ----------------------------------------------------------------------------- | ---------------------------------------------------- |
-| 本番         | [opentore-gamma.vercel.app](https://opentore-gamma.vercel.app/)               | 日々のトレーニング記録                               |
+| 本番         | [opentore.vercel.app](https://opentore.vercel.app/)                           | 日々のトレーニング記録                               |
 | main Preview | [opentore-main-preview.vercel.app](https://opentore-main-preview.vercel.app/) | `main` に取り込まれた変更の確認（Vercel 認証が必要） |
 
 本番とプレビューの記録は共有されません。プレビューでは架空のデータを使ってください。
