@@ -171,3 +171,58 @@ test('旧DBから書き出した現行JSONを復元し、不正な復元後も�
   await settings.click();
   expect(JSON.parse(await exportBackup())).toEqual(JSON.parse(original));
 });
+
+test('未保存の入力と完了を再読み込みで復元し、次の読み込みにも残す', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '開始', exact: true }).first().click();
+  const field = (label: string) =>
+    page.getByRole('textbox', { name: `バーベルベンチプレス セット1 ${label}` });
+  await expect(field('重量')).toBeVisible();
+  // 最初のページだけ書き込みを止め、保存が間に合わない状況を再現する。
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (this.name === 'workouts') throw Error('write unavailable');
+      return put.call(this, value, key);
+    };
+  });
+  await field('重量').fill('72.5');
+  await field('回数').fill('6');
+  await field('RIR').fill('0');
+  await page.getByRole('button', { name: 'セット1 完了', exact: true }).first().click();
+  await page.reload();
+  await expect(field('重量')).toHaveValue('72.5');
+  await expect(field('回数')).toHaveValue('6');
+  await expect(field('RIR')).toHaveValue('0');
+  await expect(page.getByRole('button', { name: 'タイマー停止' })).toBeVisible();
+  await page.waitForFunction(() => sessionStorage.getItem('opentore:pending-workout') === null);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'セット1 完了解除', exact: true })).toBeVisible();
+});
+
+test('別の記録の一時データを破棄して保存済みの記録を維持する', async ({ page }) => {
+  await seed(page, legacy);
+  const field = page.getByRole('textbox', { name: 'Row セット1 重量' });
+  await expect(field).toHaveValue('42');
+  await page.evaluate(
+    (active) =>
+      sessionStorage.setItem('opentore:pending-workout', JSON.stringify({ active, rest: null })),
+    { ...workout, id: 'other' },
+  );
+  await page.reload();
+  await expect(field).toHaveValue('42');
+  await expect(page.getByRole('button', { name: 'タイマー停止' })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem('opentore:pending-workout'))).toBeNull();
+});
+
+test('未完了の入力を直後の再読み込みで維持する', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '開始', exact: true }).first().click();
+  const weight = page.getByRole('textbox', { name: 'バーベルベンチプレス セット1 重量' });
+  await weight.fill('72.5');
+  await page.reload();
+  await expect(weight).toHaveValue('72.5');
+  await expect(
+    page.getByRole('button', { name: 'セット1 完了', exact: true }).first(),
+  ).toBeVisible();
+});
