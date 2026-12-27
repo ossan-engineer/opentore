@@ -8,6 +8,7 @@ import {
   matchPreviousSets,
   newExercise,
   newSet,
+  prefillRir,
   previous,
   type SetEntry,
   setCount,
@@ -96,6 +97,22 @@ describe('ワークアウトの集計', () => {
 });
 
 describe('前回記録', () => {
+  it('前回の同じ区分から RIR を初期入力し、編集済みの空欄と既存の値は保持する', () => {
+    const history = [
+      workout([completed({ warmup: true, rir: '3' }), completed({ rir: '0' })], 2000),
+    ];
+    const [exercise] = workout([newSet(), newSet(), newSet()]).exercises;
+    const initialized = prefillRir(exercise, history, true);
+    expect(initialized.sets.map((s) => s.rir)).toEqual(['0', '', '']);
+    initialized.sets[0].warmup = true;
+    const changed = prefillRir(initialized, history);
+    expect(changed.sets.map((s) => s.rir)).toEqual(['3', '0', '']);
+    changed.sets[0] = { ...changed.sets[0], rir: '', rirPrefilled: undefined };
+    changed.sets[1] = { ...changed.sets[1], rir: '4', rirPrefilled: undefined };
+    expect(prefillRir(changed, history).sets.map((s) => s.rir)).toEqual(['', '4', '']);
+    expect(prefillRir(exercise, history)).toEqual(exercise);
+  });
+
   it('W と通常セットが混在し、本数が違っても同じ区分の順番で対応する', () => {
     const warmup = completed({ warmup: true });
     const first = completed({ weight: '70' });

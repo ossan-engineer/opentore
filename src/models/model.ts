@@ -4,6 +4,7 @@ export type SetEntry = {
   weight: string;
   reps: string;
   rir: string;
+  rirPrefilled?: boolean;
   done: boolean;
   warmup: boolean;
 };
@@ -130,6 +131,19 @@ export function matchPreviousSets(
   return current.map((set) => (set.warmup ? warmups[w++] : regular[r++]));
 }
 
+// 区分や行順が変わったときは未編集の初期値だけを対応し直す。旧データの空欄も維持する。
+export function prefillRir(exercise: Exercise, history: Workout[], initialize = false): Exercise {
+  const matched = matchPreviousSets(exercise.sets, previous(history, exercise.exerciseId));
+  return {
+    ...exercise,
+    sets: exercise.sets.map((set, i) =>
+      !set.done && (initialize || set.rirPrefilled)
+        ? { ...set, rir: matched[i]?.rir ?? '', rirPrefilled: true }
+        : set,
+    ),
+  };
+}
+
 export const clock = (s: number) => {
   const t = Math.max(0, Math.floor(s));
   return [Math.floor(t / 60), t % 60].map((x) => String(x).padStart(2, '0')).join(':');
@@ -152,6 +166,7 @@ const isSet = (x: unknown): x is SetEntry =>
   str(x.weight) &&
   str(x.reps) &&
   str(x.rir) &&
+  (x.rirPrefilled === undefined || typeof x.rirPrefilled === 'boolean') &&
   typeof x.done === 'boolean' &&
   typeof x.warmup === 'boolean' &&
   (!x.done || validSet(x as SetEntry));

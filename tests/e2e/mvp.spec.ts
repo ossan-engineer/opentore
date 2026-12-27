@@ -312,7 +312,7 @@ test('前回のWを通常セットに流用せず、区分ごとに前回値を�
   await expect(field(3, '回数')).toHaveValue('10');
 });
 
-test('前回のRIRは参考表示に限り、未記録と明示した0を履歴で区別する', async ({ page }) => {
+test('前回のRIRを初期入力し、削除した空欄・明示した0・初期値を区別する', async ({ page }) => {
   await page.goto('/');
   const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
   const field = (index: number, label: string) =>
@@ -324,34 +324,42 @@ test('前回のRIRは参考表示に限り、未記録と明示した0を履歴�
   };
 
   await button('開始').click();
-  for (const index of [1, 2]) {
+  for (const index of [1, 2, 3]) {
     await field(index, '重量').fill('70');
     await field(index, '回数').fill('8');
-    await field(index, 'RIR').fill('2');
+    await field(index, 'RIR').fill(index === 2 ? '0' : '2');
     await button(`セット${index} 完了`).click();
   }
   await finish();
   await button('ホーム').click();
   await button('開始').click();
   await expect(page.locator('.previousRow').first().getByText('2', { exact: true })).toBeVisible();
+  await expect(field(1, 'RIR')).toHaveValue('2');
+  await expect(field(2, 'RIR')).toHaveValue('0');
+  await field(1, 'RIR').clear();
   await field(1, '重量').fill('72.5');
   await field(1, '回数').fill('6');
+  await page.reload();
+  await expect(field(1, 'RIR')).toHaveValue('');
   await button('セット1 完了').click();
   await expect(field(1, 'RIR')).toHaveValue('');
   await expect(field(1, 'RIR')).toHaveAttribute('placeholder', '–');
-  await field(3, 'RIR').fill('3');
+  await expect(field(3, 'RIR')).toHaveValue('2');
   await button('セットを追加').click();
   await expect(field(4, 'RIR')).toHaveValue('');
+  await field(2, 'RIR').fill('1');
   await field(2, 'RIR').fill('0');
   await button('セット2 完了').click();
   await expect(field(2, '重量')).toHaveValue('70');
   await expect(field(2, '回数')).toHaveValue('8');
+  await field(3, '回数').fill('5');
+  await button('セット3 完了').click();
   await finish();
   await page.reload();
   await button('履歴').click();
   await button('胸の詳細').click();
   const detail = page.getByRole('dialog');
-  await expect(detail.getByText('72.5 kg × 6')).toBeVisible();
+  await expect(detail.getByText('70 kg × 5').locator('..')).toContainText('RIR 2');
   await expect(detail.getByText('72.5 kg × 6').locator('..')).toContainText('RIR —');
   await expect(detail.getByText('70 kg × 8').locator('..')).toContainText('RIR 0');
 });

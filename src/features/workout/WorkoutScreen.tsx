@@ -25,6 +25,7 @@ import {
   type Exercise,
   matchPreviousSets,
   newSet,
+  prefillRir,
   previous,
   type SetEntry,
   type State,
@@ -86,8 +87,10 @@ export function WorkoutScreen({
     update((s) => (s.active ? { ...s, active: fn(s.active) } : s));
   const modifyExercise = (id: string, fn: (e: Exercise) => Exercise) =>
     changeActive((w) => ({ ...w, exercises: w.exercises.map((e) => (e.id === id ? fn(e) : e)) }));
+  const changeSetOrder = (id: string, fn: (e: Exercise) => Exercise) =>
+    modifyExercise(id, (e) => prefillRir(fn(e), state.history));
   const modifySet = (eid: string, sid: string, patch: Partial<SetEntry>) =>
-    modifyExercise(eid, (e) => ({
+    (patch.warmup === undefined ? modifyExercise : changeSetOrder)(eid, (e) => ({
       ...e,
       sets: e.sets.map((s) => (s.id === sid ? { ...s, ...patch } : s)),
     }));
@@ -95,7 +98,7 @@ export function WorkoutScreen({
     if (removed?.exerciseId !== exerciseId || removed.index !== index) return null;
     const restore = () => {
       // 削除後の入力やセット追加を残すため、最新の配列に削除した1件だけを戻す。
-      modifyExercise(exerciseId, (exercise) => ({
+      changeSetOrder(exerciseId, (exercise) => ({
         ...exercise,
         sets: [...exercise.sets.slice(0, index), removed.entry, ...exercise.sets.slice(index)],
       }));
@@ -124,6 +127,7 @@ export function WorkoutScreen({
     }
     const filled = {
       ...entry,
+      rirPrefilled: undefined,
       weight: entry.weight || prev?.weight || '',
       reps: entry.reps || prev?.reps || '',
     };
@@ -193,7 +197,10 @@ export function WorkoutScreen({
       action: () => update((s) => ({ ...s, active: null, rest: null })),
     });
   const addExercise = (exercise: Exercise) => {
-    changeActive((w) => ({ ...w, exercises: [...w.exercises, exercise] }));
+    changeActive((w) => ({
+      ...w,
+      exercises: [...w.exercises, prefillRir(exercise, state.history, true)],
+    }));
     setAddOpen(false);
   };
   return (
@@ -392,7 +399,13 @@ export function WorkoutScreen({
                               return;
                             }
                             setInvalid(null);
-                            modifySet(e.id, s.id, { [key]: value });
+                            modifySet(
+                              e.id,
+                              s.id,
+                              key === 'rir'
+                                ? { rir: value, rirPrefilled: undefined }
+                                : { [key]: value },
+                            );
                           }}
                           onBlur={() => {
                             if (error?.key !== key) return;
@@ -422,7 +435,7 @@ export function WorkoutScreen({
                         sx={{ ml: '6px', color: 'text.secondary' }}
                         onClick={() => {
                           setRemoved({ exerciseId: e.id, index: i, entry: s });
-                          modifyExercise(e.id, (x) => ({
+                          changeSetOrder(e.id, (x) => ({
                             ...x,
                             sets: x.sets.filter((y) => y.id !== s.id),
                           }));
@@ -444,9 +457,9 @@ export function WorkoutScreen({
                 fullWidth
                 startIcon={<Add />}
                 onClick={() =>
-                  modifyExercise(e.id, (x) => ({
+                  changeSetOrder(e.id, (x) => ({
                     ...x,
-                    sets: [...x.sets, newSet(x.sets.at(-1))],
+                    sets: [...x.sets, { ...newSet(x.sets.at(-1)), rirPrefilled: true }],
                   }))
                 }
               >
