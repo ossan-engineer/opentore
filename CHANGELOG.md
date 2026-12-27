@@ -1,6 +1,17 @@
 # OpenTore 変更履歴
 
+[リリース手順](docs/release.md)に沿って、各バージョンの変更内容と更新時の注意点を記載します。
+
 ## 未リリース
+
+これまでの変更は開発・運用に関するものです。記録の保存形式と JSON 形式に変更はなく、データ移行は不要です。
+
+### 追加
+
+- [セキュリティ方針](SECURITY.md)に脆弱性を非公開で報告する手順をまとめました（[#41](https://github.com/ossan-engineer/opentore/pull/41)）。
+- 不具合報告・機能提案のフォームと PR テンプレートを日本語で用意し、[参加ガイド](CONTRIBUTING.md)を更新しました（[#44](https://github.com/ossan-engineer/opentore/pull/44)）。
+- [行動規範](CODE_OF_CONDUCT.md)に参加時のルールと相談先を記載しました（[#45](https://github.com/ossan-engineer/opentore/pull/45)）。
+- [親 Issue と子 Issue の管理方法](AGENTS.md)および[リリース手順](docs/release.md)を文書化しました（[#43](https://github.com/ossan-engineer/opentore/pull/43)、[#18](https://github.com/ossan-engineer/opentore/issues/18)）。
 
 ## 0.3.0
 
