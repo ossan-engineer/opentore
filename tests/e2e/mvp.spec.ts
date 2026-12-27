@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import pkg from '../../package.json' with { type: 'json' };
 import type { State } from '../../src/models/model';
 
 test('routine, training, timer, persistence, prior sets', async ({ page }) => {
@@ -99,6 +100,7 @@ test('OpenTore branding and compatibility with Repbase v1 data', async ({ page, 
   await expect(page.getByRole('heading', { name: 'ホーム', exact: true })).toBeVisible();
   await expect(page).toHaveTitle('OpenTore（オープントレ） | 筋トレ記録');
   await expect(page.getByText('OpenTore', { exact: true })).toBeVisible();
+  await expect(page.getByText(`v${pkg.version}`, { exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#f6f7f5');
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
