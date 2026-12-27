@@ -125,15 +125,26 @@ export const volume = (w: Workout) =>
         .reduce((v, s) => v + Number(s.weight) * Number(s.reps), 0),
     0,
   );
-export function previous(history: Workout[], exerciseId: string | undefined) {
-  if (!exerciseId) return [];
-  for (const w of [...history].sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0))) {
-    const matches = w.exercises
-      .filter((e) => e.exerciseId === exerciseId)
-      .flatMap((e) => e.sets.filter((s) => s.done));
-    if (matches.length) return matches;
+export function previousRecord(history: Workout[], exerciseId: string | undefined) {
+  if (exerciseId) {
+    for (const w of [...history].sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0))) {
+      const matches = w.exercises.filter(
+        (e) => e.exerciseId === exerciseId && e.sets.some((s) => s.done),
+      );
+      if (matches.length)
+        return {
+          sets: matches.flatMap((e) => e.sets.filter((s) => s.done)),
+          note: matches
+            .map((e) => e.note)
+            .filter((n) => n?.trim())
+            .join(' / '),
+        };
+    }
   }
-  return [];
+  return { sets: [], note: '' };
+}
+export function previous(history: Workout[], exerciseId: string | undefined) {
+  return previousRecord(history, exerciseId).sets;
 }
 // 表示と空欄補完で、同じ区分の何本目かを基準に前回値を対応させる。
 export function matchPreviousSets(
