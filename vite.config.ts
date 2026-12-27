@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import pkg from './package.json' with { type: 'json' };
 
 // Git 連携ではビルド対象のリビジョンを優先し、静的配信用のローカルビルドでも利用する。
 function sourceRevision() {
@@ -26,6 +27,7 @@ const repository = owner && name ? `${owner}/${name}` : 'ossan-engineer/opentore
 
 export default defineConfig({
   define: {
+    'import.meta.env.APP_VERSION': JSON.stringify(pkg.version),
     'import.meta.env.SOURCE_REPOSITORY': JSON.stringify(repository),
     'import.meta.env.SOURCE_REVISION': JSON.stringify(sourceRevision()),
   },

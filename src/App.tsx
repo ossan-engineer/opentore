@@ -136,6 +136,8 @@ export default function App() {
           direction="row"
           alignItems="center"
           justifyContent="space-between"
+          flexWrap="wrap"
+          gap={1}
           sx={{ mb: active && tab === 'home' ? 1.5 : 3 }}
         >
           <Stack direction="row" alignItems="center" gap={1}>
@@ -154,6 +156,9 @@ export default function App() {
             </Box>
             <Typography sx={{ fontWeight: 900, fontSize: 22, letterSpacing: '-.05em' }}>
               OpenTore
+            </Typography>
+            <Typography variant="caption" sx={{ color: '#58635f', fontWeight: 500 }}>
+              v{import.meta.env.APP_VERSION}
             </Typography>
           </Stack>
           <Chip
