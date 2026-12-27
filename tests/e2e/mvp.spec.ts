@@ -214,3 +214,56 @@ test('和名と英語で同じ標準種目を検索し、部位を確認して�
     page.getByRole('textbox', { name: 'バーベルスクワット セット1 重量' }),
   ).toBeVisible();
 });
+
+test('完了したセットを訂正しても休憩と完了状態を維持し、履歴に訂正値を残す', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-01-01T00:00:00Z'));
+  await page.goto('/');
+  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
+  const field = (name: string) =>
+    page.getByRole('textbox', { name: `バーベルベンチプレス セット1 ${name}`, exact: true });
+  await button('開始').click();
+  const weight = field('重量');
+  const reps = field('回数');
+  const rir = field('RIR');
+  await weight.fill('70');
+  await reps.fill('8');
+  await rir.fill('2');
+  await button('セット1 完了').click();
+  await button('+15秒').click();
+  await expect(page.getByText('02:15')).toBeVisible();
+  const undo = button('セット1 完了解除');
+  await reps.fill('7');
+  await expect(undo).toBeVisible();
+  await weight.clear();
+  await expect(weight).toHaveAttribute('aria-invalid', 'true');
+  await weight.fill('72.5');
+  await rir.fill('0');
+  await expect(undo).toBeVisible();
+  await expect(page.getByText('02:15')).toBeVisible();
+  await reps.fill('0');
+  await expect(reps).toHaveAttribute('aria-invalid', 'true');
+  await reps.blur();
+  await expect(reps).toHaveValue('7');
+  await rir.fill('11');
+  await expect(rir).toHaveAttribute('aria-invalid', 'true');
+  await page.reload();
+  await expect(weight).toHaveValue('72.5');
+  await expect(reps).toHaveValue('7');
+  await expect(rir).toHaveValue('0');
+  await expect(undo).toBeVisible();
+  await expect(page.getByText('02:15')).toBeVisible();
+  await button('タイマー停止').click();
+  await rir.clear();
+  await expect(button('タイマー停止')).toHaveCount(0);
+  await expect(undo).toBeVisible();
+  await undo.click();
+  await expect(undo).toHaveCount(0);
+  await button('セット1 完了').click();
+  await rir.fill('1');
+  await button('終了').click();
+  await button('実行').click();
+  await page.getByText('トレーニングを保存しました').waitFor();
+  await button('胸の詳細').click();
+  await expect(page.getByText('72.5 kg × 7')).toBeVisible();
+  await expect(page.getByText('RIR 1')).toBeVisible();
+});
