@@ -77,7 +77,7 @@ describe('ワークアウトの集計', () => {
     expect(volume(empty)).toBe(0);
   });
 
-  it('複製した種目とセットは別の ID を持ち、入力値を残して未完了に戻る', () => {
+  it('複製した種目とセットは別の ID を持ち、RIR を空欄にして未完了に戻る', () => {
     const set = completed({ warmup: true, rir: '2' });
     const [original] = workout([set]).exercises;
     const [copy] = cloneExercises([original]);
@@ -86,11 +86,12 @@ describe('ワークアウトの集計', () => {
     expect(copy.sets[0]).toMatchObject({
       weight: '40',
       reps: '8',
-      rir: '2',
+      rir: '',
       warmup: true,
       done: false,
     });
     expect(set.done).toBe(true);
+    expect(set.rir).toBe('2');
   });
 });
 

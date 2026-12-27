@@ -126,7 +126,6 @@ export function WorkoutScreen({
       ...entry,
       weight: entry.weight || prev?.weight || '',
       reps: entry.reps || prev?.reps || '',
-      rir: entry.rir || prev?.rir || '',
     };
     if (!validSet(filled)) {
       setToast('重量（0以上）、回数（1以上の整数）、RIR（0〜10または空欄）を確認してください');
@@ -385,7 +384,7 @@ export function WorkoutScreen({
                           className="numeric"
                           value={error?.key === key ? error.value : s[key]}
                           error={error?.key === key}
-                          placeholder={p?.[key] || '–'}
+                          placeholder={key === 'rir' ? '–' : p?.[key] || '–'}
                           onChange={(ev) => {
                             const value = ev.target.value;
                             if (s.done && !validSet({ ...s, [key]: value })) {

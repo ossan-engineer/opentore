@@ -35,7 +35,7 @@ export const newSet = (from?: SetEntry): SetEntry => ({
   id: uid(),
   weight: from?.weight ?? '',
   reps: from?.reps ?? '',
-  rir: from?.rir ?? '',
+  rir: '',
   done: false,
   warmup: from?.warmup ?? false,
 });
