@@ -3,7 +3,7 @@
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
   "dependencyDashboard": { "enabled": true },
   "timezone": "Asia/Tokyo",
-  "schedule": ["* 0-5 * * 1"],
+  "schedule": ["* 0-5 * * *"],
   "prConcurrentLimit": 5,
   "automerge": false,
   "labels": ["dependencies"],
