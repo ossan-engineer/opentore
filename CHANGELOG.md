@@ -4,7 +4,11 @@
 
 ## 未リリース
 
-これまでの変更は開発・運用に関するものです。記録の保存形式と JSON 形式に変更はなく、データ移行は不要です。
+### 変更
+
+- 開発中の変更をプレビューで確認できるようにし、本番への反映をリリース時に分けました。公開 URL は変わりません（[#47](https://github.com/ossan-engineer/opentore/issues/47)）。
+
+記録の保存形式と JSON 形式に変更はなく、データ移行は不要です。
 
 ### 追加
 
@@ -30,7 +34,7 @@
 
 ### 利用者向けの変更
 
-- [公開サイト](https://opentore-gamma.vercel.app/) で利用できるようになりました。設定画面から配信中のバージョンのソースコードとライセンスを確認できます（[#31](https://github.com/ossan-engineer/opentore/pull/31)）。
+- [公開サイト](https://opentore.vercel.app/) で利用できるようになりました。設定画面から配信中のバージョンのソースコードとライセンスを確認できます（[#31](https://github.com/ossan-engineer/opentore/pull/31)）。
 - Service Worker を廃止しました。起動や再読み込みにはインターネット接続が必要です。旧版の登録は自動で解除されます（[#27](https://github.com/ossan-engineer/opentore/pull/27)）。
 
 記録の保存形式と JSON バックアップの形式は変わりません。同じブラウザ・同じオリジンでは記録を引き継げます。別の端末や配信ドメインへ移る場合は、移行元の設定画面で JSON を書き出し、移行先で復元してください。
