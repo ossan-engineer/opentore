@@ -118,6 +118,18 @@ export function previous(history: Workout[], exerciseId: string | undefined) {
   }
   return [];
 }
+// 表示と空欄補完で、同じ区分の何本目かを基準に前回値を対応させる。
+export function matchPreviousSets(
+  current: SetEntry[],
+  prior: SetEntry[],
+): (SetEntry | undefined)[] {
+  const warmups = prior.filter((set) => set.warmup);
+  const regular = prior.filter((set) => !set.warmup);
+  let w = 0;
+  let r = 0;
+  return current.map((set) => (set.warmup ? warmups[w++] : regular[r++]));
+}
+
 export const clock = (s: number) => {
   const t = Math.max(0, Math.floor(s));
   return [Math.floor(t / 60), t % 60].map((x) => String(x).padStart(2, '0')).join(':');

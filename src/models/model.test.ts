@@ -5,6 +5,7 @@ import {
   dateLabel,
   initial,
   isState,
+  matchPreviousSets,
   newExercise,
   newSet,
   previous,
@@ -94,6 +95,31 @@ describe('ワークアウトの集計', () => {
 });
 
 describe('前回記録', () => {
+  it('W と通常セットが混在し、本数が違っても同じ区分の順番で対応する', () => {
+    const warmup = completed({ warmup: true });
+    const first = completed({ weight: '70' });
+    const second = completed({ weight: '65' });
+    const prior = [warmup, first, second];
+    const w = { ...newSet(), warmup: true };
+    expect(matchPreviousSets([newSet(), newSet()], prior)).toEqual([first, second]);
+    expect(matchPreviousSets([w, newSet(), w, newSet(), newSet()], prior)).toEqual([
+      warmup,
+      first,
+      undefined,
+      second,
+      undefined,
+    ]);
+    expect(matchPreviousSets([w, newSet()], [first])).toEqual([undefined, first]);
+  });
+
+  it('直近が W のみなら通常セットに古い記録を補わず、総重量もゼロになる', () => {
+    const warmup = completed({ warmup: true });
+    const latest = workout([warmup], 3000);
+    const prior = previous([workout([completed()], 2000), latest], 'barbell-bench-press');
+    expect(matchPreviousSets([newSet()], prior)).toEqual([undefined]);
+    expect(volume(latest)).toBe(0);
+  });
+
   it('履歴の順序を変えず、対象種目が完了した最新回のセットを表示順で返す', () => {
     const first = completed({ weight: '50' });
     const second = completed({ weight: '55' });

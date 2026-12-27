@@ -23,6 +23,7 @@ import { Metric } from '../../components/Metric';
 import {
   clock,
   type Exercise,
+  matchPreviousSets,
   newSet,
   previous,
   type SetEntry,
@@ -260,7 +261,7 @@ export function WorkoutScreen({
           )}
         </Box>
         {active.exercises.map((e) => {
-          const prev = previous(state.history, e.exerciseId);
+          const prev = matchPreviousSets(e.sets, previous(state.history, e.exerciseId));
           return (
             <Card key={e.id} sx={{ p: { xs: 1.25, sm: 2 } }}>
               <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1 }}>
@@ -316,7 +317,7 @@ export function WorkoutScreen({
                   <Box key={s.id} sx={{ mb: 0.65 }}>
                     {p && (
                       <Box className="previousRow">
-                        <span>前回</span>
+                        <span>{p.warmup ? '前回W' : '前回'}</span>
                         <span style={{ textAlign: 'center' }}>{p.weight}</span>
                         <span style={{ textAlign: 'center' }}>{p.reps}</span>
                         <span style={{ textAlign: 'center' }}>{p.rir || '—'}</span>
