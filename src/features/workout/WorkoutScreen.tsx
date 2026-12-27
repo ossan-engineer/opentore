@@ -25,12 +25,14 @@ import {
   type Exercise,
   matchPreviousSets,
   newSet,
+  pendingSetCount,
   prefillRir,
   previous,
   type SetEntry,
   type State,
   setCount,
   validSet,
+  volume,
   type Workout,
 } from '../../models/model';
 import type { Confirmation, UpdateState } from '../types';
@@ -158,32 +160,62 @@ export function WorkoutScreen({
       setToast('セットを1つ以上完了してください');
       return;
     }
-    const pending = active.exercises.some((e) => e.sets.some((s) => !s.done));
+    const pending = pendingSetCount(active);
+    const record = {
+      ...active,
+      finishedAt: Date.now(),
+      exercises: active.exercises
+        .map((e) => ({ ...e, sets: e.sets.filter((set) => set.done) }))
+        .filter((e) => e.sets.length),
+    };
+    const metrics = [
+      ['経過時間', clock((record.finishedAt - record.startedAt) / 1000)],
+      ['完了セット', `${setCount(record)}セット`],
+      ['総重量', `${volume(record).toLocaleString('ja-JP')} kg`],
+    ];
     setConfirm({
-      title: 'トレーニングを終了しますか？',
-      body: pending
-        ? '完了済みセットだけを履歴に保存します。未完了セットは保存されません。'
-        : '完了したトレーニングを履歴に保存します。',
+      title: 'トレーニングの終了',
+      body: (
+        <Stack gap={2}>
+          <Typography variant="body2">完了分を履歴に保存します。</Typography>
+          <Box
+            component="dl"
+            sx={{ m: 0, bgcolor: 'background.default', borderRadius: 2, px: 2, py: 1 }}
+          >
+            {metrics.map(([label, value]) => (
+              <Stack
+                key={label}
+                direction="row"
+                alignItems="center"
+                justifyContent="space-between"
+                gap={1}
+                sx={{ py: 0.75 }}
+              >
+                <Typography component="dt" variant="body2" color="text.secondary">
+                  {label}
+                </Typography>
+                <Typography component="dd" className="mono" sx={{ fontWeight: 700 }}>
+                  {value}
+                </Typography>
+              </Stack>
+            ))}
+          </Box>
+          {pending > 0 && (
+            <Typography
+              role="alert"
+              variant="body2"
+              sx={{ color: '#82420c', bgcolor: '#fff2df', p: 1.5, borderRadius: 2 }}
+            >
+              入力済みの{pending}セットは未完了のため保存されません。
+            </Typography>
+          )}
+        </Stack>
+      ),
+      cancelLabel: '記録に戻る',
+      actionLabel: '保存して終了',
       action: () => {
         update(
-          (s) =>
-            s.active
-              ? {
-                  ...s,
-                  history: [
-                    {
-                      ...s.active,
-                      finishedAt: Date.now(),
-                      exercises: s.active.exercises
-                        .map((e) => ({ ...e, sets: e.sets.filter((x) => x.done) }))
-                        .filter((e) => e.sets.length),
-                    },
-                    ...s.history,
-                  ],
-                  active: null,
-                  rest: null,
-                }
-              : s,
+          (s) => ({ ...s, history: [record, ...s.history], active: null, rest: null }),
           () => setToast('トレーニングを保存しました'),
         );
         setTab('history');

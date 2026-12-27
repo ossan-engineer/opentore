@@ -42,7 +42,7 @@ test('routine, training, timer, persistence, prior sets', async ({ page }) => {
   await expect(weight).toHaveValue('80');
   await expect(page.getByRole('button', { name: 'セット1 完了解除', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '終了', exact: true }).click();
-  await page.getByRole('button', { name: '実行', exact: true }).click();
+  await page.getByRole('button', { name: '保存して終了', exact: true }).click();
   await expect(page.getByText('トレーニングを保存しました')).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: '履歴', exact: true }).click();
@@ -261,7 +261,7 @@ test('完了したセットを訂正しても休憩と完了状態を維持し�
   await button('セット1 完了').click();
   await rir.fill('1');
   await button('終了').click();
-  await button('実行').click();
+  await button('保存して終了').click();
   await page.getByText('トレーニングを保存しました').waitFor();
   await button('胸の詳細').click();
   await expect(page.getByText('72.5 kg × 7')).toBeVisible();
@@ -275,7 +275,7 @@ test('前回のWを通常セットに流用せず、区分ごとに前回値を�
     page.getByRole('textbox', { name: `バーベルベンチプレス セット${index} ${label}` });
   const finish = async () => {
     await button('終了').click();
-    await button('実行').click();
+    await button('保存して終了').click();
     await expect(page.getByRole('heading', { name: '履歴' })).toBeVisible();
     await button('ホーム').click();
   };
@@ -319,7 +319,7 @@ test('前回のRIRを初期入力し、削除した空欄・明示した0・初�
     page.getByRole('textbox', { name: `バーベルベンチプレス セット${index} ${label}` });
   const finish = async () => {
     await button('終了').click();
-    await button('実行').click();
+    await button('保存して終了').click();
     await expect(page.getByText('トレーニングを保存しました')).toBeVisible();
   };
 
@@ -362,4 +362,47 @@ test('前回のRIRを初期入力し、削除した空欄・明示した0・初�
   await expect(detail.getByText('70 kg × 5').locator('..')).toContainText('RIR 2');
   await expect(detail.getByText('72.5 kg × 6').locator('..')).toContainText('RIR —');
   await expect(detail.getByText('70 kg × 8').locator('..')).toContainText('RIR 0');
+});
+
+test('終了前に保存対象を確認し、入力に戻ってから完了分だけを保存できる', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.clock.setFixedTime(new Date('2026-01-01T00:00:00Z'));
+  await page.goto('/');
+  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  const field = (i: number, name: string) =>
+    page.getByRole('textbox', { name: `バーベルベンチプレス セット${i} ${name}` });
+  await tap('開始');
+  await tap('セット1 ウォームアップ切替');
+  for (const [i, weight] of ['40', '72.5'].entries()) {
+    await field(i + 1, '重量').fill(weight);
+    await field(i + 1, '回数').fill('8');
+    await tap(`セット${i + 1} 完了`);
+  }
+  await page.clock.setFixedTime(new Date('2026-01-01T00:01:15Z'));
+  await tap('終了');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('01:15');
+  await expect(dialog).toContainText('2セット');
+  await expect(dialog).toContainText('580 kg');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await tap('記録に戻る');
+  await field(3, '重量').fill('60');
+  await field(3, '回数').fill('5');
+  await tap('終了');
+  await expect(dialog.getByRole('alert')).toContainText('1セット');
+  await tap('記録に戻る');
+  await expect(field(3, '重量')).toHaveValue('60');
+  await expect(field(3, '回数')).toHaveValue('5');
+  await tap('終了');
+  await expect(dialog).toContainText('580 kg');
+  await page.clock.setFixedTime(new Date('2026-01-01T00:01:25Z'));
+  await tap('保存して終了');
+  await expect(page.getByText('トレーニングを保存しました')).toBeVisible();
+  await page.reload();
+  await tap('履歴');
+  await expect(page.getByText(/2 セット · 01:15/)).toBeVisible();
+  await tap('胸の詳細');
+  await expect(dialog).toContainText('40 kg × 8');
+  await expect(dialog).toContainText('72.5 kg × 8');
+  await expect(dialog).not.toContainText('60 kg × 5');
 });
