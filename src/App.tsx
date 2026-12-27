@@ -18,8 +18,9 @@ import {
   ThemeProvider,
   Typography,
 } from '@mui/material';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadState, saveState } from './db/db';
+import { clearPending, recoverPending, rememberPending } from './db/pending';
 import { HistoryScreen } from './features/history/HistoryScreen';
 import { WorkoutDetail } from './features/history/WorkoutDetail';
 import { HomeScreen } from './features/home/HomeScreen';
@@ -56,25 +57,14 @@ export default function App() {
   const persisted = useRef<State | null>(null);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const timerAlert = useRef<number | null>(null);
-  useEffect(() => {
-    loadState()
-      .then((s) => {
-        persisted.current = s;
-        latest.current = s;
-        setState(s);
-        setNow(Date.now());
-      })
-      .catch(() =>
-        setError('データベースを開けません。ブラウザのストレージ設定を確認してください。'),
-      );
-  }, []);
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(id);
-  }, []);
-  const update = (fn: (s: State) => State, onSaved?: () => void) => {
+  const update = useCallback((fn: (s: State) => State, onSaved?: () => void) => {
     if (!latest.current) return;
     const next = fn(latest.current);
+    if (
+      persisted.current &&
+      (latest.current.active !== next.active || latest.current.rest !== next.rest)
+    )
+      rememberPending(persisted.current, next);
     latest.current = next;
     setState(next);
     queue.current = queue.current
@@ -82,13 +72,32 @@ export default function App() {
         if (!persisted.current) throw Error('Missing initial state');
         await saveState(persisted.current, next);
         persisted.current = next;
+        if (latest.current === next) clearPending();
         setError('');
         onSaved?.();
       })
       .catch(() => {
         setError('データの保存に失敗しました。設定からバックアップを取得してください。');
       });
-  };
+  }, []);
+  useEffect(() => {
+    loadState()
+      .then((s) => {
+        persisted.current = s;
+        latest.current = s;
+        const restored = recoverPending(s);
+        if (restored === s) setState(s);
+        else update(() => restored);
+        setNow(Date.now());
+      })
+      .catch(() =>
+        setError('データベースを開けません。ブラウザのストレージ設定を確認してください。'),
+      );
+  }, [update]);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(id);
+  }, []);
   const restEnd = state?.rest?.end ?? 0;
   useEffect(() => {
     if (restEnd && now >= restEnd && timerAlert.current !== restEnd) {
