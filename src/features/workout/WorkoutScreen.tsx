@@ -27,7 +27,7 @@ import {
   newSet,
   pendingSetCount,
   prefillRir,
-  previous,
+  previousRecord,
   type SetEntry,
   type State,
   setCount,
@@ -333,7 +333,8 @@ export function WorkoutScreen({
           )}
         </Box>
         {active.exercises.map((e) => {
-          const prev = matchPreviousSets(e.sets, previous(state.history, e.exerciseId));
+          const prior = previousRecord(state.history, e.exerciseId);
+          const prev = matchPreviousSets(e.sets, prior.sets);
           return (
             <Card key={e.id} sx={{ p: { xs: 1.25, sm: 2 } }}>
               <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1 }}>
@@ -358,6 +359,27 @@ export function WorkoutScreen({
                   <DeleteOutline fontSize="small" />
                 </IconButton>
               </Stack>
+              {prior.note && (
+                <Box sx={{ mb: 1, bgcolor: 'action.hover', p: 1, borderRadius: 1 }}>
+                  <Typography variant="caption" color="text.secondary">
+                    前回メモ
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    sx={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}
+                  >
+                    {prior.note}
+                  </Typography>
+                  {!e.note && (
+                    <Button
+                      size="small"
+                      onClick={() => modifyExercise(e.id, (x) => ({ ...x, note: prior.note }))}
+                    >
+                      今回のメモにコピー
+                    </Button>
+                  )}
+                </Box>
+              )}
               <TextField
                 fullWidth
                 placeholder="メモ（フォーム、可動域など）"

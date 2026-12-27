@@ -11,6 +11,7 @@ import {
   pendingSetCount,
   prefillRir,
   previous,
+  previousRecord,
   type SetEntry,
   setCount,
   validSet,
@@ -222,4 +223,12 @@ it('休憩の残り時間は秒未満を切り捨て、負の値を表示しな�
 it('端末の現地時刻で月日と曜日と時分を表示する', () => {
   const label = dateLabel(new Date(2025, 0, 6, 14, 5).getTime());
   expect(label).toMatch(/1月6日.*月.*14:05/);
+});
+
+it('種目名に依存せず最新の記録だけからメモを取得する', () => {
+  const old = workout([completed()], 1000);
+  old.exercises[0].name = '旧名称';
+  old.exercises[0].note = '肩を下げる';
+  expect(previousRecord([old], 'barbell-bench-press').note).toBe('肩を下げる');
+  expect(previousRecord([old, workout([completed()], 2000)], 'barbell-bench-press').note).toBe('');
 });
