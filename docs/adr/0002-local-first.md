@@ -1,7 +1,7 @@
 # ADR-0002 記録をブラウザ内に保存する
 
 - 状態　Accepted
-- 実装状況　端末内保存と通常の Web 配信に移行済み。既存登録の解除専用に /sw.js を残す。
+- 実装状況　端末内保存と通常の Web 配信に移行済み。旧登録の解除専用スクリプトは #53 で廃止。
 - 関連 Issue　[#3](https://github.com/ossan-engineer/opentore/issues/3)
 
 ## 背景

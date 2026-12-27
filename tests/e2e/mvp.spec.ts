@@ -55,9 +55,6 @@ test('routine, training, timer, persistence, prior sets', async ({ page }) => {
   await expect(weight).toHaveAttribute('placeholder', '80');
   await page.getByRole('button', { name: 'セット1 完了', exact: true }).first().click();
   await expect(weight).toHaveValue('80');
-  expect(
-    await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length),
-  ).toBe(0);
   expect(errors).toEqual([]);
 });
 test('create and edit routine, custom exercise, export backup', async ({ page }) => {
