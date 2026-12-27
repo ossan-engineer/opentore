@@ -109,6 +109,7 @@ function RoutineEditor({
             </Card>
           ))}
           <ExercisePicker
+            current={draft.exercises}
             compact
             state={state}
             onAdd={(exercise) => setDraft((r) => ({ ...r, exercises: [...r.exercises, exercise] }))}

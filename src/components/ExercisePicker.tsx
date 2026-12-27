@@ -6,14 +6,16 @@ import { type Exercise, newExercise, type State } from '../models/model';
 export function ExercisePicker({
   state,
   onAdd,
+  current,
   compact = false,
 }: {
   state: State;
   onAdd: (exercise: Exercise) => void;
+  current: Pick<Exercise, 'name' | 'exerciseId'>[];
   compact?: boolean;
 }) {
   const [query, setQuery] = useState('');
-  const options = useMemo(() => choices(state), [state]);
+  const options = useMemo(() => choices(state, current), [state, current]);
   const matches = searchExercises(options, query);
   const text = query.trim();
   const exact = matches.filter((item) =>
@@ -29,16 +31,11 @@ export function ExercisePicker({
         <TextField
           fullWidth
           autoFocus={!compact}
-          label={compact ? '追加する種目' : '種目を検索・入力'}
+          label="種目を検索・入力"
           placeholder="日本語・英語・部位で検索"
           value={query}
           onChange={(ev) => setQuery(ev.target.value)}
         />
-        {compact && (
-          <Button disabled={!text || exact.length > 1} onClick={() => add(exact[0])}>
-            追加
-          </Button>
-        )}
       </Stack>
       {(!compact || text) && (
         <Stack sx={{ maxHeight: compact ? 180 : 320, overflow: 'auto' }}>
@@ -46,7 +43,12 @@ export function ExercisePicker({
             <Button
               key={item.exerciseId}
               onClick={() => add(item)}
-              sx={{ justifyContent: 'space-between', textAlign: 'left', gap: 1 }}
+              sx={{
+                justifyContent: 'space-between',
+                textAlign: 'left',
+                overflowWrap: 'anywhere',
+                gap: 1,
+              }}
             >
               {item.name}
               <Typography component="span" variant="caption" color="text.secondary">
@@ -56,9 +58,14 @@ export function ExercisePicker({
           ))}
         </Stack>
       )}
-      {!compact && text && !exact.length && (
-        <Button fullWidth variant="outlined" onClick={() => add()}>
-          ＋「{text}」を登録
+      {text && !exact.length && (
+        <Button
+          fullWidth
+          sx={{ overflowWrap: 'anywhere' }}
+          variant="outlined"
+          onClick={() => add()}
+        >
+          「{text}」をカスタム種目として新規登録
         </Button>
       )}
     </>

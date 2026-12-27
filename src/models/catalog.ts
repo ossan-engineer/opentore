@@ -44,10 +44,14 @@ export function identify(e: Exercise): Exercise {
 }
 
 export type Choice = { exerciseId: string; name: string; detail: string; english?: string };
-export function choices(state: State) {
+export function choices(state: State, current: Pick<Exercise, 'name' | 'exerciseId'>[] = []) {
   const options = new Map<string, Choice>();
   for (const item of catalog) options.set(item.exerciseId, { ...item, detail: item.bodyPart });
-  for (const source of [...state.routines, ...state.history]) {
+  for (const source of [
+    ...state.routines,
+    ...state.history,
+    { name: '編集中', exercises: current },
+  ]) {
     for (const e of source.exercises) {
       if (!e.exerciseId || options.has(e.exerciseId)) continue;
       options.set(e.exerciseId, {
