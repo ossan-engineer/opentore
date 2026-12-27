@@ -7,7 +7,7 @@
 
 ## 関連 Issue
 
-<!-- この PR で完了する Issue は Closes #番号、親 Issue や一部対応は Refs #番号 と記載してください。 -->
+<!-- この PR で完了する Issue は Closes #番号、参照のみ、または一部のみ対応する Issue は Refs #番号 と記載してください。 -->
 
 ## 変更内容
 
