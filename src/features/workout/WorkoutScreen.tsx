@@ -38,7 +38,7 @@ import {
 import type { Confirmation, UpdateState } from '../types';
 
 const correctionErrors = {
-  weight: '重量は0以上で入力してください',
+  weight: '重量は0以上で入力してください（自重は0kg）',
   reps: '回数は1以上の整数で入力してください',
   rir: 'RIR は0〜10の整数または空欄にしてください',
 };
@@ -133,6 +133,11 @@ export function WorkoutScreen({
       weight: entry.weight || prev?.weight || '',
       reps: entry.reps || prev?.reps || '',
     };
+    if (!filled.weight.trim()) {
+      setInvalid({ exerciseId: eid, setId: entry.id, key: 'weight', value: entry.weight });
+      return;
+    }
+    setInvalid(null);
     if (!validSet(filled)) {
       setToast('重量（0以上）、回数（1以上の整数）、RIR（0〜10または空欄）を確認してください');
       return;
@@ -399,6 +404,8 @@ export function WorkoutScreen({
                 SET番号タップでW（ウォームアップ）
                 <br />
                 RIRはあと何回できるか
+                <br />
+                自重の場合は重量に0kgを入力
               </Typography>
               <Box className="setGrid" sx={{ mb: 0.5 }}>
                 {['SET', 'kg', 'Reps', 'RIR', '完了', ''].map((t) => (
@@ -478,11 +485,12 @@ export function WorkoutScreen({
                             );
                           }}
                           onBlur={() => {
-                            if (error?.key !== key) return;
+                            if (!s.done || error?.key !== key) return;
                             setInvalid(null);
                             setToast('入力が無効なため、直前の値に戻しました');
                           }}
                           inputProps={{
+                            'aria-describedby': error?.key === key ? `error-${s.id}` : undefined,
                             inputMode: k === 0 ? 'decimal' : 'numeric',
                             'aria-label': `${e.name} セット${i + 1} ${['重量', '回数', 'RIR'][k]}`,
                           }}
@@ -515,7 +523,7 @@ export function WorkoutScreen({
                       </IconButton>
                     </Box>
                     {error && (
-                      <Typography role="alert" variant="caption" color="error">
+                      <Typography id={`error-${s.id}`} role="alert" variant="caption" color="error">
                         {correctionErrors[error.key]}
                       </Typography>
                     )}
