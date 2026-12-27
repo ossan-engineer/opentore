@@ -215,7 +215,10 @@ export function WorkoutScreen({
       actionLabel: '保存して終了',
       action: () => {
         update(
-          (s) => ({ ...s, history: [record, ...s.history], active: null, rest: null }),
+          (s) =>
+            s.active?.id === active.id
+              ? { ...s, history: [record, ...s.history], active: null, rest: null }
+              : s,
           () => setToast('トレーニングを保存しました'),
         );
         setTab('history');
@@ -522,9 +525,17 @@ export function WorkoutScreen({
         >
           種目を追加
         </Button>
-        <Button color="error" onClick={discard}>
-          トレーニングを破棄
+        <Button fullWidth variant="contained" onClick={finish}>
+          トレーニングを終了
         </Button>
+        <details>
+          <Box component="summary" sx={{ cursor: 'pointer', color: 'text.secondary', py: 1 }}>
+            その他の操作
+          </Box>
+          <Button color="error" onClick={discard}>
+            トレーニングを破棄
+          </Button>
+        </details>
       </Stack>
       <Dialog open={addOpen} onClose={() => setAddOpen(false)} fullWidth>
         <DialogTitle>種目を追加</DialogTitle>

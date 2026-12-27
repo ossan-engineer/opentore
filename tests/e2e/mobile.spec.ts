@@ -75,6 +75,7 @@ test('連続削除では最後に削除したセットだけを戻し、別の�
     page.getByRole('textbox', { name: /バーベルベンチプレス セット\d 重量/ }),
   ).toHaveCount(1);
   await tap('セット1を削除');
+  await page.getByText('その他の操作').click();
   await tap('トレーニングを破棄');
   await tap('実行');
   await tap('開始');

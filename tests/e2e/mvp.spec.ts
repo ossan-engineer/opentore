@@ -85,6 +85,7 @@ test('create and edit routine, custom exercise, export backup', async ({ page })
   const backupPath = await exported.path();
   if (!backupPath) throw new Error('Missing backup file');
   await page.getByRole('button', { name: 'ホーム', exact: true }).click();
+  await page.getByText('その他の操作').click();
   await page.getByRole('button', { name: 'トレーニングを破棄' }).click();
   await page.getByRole('button', { name: '実行', exact: true }).click();
   await page.getByRole('button', { name: '設定', exact: true }).click();
@@ -393,7 +394,7 @@ test('終了前に保存対象を確認し、入力に戻ってから完了分�
   await tap('記録に戻る');
   await expect(field(3, '重量')).toHaveValue('60');
   await expect(field(3, '回数')).toHaveValue('5');
-  await tap('終了');
+  await tap('トレーニングを終了');
   await expect(dialog).toContainText('580 kg');
   await page.clock.setFixedTime(new Date('2026-01-01T00:01:25Z'));
   await tap('保存して終了');
