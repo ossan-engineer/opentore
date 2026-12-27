@@ -50,8 +50,10 @@ test('create and edit routine, custom exercise, export backup', async ({ page })
   await page.getByRole('button', { name: 'ルーティン', exact: true }).click();
   await page.getByRole('button', { name: 'ルーティンを作成' }).click();
   await page.getByRole('textbox', { name: 'ルーティン名' }).fill('背中');
-  await page.getByRole('textbox', { name: '追加する種目' }).fill('Pull Up');
-  await page.getByRole('button', { name: '追加', exact: true }).click();
+  await page.getByRole('textbox', { name: '種目を検索・入力' }).fill('Pull Up');
+  await page
+    .getByRole('button', { name: '「Pull Up」をカスタム種目として新規登録', exact: true })
+    .click();
   await page.getByRole('button', { name: '保存', exact: true }).click();
   await expect(page.getByRole('heading', { name: '背中', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '背中を編集' }).click();
@@ -62,7 +64,7 @@ test('create and edit routine, custom exercise, export backup', async ({ page })
   await page.getByRole('button', { name: '空のトレーニングを開始' }).click();
   await page.getByRole('button', { name: '種目を追加', exact: true }).click();
   await page.getByRole('textbox', { name: '種目を検索・入力' }).fill('Custom Row');
-  await page.getByRole('button', { name: '＋「Custom Row」を登録' }).click();
+  await page.getByRole('button', { name: '「Custom Row」をカスタム種目として新規登録' }).click();
   await expect(page.getByRole('textbox', { name: 'Custom Row セット1 重量' })).toBeVisible();
   await page.getByRole('button', { name: '設定', exact: true }).click();
   const download = page.waitForEvent('download');
@@ -393,4 +395,21 @@ test('終了前に保存対象を確認し、入力に戻ってから完了分�
   await expect(dialog).toContainText('40 kg × 8');
   await expect(dialog).toContainText('72.5 kg × 8');
   await expect(dialog).not.toContainText('60 kg × 5');
+});
+test('部分一致の候補と新規登録を区別し、同名の登録を防ぐ', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'ルーティン', exact: true }).click();
+  await page.getByRole('button', { name: 'ルーティンを作成' }).click();
+  const input = page.getByRole('textbox', { name: '種目を検索・入力' });
+  await input.fill('懸垂');
+  await expect(page.getByRole('button', { name: /「懸垂」をカスタム/ })).toBeVisible();
+  await page.getByRole('button', { name: /逆手懸垂.*背中/ }).click();
+  await expect(page.locator('input[value="逆手懸垂"]')).toBeVisible();
+  await input.fill('Chin Up');
+  await expect(page.getByRole('button', { name: /新規登録/ })).toHaveCount(0);
+  await input.fill('片手懸垂');
+  await page.getByRole('button', { name: /新規登録/ }).click();
+  await input.fill('片手懸垂');
+  await expect(page.getByRole('button', { name: /新規登録/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /片手懸垂.*編集中/ })).toBeVisible();
 });

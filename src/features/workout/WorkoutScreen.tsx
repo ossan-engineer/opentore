@@ -574,7 +574,7 @@ export function WorkoutScreen({
       <Dialog open={addOpen} onClose={() => setAddOpen(false)} fullWidth>
         <DialogTitle>種目を追加</DialogTitle>
         <DialogContent>
-          <ExercisePicker state={state} onAdd={addExercise} />
+          <ExercisePicker current={active.exercises} state={state} onAdd={addExercise} />
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setAddOpen(false)}>閉じる</Button>
