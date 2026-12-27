@@ -16,6 +16,8 @@ OpenTore は、記録をブラウザに保存する日本語の筋トレアプ�
 - 原則として子Issueごとに PR を作成します。自動クローズの対象はその PR で完了する子Issueに限定し、親Issueには参照だけを付けます。
 - 全子Issueの完了後に親Issueの完了条件を検証し、チェックを入れて閉じます。マイルストーン全体に残件がないことを確認してリリース専用 PR を作成します。リリース公開とマイルストーンのクローズを確認してから次に進みます。
 
+本番配信は[リリース手順](docs/release.md)に従います。main と PR は Preview 用です。正式リリース時だけ、検証したタグのコミットまで production を早送りします。マージ済みブランチの整理では main と production を削除対象から除外します。
+
 ## 検証
 
 [package.json](package.json) とロックファイルを基準にします。[README](README.md) に従い、指定の pnpm と pnpm-lock.yaml を使います。npm のロックファイルは生成しません。Lint・整形・import 整理は Biome に統一し、提出前に `pnpm check` を実行します。
