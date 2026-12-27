@@ -4,18 +4,20 @@
 
 ## 未リリース
 
+## 0.4.0
+
+記録の保存形式と JSON 形式に変更はありません。同じ URL で引き続き利用する場合、データ移行は不要です。別の URL に切り替える場合は、元の URL の「設定」でバックアップを書き出し、移行先で復元してください。復元先の記録は置き換わります。
+
 ### 変更
 
-- 開発中の変更をプレビューで確認できるようにし、本番への反映をリリース時に分けました。公開 URL は変わりません（[#47](https://github.com/ossan-engineer/opentore/issues/47)）。
-
-記録の保存形式と JSON 形式に変更はなく、データ移行は不要です。
+- 開発中の変更をプレビューで確認できるようにし、本番への反映をリリース時に分けました。本番の案内先は [opentore.vercel.app](https://opentore.vercel.app/) です（[#48](https://github.com/ossan-engineer/opentore/pull/48)）。
 
 ### 追加
 
 - [セキュリティ方針](SECURITY.md)に脆弱性を非公開で報告する手順をまとめました（[#41](https://github.com/ossan-engineer/opentore/pull/41)）。
 - 不具合報告・機能提案のフォームと PR テンプレートを日本語で用意し、[参加ガイド](CONTRIBUTING.md)を更新しました（[#44](https://github.com/ossan-engineer/opentore/pull/44)）。
 - [行動規範](CODE_OF_CONDUCT.md)に参加時のルールと相談先を記載しました（[#45](https://github.com/ossan-engineer/opentore/pull/45)）。
-- [親 Issue と子 Issue の管理方法](AGENTS.md)および[リリース手順](docs/release.md)を文書化しました（[#43](https://github.com/ossan-engineer/opentore/pull/43)、[#18](https://github.com/ossan-engineer/opentore/issues/18)）。
+- [親 Issue と子 Issue の管理方法](AGENTS.md)および[リリース手順](docs/release.md)を文書化しました（[#43](https://github.com/ossan-engineer/opentore/pull/43)、[#46](https://github.com/ossan-engineer/opentore/pull/46)）。
 
 ## 0.3.0
 
