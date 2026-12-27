@@ -2,7 +2,7 @@
 
 - 状態　Accepted
 - 実装状況　リポジトリ設定を追加。GitHub App の稼働は Dependency Dashboard と更新 PR で確認する。
-- 関連 Issue　[#12](https://github.com/ossan-engineer/opentore/issues/12)
+- 関連 Issue　[#12](https://github.com/ossan-engineer/opentore/issues/12)、[#114](https://github.com/ossan-engineer/opentore/issues/114)
 
 ## 背景
 
@@ -14,7 +14,7 @@
 
 ## 決定と理由
 
-Renovate で Node.js、pnpm、ライブラリ、Actions を扱う。通常は週次で関連更新をまとめ、major は個別、セキュリティ更新は優先する。
+Renovate で Node.js、pnpm、ライブラリ、Actions を扱う。更新候補の待ち時間を短くするため、通常の更新 PR は毎日作成できるようにする。関連更新はまとめ、major は個別、セキュリティ更新は優先する。
 
 ## 不利益と対応
 
@@ -22,7 +22,7 @@ GitHub App の権限管理と設定の保守が必要になる。自動マージ
 
 ## 運用と確認
 
-[設定ファイル](../../renovate.json) で通常の更新とロックファイルのメンテナンスを毎週月曜の日本時間 0 時から 6 時までに設定する。脆弱性アラートは時間帯を制限しない。通常の同時 PR は最大 5 件とする。Node.js と型定義は Vercel に合わせて 24 系に限定し、次の LTS への切り替えは配信環境と合わせてレビューする。
+[設定ファイル](../../renovate.json) で通常の更新 PR の作成枠を日本時間の毎日 0 時以上 6 時未満に設定する。ロックファイルの定期メンテナンスは毎週月曜の同時間帯に限る。脆弱性アラートは時間帯を制限しない。通常の同時 PR は最大 5 件とする。Node.js と型定義は Vercel に合わせて 24 系に限定し、次の LTS への切り替えは配信環境と合わせてレビューする。
 
 1. リポジトリの管理者が GitHub の Installed GitHub Apps で Renovate の対象に OpenTore が含まれることを確認する。
 2. main への設定反映後に Dependency Dashboard が作成され、設定エラーがないことを確認する。
