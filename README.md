@@ -72,6 +72,7 @@ Vite で React SPA をビルドします。開発サーバーを停止してか�
 
 - [設計方針と移行計画](docs/architecture.md)
 - [開発・テスト・プルリクエストの手順](CONTRIBUTING.md)
+- [変更履歴と更新時の注意](CHANGELOG.md)
 - [検証結果](VALIDATION.md)
 
 ## ライセンス

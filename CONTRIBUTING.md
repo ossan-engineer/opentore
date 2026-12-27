@@ -66,7 +66,7 @@ GitHub Flow を採用します。最新の `main` から変更目的ごとにブ
 - コミットメッセージと PR タイトルは Conventional Commits 形式に統一します。種別と任意のスコープは英語、説明は日本語で書きます。例は `fix(timer): 休憩タイマーの残り時間を復元する` です。コミットの本文も日本語で書きます。
 - Issue と PR 本文は日本語で記載し、この PR で完了する Issue には `Closes #番号`、親 Issue や一部のみ対応する Issue には `Refs #番号` を使います。
 - レビューと動作確認を終えた PR は Squash and merge で取り込みます。最終コミットの件名には PR タイトルを使います。
-- リリースには Semantic Versioning を採用し、タグは `vX.Y.Z` 形式にします。
+- リリースには Semantic Versioning を採用し、タグは `vX.Y.Z` 形式にします。[変更履歴](CHANGELOG.md)の更新、互換性の判断、公開と検証は[リリース手順](docs/release.md)を参照してください。
 
 ## 技術選定を提案する
 
