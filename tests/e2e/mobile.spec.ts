@@ -84,3 +84,23 @@ test('連続削除では最後に削除したセットだけを戻し、別の�
   await tap('開始');
   await expect(page.getByRole('button', { name: '元に戻す' })).toHaveCount(0);
 });
+
+test('最近使ったルーティンを集計より上から開始できる', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto('/');
+  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  await page.getByRole('button', { name: '開始', exact: true }).nth(1).tap();
+  await page
+    .getByRole('textbox', { name: /セット1 重量$/ })
+    .first()
+    .fill('10');
+  await page
+    .getByRole('textbox', { name: /セット1 回数$/ })
+    .first()
+    .fill('8');
+  for (const n of ['セット1 完了', '終了', '保存して終了', 'ホーム']) await tap(n);
+  await expect(page.getByText('最近使ったルーティン')).toBeVisible();
+  await expect(page.getByText('実施回数')).toBeVisible();
+  await tap('開始');
+  await expect(page.getByRole('textbox', { name: 'トレーニング名' })).toHaveValue('肩・脚');
+});

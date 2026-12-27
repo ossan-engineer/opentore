@@ -329,7 +329,10 @@ test('前回のRIRを初期入力し、削除した空欄・明示した0・初�
   await field(1, 'RIR').clear();
   await field(1, '重量').fill('72.5');
   await field(1, '回数').fill('6');
+  await waitForFirstSetSaved(page, { weight: '72.5', reps: '6', rir: '' });
   await page.reload();
+  await expect(field(1, '重量')).toHaveValue('72.5');
+  await expect(field(1, '回数')).toHaveValue('6');
   await expect(field(1, 'RIR')).toHaveValue('');
   await button('セット1 完了').click();
   await expect(field(1, 'RIR')).toHaveValue('');

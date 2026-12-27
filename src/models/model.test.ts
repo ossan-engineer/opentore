@@ -12,6 +12,7 @@ import {
   prefillRir,
   previous,
   previousRecord,
+  recentRoutine,
   type SetEntry,
   setCount,
   validSet,
@@ -231,4 +232,21 @@ it('種目名に依存せず最新の記録だけからメモを取得する', (
   old.exercises[0].note = '肩を下げる';
   expect(previousRecord([old], 'barbell-bench-press').note).toBe('肩を下げる');
   expect(previousRecord([old, workout([completed()], 2000)], 'barbell-bench-press').note).toBe('');
+});
+
+it('旧記録の候補は一意な場合に限り、開始元IDは改名後も優先する', () => {
+  const state = initial();
+  const r = state.routines[1];
+  const w = { ...r, startedAt: 1, finishedAt: 2 };
+  state.history = [w];
+  expect(recentRoutine(state)).toBe(r);
+  state.routines.push({ ...r, id: 'other' });
+  expect(recentRoutine(state)).toBeUndefined();
+  state.history = [{ ...w, routineId: null }];
+  expect(recentRoutine(state)).toBeUndefined();
+  state.history = [{ ...w, routineId: r.id }];
+  r.name = '変更後';
+  expect(recentRoutine(state)).toBe(r);
+  state.routines.splice(1, 1);
+  expect(recentRoutine(state)).toBeUndefined();
 });

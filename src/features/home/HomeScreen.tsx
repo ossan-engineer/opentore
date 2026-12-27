@@ -5,6 +5,7 @@ import { Metric } from '../../components/Metric';
 import {
   dateLabel,
   type Routine,
+  recentRoutine,
   type State,
   setCount,
   volume,
@@ -39,6 +40,7 @@ export function HomeScreen({
   setDetail: (detail: Workout | null) => void;
   setTab: (tab: 'routines') => void;
 }) {
+  const last = recentRoutine(state);
   const recent = state.history[0];
   const week = state.history.filter((w) => now - (w.finishedAt ?? 0) < 7 * 86400000);
   return (
@@ -57,12 +59,18 @@ export function HomeScreen({
           空のトレーニングを開始
         </Button>
       </Box>
+      {last && (
+        <Box>
+          <SectionTitle>最近使ったルーティン</SectionTitle>
+          <RoutineCard r={last} begin={begin} />
+        </Box>
+      )}
       <Card sx={{ p: 2 }}>
         <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1.5 }}>
           直近7日間
         </Typography>
-        <Stack direction="row" divider={<Divider orientation="vertical" flexItem />} gap={2}>
-          <Metric label="ワークアウト" value={week.length} unit="回" />
+        <Stack direction="row" divider={<Divider orientation="vertical" flexItem />} gap={1}>
+          <Metric label="実施回数" value={week.length} unit="回" />
           <Metric label="完了セット" value={week.reduce((n, w) => n + setCount(w), 0)} unit="set" />
           <Metric
             label="総重量"
@@ -82,23 +90,12 @@ export function HomeScreen({
           ルーティンから開始
         </SectionTitle>
         <Stack gap={1}>
-          {state.routines.slice(0, 4).map((r) => (
-            <Card key={r.id} sx={{ p: 1.7 }}>
-              <Stack direction="row" alignItems="center" gap={1}>
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography fontWeight={800}>{r.name}</Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {r.exercises.length}
-                    {' 種目 · '}
-                    {r.exercises.reduce((n, e) => n + e.sets.length, 0)}セット
-                  </Typography>
-                </Box>
-                <Button variant="outlined" startIcon={<PlayArrow />} onClick={() => begin(r)}>
-                  開始
-                </Button>
-              </Stack>
-            </Card>
-          ))}
+          {state.routines
+            .filter((r) => r.id !== last?.id)
+            .slice(0, 4)
+            .map((r) => (
+              <RoutineCard key={r.id} r={r} begin={begin} />
+            ))}
         </Stack>
       </Box>
       <Box>
@@ -120,5 +117,27 @@ export function HomeScreen({
         )}
       </Box>
     </Stack>
+  );
+}
+
+function RoutineCard({ r, begin }: { r: Routine; begin: (r: Routine) => void }) {
+  return (
+    <Card key={r.id} sx={{ p: 1.7 }}>
+      <Stack direction="row" alignItems="center" gap={1}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography fontWeight={800} sx={{ overflowWrap: 'anywhere' }}>
+            {r.name}
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            {r.exercises.length}
+            {' 種目 · '}
+            {r.exercises.reduce((n, e) => n + e.sets.length, 0)}セット
+          </Typography>
+        </Box>
+        <Button variant="outlined" startIcon={<PlayArrow />} onClick={() => begin(r)}>
+          開始
+        </Button>
+      </Stack>
+    </Card>
   );
 }

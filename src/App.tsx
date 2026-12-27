@@ -116,6 +116,7 @@ export default function App() {
       active: {
         id: uid(),
         name: r?.name ?? 'フリートレーニング',
+        routineId: r?.id ?? null,
         startedAt: Date.now(),
         exercises: r ? cloneExercises(r.exercises).map((e) => prefillRir(e, s.history, true)) : [],
       },
