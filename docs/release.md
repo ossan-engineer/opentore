@@ -1,6 +1,6 @@
 # OpenTore のリリース手順
 
-[変更履歴](../CHANGELOG.md)をもとに、リリース専用 PR、本番配信の確認、注釈付きタグ、GitHub Releases の順で公開します。リポジトリのルートで Git と認証済みの GitHub CLI を使います。Release Please の導入は、手動の確認をどこまで自動化できるかを含め、今後検討します。
+マイルストーンは日本語の開発テーマ単位で管理します。リリース専用 Issue や PR は作りません。利用者に影響する変更と同じ PR で版を上げます。文書・CI・内部整理のみなら据え置きます。
 
 ## バージョンの決め方
 
@@ -11,9 +11,9 @@
 
 ## 変更を取り込む前に
 
-利用者に影響する変更は「未リリース」に、何が変わるか、利用者の操作が必要か、関連 PR を記載します。セキュリティ上の詳細は[公開方針](../SECURITY.md)に従います。
+最新の main を取り込み、package.json の version を更新します。[変更履歴](../CHANGELOG.md)の「未リリース」直下に新しい版の見出し（例 `## 0.4.2`）を置き、何が変わるか、利用者の操作が必要か、関連 PR を記載します。セキュリティ上の詳細は[公開方針](../SECURITY.md)に従います。
 
-**main へのマージごとに本番デプロイが始まります。** 利用者が更新版を開くと DB 移行が始まることがあります。タグと GitHub Releases はマイルストーンごとの正式版を記録するために使います。
+**main へのマージごとに本番デプロイが始まります。** 利用者が更新版を開くと DB 移行が始まることがあります。並行する PR ではマージ前に番号の重複がないか確認し、前の版の公開完了を待ちます。
 
 破壊的変更やデータ移行がある場合は、該当する変更の main へのマージ前に、影響する旧版、変更点、必要な操作、旧版に戻せるかを公開 Issue などで告知します。事前操作が必要なら旧版を使えるうちに告知し、移行手段を用意してから配信します。変更履歴とリリース本文の冒頭にも「更新前の注意」を載せます。
 
@@ -25,72 +25,22 @@
 
 開発時は架空の記録で旧版からの移行、旧 JSON の復元、新形式の往復、失敗時のデータ保持を検証します。旧版で新形式を読めない場合は明記し、コードを戻すだけで復旧できると案内しないでください。[データモデル](data-model.md)も確認します。
 
-## リリース専用 Issue
+## 自動公開
 
-マイルストーンごとに既存のリリース専用 Issue を確認し、なければ「vX.Y.Z のリリース作業」を1件作成します。対象のマイルストーンと `release` ラベルを設定し、実装の親 Issue とは独立させます。以下を本文にコピーし、対象バージョンや PR 番号を記入します。
-
-```markdown
-- [ ] リリース専用 Issue 以外の対象 Issue と親子の完了条件を確認する
-- [ ] バージョンと変更履歴を更新し、リリース専用 PR を作成する
-- [ ] 最新の CI と Preview を確認し、PR を main にマージする
-- [ ] マージコミットの SHA と main の CI 成功を確認する
-- [ ] Vercel の本番配信成功とマージコミットの一致を確認する
-- [ ] 本番で基本操作とソースコード・ライセンスの SHA を確認する
-- [ ] 注釈付きタグを作成・push し、リモートの参照先を照合する
-- [ ] GitHub Releases に正式版を公開し、最新タグ、本文、リンクを検証する
-```
-
-各項目を検証してからチェックし、コミット SHA、CI 結果、公開 URL を Issue に残します。PR には変更とレビュー時の検証結果を記載し、公開作業のチェックリストは Issue だけで管理します。
-
-## リリース専用 PR
-
-1. マイルストーンで未完了の Issue がリリース専用 Issue のみであることを確認します。前回タグからの差分を `git log --oneline 前回タグ..main` で確認します。
-2. 最新の main から `release/vX.Y.Z` を作り、package.json の version を更新します。「未リリース」の内容をその直下の新しいバージョン見出しへ移し、「未リリース」は空で残します。データ移行が不要な場合も明記します。
-3. [参加ガイド](../CONTRIBUTING.md)の検証を実施し、結果と未確認事項を PR に記載します。PR 本文に `Refs #番号` でリリース専用 Issue を記載し、Issue にも PR 番号を追記します。公開確認まで Issue を開いておくため、自動クローズ用のキーワードは使いません。実装変更は含めません。レビューと CI の成功後に Squash and merge します。
-
-## タグ作成と公開
-
-作業ツリーがクリーンなことを確認し、今回のリリース専用 PR の番号を入力します。各コマンドが失敗した場合はそこで止めます。
+1. [CI](../.github/workflows/ci.yml) は PR と main の両方で、対象コミットと第1親の版を比較します。版の逆行、更新版の見出しの欠落や重複、空の本文はエラーになります。PR と据え置きの push では公開ジョブは動きません。
+2. このリポジトリの main で品質チェックに成功すると、公開ジョブだけに contents の書き込み権限を与えます。[公開スクリプト](../.github/scripts/release.py) が[本番](https://opentore.vercel.app/)の HTML から JS を取得し、対象 SHA を最大30回確認します。Vercel のトークンは不要です。
+3. 配信と一致したコミットに注釈付きタグを作成し、該当版の本文だけを GitHub Releases に公開します。リポジトリ内への相対リンクはタグ固定の URL に変換します。
+4. Actions の結果、[本番の動作と SHA](deployment.md)、[公開版](https://github.com/ossan-engineer/opentore/releases)の本文、リンク、移行案内を確認します。次の例では末尾が ^{} の行の SHA をマージコミットと照合します。
 
 ```sh
-read -r pr
-git switch main
-git pull --ff-only origin main
-gh pr view "$pr" --json state,baseRefName,mergeCommit
-sha=$(gh pr view "$pr" --json mergeCommit --jq '.mergeCommit.oid')
-test "$(git rev-parse HEAD)" = "$sha"
-tag="v$(node -p 'require("./package.json").version')"
-gh run list --branch main --commit "$sha"
-git tag --list "$tag"
-git ls-remote origin "refs/tags/$tag"
-```
-
-PR が main にマージ済みで、SHA、予定バージョン、変更履歴が一致し、対象コミットの CI が成功していることを確認します。[本番の配信結果と動作](deployment.md)を確認するまでタグ作成を待ちます。確認中に main が進んだ場合は作業を止めて対象を再確認し、後続の変更を誤ってタグに含めないでください。既存タグは上書きしません。途中から再開するときはタグの参照先と公開状況を照合し、完了済みの操作を省きます。
-
-```sh
-git tag -a "$tag" "$sha" -m "OpenTore $tag"
-git push origin "refs/tags/$tag"
-git ls-remote origin "refs/tags/$tag^{}"
-```
-
-## GitHub Releases の公開
-
-リモートタグがリリース PR のマージコミットを指すことを確認します。変更履歴の該当バージョンだけをリポジトリ外の Markdown ファイルにコピーします。相対リンクを対象タグの GitHub URL に直し、前回タグとの比較リンクを加えます。本文を確認し、次のファイル名を実際のパスに置き換えて正式版を公開します。
-
-```sh
-gh release create "$tag" --verify-tag --latest --title "OpenTore $tag" --notes-file ../release-notes.md
-```
-
-## 公開後の確認
-
-```sh
-git rev-parse "$tag^{commit}"
-git ls-remote origin "refs/tags/$tag^{}"
-gh release view "$tag" --json tagName,url,isDraft,isPrerelease,publishedAt
+tag=v0.4.1
+git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}"
+gh release view "$tag" --json tagName,url,isDraft,isPrerelease,body
 gh release view --json tagName
 ```
 
-- ローカルとリモートのタグがともにマージコミットを指し、最新の公開版が対象タグで、isDraft と isPrerelease がともに false であることを確認します。
-- 公開ページで本文、移行案内、リンクを確認します。[本番環境](deployment.md)で配信コミットと「設定」のソースコード・ライセンスの参照先も照合します。
-- 公開や動作確認に失敗した場合はリリース専用 Issue を開いたまま原因と影響を記録し、必要に応じて修正版を用意します。
-- 全項目の完了を確認してリリース専用 Issue を閉じます。その後、未完了の Issue がないことを確認し、GitHub の Issues → Milestones で対象マイルストーンを閉じます。
+## 失敗時の対応
+
+- 配信の遅延や一時障害は、対象 SHA の本番反映を確認し、GitHub Actions で元の CI の失敗ジョブを再実行します。同じ SHA の注釈付きタグがあれば公開だけ再開します。正式版の本文まで一致すれば何も変更しません。
+- 後続のマージで本番が先に進んだ場合は、別の SHA にタグを付けません。対象版が実際に配信されたか Vercel の Production 履歴で確認し、未配信なら次の修正版に変更内容を含めます。配信済みで公開だけが抜けた場合は、元の CI と配信 SHA を照合し、そのコミットの変更履歴を使って手動で補います。
+- タグの形式や SHA、公開状態、本文が異なる場合は上書きせず、元の PR に差異を記録して原因を調べます。配信後の不具合は[障害時の対応](deployment.md#障害時の対応)に従い、新しい版で修正します。

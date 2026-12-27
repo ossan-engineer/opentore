@@ -15,12 +15,21 @@ concurrency:
 jobs:
   verify:
     name: 品質チェック
+    outputs:
+      changed: ${{ steps.version.outputs.changed }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
+
+      - name: リリース条件の検証
+        id: version
+        run: |
+          python3 -B -m unittest discover -s .github/scripts
+          python3 .github/scripts/release.py check "$GITHUB_REPOSITORY" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -55,3 +64,23 @@ jobs:
             test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  release:
+    name: バージョン更新時の公開
+    needs: verify
+    if: >-
+      github.event_name == 'push' && needs.verify.outputs.changed == 'true' &&
+      github.ref == 'refs/heads/main' && github.repository == 'ossan-engineer/opentore'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: 本番の SHA を確認して注釈付きタグと正式版を公開
+        run: python3 .github/scripts/release.py publish "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
