@@ -85,7 +85,7 @@ git push origin "refs/tags/$tag"
   remote=$(git ls-remote --exit-code origin "refs/tags/$tag^{}" | cut -f1)
   test "$remote" = "$target"
   git merge-base --is-ancestor FETCH_HEAD "$target"
-  git push origin "$target:refs/heads/production"
+  git push origin "${target}:refs/heads/production"
 )
 ```
 
