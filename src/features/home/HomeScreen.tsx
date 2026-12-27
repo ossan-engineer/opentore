@@ -90,7 +90,7 @@ export function HomeScreen({
                   <Typography variant="caption" color="text.secondary">
                     {r.exercises.length}
                     {' 種目 · '}
-                    {r.exercises.reduce((n, e) => n + e.sets.length, 0)} セット
+                    {r.exercises.reduce((n, e) => n + e.sets.length, 0)}セット
                   </Typography>
                 </Box>
                 <Button variant="outlined" startIcon={<PlayArrow />} onClick={() => begin(r)}>

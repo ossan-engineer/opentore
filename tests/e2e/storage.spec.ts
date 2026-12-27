@@ -53,7 +53,7 @@ test('空の旧DBを初期化し、旧JSONの進行中記録とタイマーを�
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(legacy)),
   });
-  await page.getByRole('button', { name: '復元', exact: true }).click();
+  await page.getByRole('button', { name: '復元する', exact: true }).click();
   await expect(page.getByText('復元しました')).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'タイマー停止' })).toBeVisible();
@@ -155,7 +155,7 @@ test('旧DBから書き出した現行JSONを復元し、不正な復元後も�
     mimeType: 'application/json',
     buffer: Buffer.from(original),
   });
-  await page.getByRole('button', { name: '復元', exact: true }).click();
+  await page.getByRole('button', { name: '復元する', exact: true }).click();
   await expect(page.getByText('復元しました')).toBeVisible();
   await page.reload();
   await expect(weight).toHaveValue('42');

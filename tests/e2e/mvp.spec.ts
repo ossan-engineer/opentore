@@ -87,10 +87,10 @@ test('create and edit routine, custom exercise, export backup', async ({ page })
   await page.getByRole('button', { name: 'ホーム', exact: true }).click();
   await page.getByText('その他の操作').click();
   await page.getByRole('button', { name: 'トレーニングを破棄' }).click();
-  await page.getByRole('button', { name: '実行', exact: true }).click();
+  await page.getByRole('button', { name: '破棄する', exact: true }).click();
   await page.getByRole('button', { name: '設定', exact: true }).click();
   await page.locator('input[type=file]').setInputFiles(backupPath);
-  await page.getByRole('button', { name: '復元', exact: true }).click();
+  await page.getByRole('button', { name: '復元する', exact: true }).click();
   await expect(page.getByText('復元しました')).toBeVisible();
   await page.reload();
   await expect(page.getByRole('textbox', { name: 'Custom Row セット1 重量' })).toBeVisible();

@@ -228,6 +228,7 @@ export function WorkoutScreen({
   const discard = () =>
     setConfirm({
       title: 'トレーニングを破棄しますか？',
+      actionLabel: '破棄する',
       body: '進行中の記録が削除されます。',
       action: () => update((s) => ({ ...s, active: null, rest: null })),
     });
@@ -347,6 +348,7 @@ export function WorkoutScreen({
                   onClick={() =>
                     setConfirm({
                       title: '種目を削除しますか？',
+                      actionLabel: '削除する',
                       body: e.name,
                       action: () =>
                         changeActive((w) => ({
@@ -394,7 +396,9 @@ export function WorkoutScreen({
                 color="text.secondary"
                 sx={{ display: 'block', mb: 0.5 }}
               >
-                SET番号タップでウォームアップ（W）
+                SET番号タップでW（ウォームアップ）
+                <br />
+                RIRはあと何回できるか
               </Typography>
               <Box className="setGrid" sx={{ mb: 0.5 }}>
                 {['SET', 'kg', 'Reps', 'RIR', '完了', ''].map((t) => (

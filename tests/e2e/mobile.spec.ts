@@ -7,6 +7,9 @@ for (const width of [320, 375, 430]) {
     await page.getByRole('button', { name: '開始', exact: true }).first().tap();
     const complete = page.getByRole('button', { name: 'セット1 完了', exact: true }).first();
     await expect(complete).toBeVisible();
+    for (const label of ['SET', 'Reps', 'RIR', '完了'])
+      await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/RIRはあと何回できるか/).first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
@@ -77,7 +80,7 @@ test('連続削除では最後に削除したセットだけを戻し、別の�
   await tap('セット1を削除');
   await page.getByText('その他の操作').click();
   await tap('トレーニングを破棄');
-  await tap('実行');
+  await tap('破棄する');
   await tap('開始');
   await expect(page.getByRole('button', { name: '元に戻す' })).toHaveCount(0);
 });
