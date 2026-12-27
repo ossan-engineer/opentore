@@ -130,3 +130,44 @@ test('重量を編集したときは進行中の1件だけを書き込む', asyn
   await page.reload();
   await expect(weight).toHaveValue('45');
 });
+
+test('旧DBから書き出した現行JSONを復元し、不正な復元後も記録を保持する', async ({ page }) => {
+  await seed(page, legacy);
+  const weight = page.getByRole('textbox', { name: 'Row セット1 重量' });
+  const settings = page.getByRole('button', { name: '設定', exact: true });
+  const file = page.locator('input[type=file]');
+  const exportBackup = async () => {
+    const pending = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'バックアップを書き出す' }).click();
+    const { readFile } = await import('node:fs/promises');
+    return readFile(await (await pending).path(), 'utf8');
+  };
+  await expect(weight).toHaveValue('42');
+  await settings.click();
+  const original = await exportBackup();
+  expect(JSON.parse(original).workouts).toMatchObject([workout, ...legacy.history]);
+  await page.reload();
+  await weight.fill('77');
+  await settings.click();
+  expect(JSON.parse(await exportBackup()).workouts[0].exercises[0].sets[0].weight).toBe('77');
+  await file.setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(original),
+  });
+  await page.getByRole('button', { name: '復元', exact: true }).click();
+  await expect(page.getByText('復元しました')).toBeVisible();
+  await page.reload();
+  await expect(weight).toHaveValue('42');
+  await settings.click();
+  await file.setInputFiles({
+    name: 'broken.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"version":2}'),
+  });
+  await expect(page.getByText('有効なOpenToreのバックアップではありません')).toBeVisible();
+  await page.reload();
+  await expect(weight).toHaveValue('42');
+  await settings.click();
+  expect(JSON.parse(await exportBackup())).toEqual(JSON.parse(original));
+});
