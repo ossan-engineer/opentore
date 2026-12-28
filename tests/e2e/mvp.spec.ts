@@ -155,7 +155,7 @@ test('OpenTore branding and compatibility with Repbase v1 data', async ({ page, 
     expect(dimensions).toEqual([size, size]);
   }
   await page.goto('/manifest.webmanifest');
-  // Store a snapshot in the exact IndexedDB format used by the original app.
+  // 旧版の IndexedDB と同じ形式でスナップショットを保存する。
   await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const del = indexedDB.deleteDatabase('repbase-v1');

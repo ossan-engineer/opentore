@@ -1,5 +1,5 @@
 import { Box, Typography } from '@mui/material';
-export function Metric({
+export const Metric = ({
   label,
   value,
   unit,
@@ -7,7 +7,7 @@ export function Metric({
   label: string;
   value: string | number;
   unit?: string;
-}) {
+}) => {
   return (
     <Box sx={{ minWidth: 0, flex: 1 }}>
       <Typography variant="caption" color="text.secondary">
@@ -27,4 +27,4 @@ export function Metric({
       </Typography>
     </Box>
   );
-}
+};

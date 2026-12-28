@@ -286,14 +286,17 @@ export function recommendRoutine({ history, routines }: State) {
 
 export function copySetValues(target: SetEntry, source: SetEntry): Partial<SetEntry> | null {
   if (target.done || !source.done || target.warmup !== source.warmup) return null;
-  const patch: Partial<SetEntry> = {};
-  if (!target.weight && source.weight) patch.weight = source.weight;
-  if (!target.reps && source.reps) patch.reps = source.reps;
   // 手動で消したRIRも保持する。
-  if (target.rirPrefilled && source.rir && target.rir !== source.rir) {
-    patch.rir = source.rir;
-    patch.rirPrefilled = undefined;
-  }
+  const patch = {
+    ...(!target.weight && source.weight && { weight: source.weight }),
+    ...(!target.reps && source.reps && { reps: source.reps }),
+    ...(target.rirPrefilled &&
+      source.rir &&
+      target.rir !== source.rir && {
+        rir: source.rir,
+        rirPrefilled: undefined,
+      }),
+  };
   return Object.keys(patch).length ? patch : null;
 }
 

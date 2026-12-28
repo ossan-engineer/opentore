@@ -60,7 +60,7 @@ const labelStyle = {
   textAlign: 'center',
 } as const;
 
-export function WorkoutScreen({
+export const WorkoutScreen = ({
   state,
   active,
   now,
@@ -76,7 +76,7 @@ export function WorkoutScreen({
   setConfirm: (confirmation: Confirmation) => void;
   setToast: (message: string) => void;
   setTab: (tab: 'history') => void;
-}) {
+}) => {
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const total = active.exercises.reduce((count, e) => count + e.sets.length, 0);
   const completed = setCount(active);
@@ -813,4 +813,4 @@ export function WorkoutScreen({
       </Dialog>
     </>
   );
-}
+};

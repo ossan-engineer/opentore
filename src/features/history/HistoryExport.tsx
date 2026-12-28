@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { Workout } from '../../models/model';
 import { type HistoryFormat, historyText } from './historyText';
 
-export function HistoryExport({ workouts, label }: { workouts: Workout[]; label: string }) {
+export const HistoryExport = ({ workouts, label }: { workouts: Workout[]; label: string }) => {
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const close = () => setAnchor(null);
   const [message, setMessage] = useState('');
@@ -54,4 +54,4 @@ export function HistoryExport({ workouts, label }: { workouts: Workout[]; label:
       />
     </>
   );
-}
+};

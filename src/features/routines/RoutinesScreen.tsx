@@ -23,7 +23,7 @@ import { newSet, type Routine, type State, uid } from '../../models/model';
 import type { Confirmation, UpdateState } from '../types';
 
 const setCounts = Array.from({ length: 12 }, (_, index) => index + 1);
-function RoutineEditor({
+const RoutineEditor = ({
   state,
   routine,
   onClose,
@@ -33,7 +33,7 @@ function RoutineEditor({
   routine: Routine;
   onClose: () => void;
   onSave: (r: Routine) => void;
-}) {
+}) => {
   const [draft, setDraft] = useState(routine);
   function move(from: number, to: number) {
     setDraft((r) => ({ ...r, exercises: moveExercise(r.exercises, from, to) }));
@@ -194,9 +194,9 @@ function RoutineEditor({
       </DialogActions>
     </Dialog>
   );
-}
+};
 
-export function RoutinesScreen({
+export const RoutinesScreen = ({
   state,
   begin,
   update,
@@ -208,7 +208,7 @@ export function RoutinesScreen({
   update: UpdateState;
   setConfirm: (confirmation: Confirmation) => void;
   setToast: (message: string) => void;
-}) {
+}) => {
   const [editing, setEditing] = useState<Routine | null>(null);
   return (
     <>
@@ -289,4 +289,4 @@ export function RoutinesScreen({
       )}
     </>
   );
-}
+};

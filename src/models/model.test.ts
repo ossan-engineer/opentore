@@ -77,22 +77,26 @@ describe('ワークアウトの集計', () => {
       completed(),
     ]);
     expect(pendingSetCount(record)).toBe(0);
-    record.exercises[0].sets.push(
+    const pending = workout([
+      ...record.exercises[0].sets,
       { ...newSet(), weight: '0', reps: '8' },
       { ...newSet(), reps: '1' },
       { ...newSet(), rir: '0' },
       { ...newSet(), weight: '40', warmup: true, rirPrefilled: true },
-    );
-    expect(pendingSetCount(record)).toBe(4);
+    ]);
+    expect(pendingSetCount(pending)).toBe(4);
   });
 
   it('ウォームアップは完了数だけに含め、未完了セットは両方から除く', () => {
-    const record = workout([
+    const base = workout([
       completed({ warmup: true }),
       completed({ weight: '12.5', reps: '4' }),
       completed({ done: false }),
     ]);
-    record.exercises.push({ ...newExercise('Row', 0), sets: [completed()] });
+    const record = {
+      ...base,
+      exercises: [...base.exercises, { ...newExercise('Row', 0), sets: [completed()] }],
+    };
     expect(setCount(record)).toBe(3);
     expect(volume(record)).toBe(370);
   });
@@ -129,12 +133,23 @@ describe('前回記録', () => {
     const [exercise] = workout([newSet(), newSet(), newSet()]).exercises;
     const initialized = prefillRir(exercise, history, true);
     expect(initialized.sets.map((s) => s.rir)).toEqual(['0', '', '']);
-    initialized.sets[0].warmup = true;
-    const changed = prefillRir(initialized, history);
+    const changed = prefillRir(
+      {
+        ...initialized,
+        sets: [{ ...initialized.sets[0], warmup: true }, ...initialized.sets.slice(1)],
+      },
+      history,
+    );
     expect(changed.sets.map((s) => s.rir)).toEqual(['3', '0', '']);
-    changed.sets[0] = { ...changed.sets[0], rir: '', rirPrefilled: undefined };
-    changed.sets[1] = { ...changed.sets[1], rir: '4', rirPrefilled: undefined };
-    expect(prefillRir(changed, history).sets.map((s) => s.rir)).toEqual(['', '4', '']);
+    const edited = {
+      ...changed,
+      sets: [
+        { ...changed.sets[0], rir: '', rirPrefilled: undefined },
+        { ...changed.sets[1], rir: '4', rirPrefilled: undefined },
+        changed.sets[2],
+      ],
+    };
+    expect(prefillRir(edited, history).sets.map((s) => s.rir)).toEqual(['', '4', '']);
     expect(prefillRir(exercise, history)).toEqual(exercise);
   });
 
@@ -166,8 +181,14 @@ describe('前回記録', () => {
   it('履歴の順序を変えず、対象種目が完了した最新回のセットを表示順で返す', () => {
     const first = completed({ weight: '50' });
     const second = completed({ weight: '55' });
-    const match = workout([first, newSet()], 3000);
-    match.exercises.push({ ...newExercise('改名後', 0, 'barbell-bench-press'), sets: [second] });
+    const base = workout([first, newSet()], 3000);
+    const match = {
+      ...base,
+      exercises: [
+        ...base.exercises,
+        { ...newExercise('改名後', 0, 'barbell-bench-press'), sets: [second] },
+      ],
+    };
     const history = [workout([completed()], 2000), workout([newSet()], 4000), match];
     expect(previous(history, 'barbell-bench-press')).toEqual([first, second]);
     expect(history.map((w) => w.finishedAt)).toEqual([2000, 4000, 3000]);
@@ -233,9 +254,11 @@ it('端末の現地時刻で月日と曜日と時分を表示する', () => {
 });
 
 it('種目名に依存せず最新の記録だけからメモを取得する', () => {
-  const old = workout([completed()], 1000);
-  old.exercises[0].name = '旧名称';
-  old.exercises[0].note = '肩を下げる';
+  const base = workout([completed()], 1000);
+  const old = {
+    ...base,
+    exercises: [{ ...base.exercises[0], name: '旧名称', note: '肩を下げる' }],
+  };
   expect(previousRecord([old], 'barbell-bench-press').note).toBe('肩を下げる');
   expect(previousRecord([old, workout([completed()], 2000)], 'barbell-bench-press').note).toBe('');
 });
@@ -244,27 +267,30 @@ it('旧記録の候補は一意な場合に限り、開始元IDは改名後も�
   const state = initial();
   const r = state.routines[1];
   const w = { ...r, startedAt: 1, finishedAt: 2 };
-  state.history = [w];
-  expect(matchRoutine(state.history[0], state.routines)).toBe(r);
-  state.routines.push({ ...r, id: 'other' });
-  expect(matchRoutine(state.history[0], state.routines)).toBeUndefined();
-  state.history = [{ ...w, routineId: null }];
-  expect(matchRoutine(state.history[0], state.routines)).toBeUndefined();
-  state.history = [{ ...w, routineId: r.id }];
-  r.name = '変更後';
-  expect(matchRoutine(state.history[0], state.routines)).toBe(r);
-  state.routines.splice(1, 1);
-  expect(matchRoutine(state.history[0], state.routines)).toBeUndefined();
+  expect(matchRoutine(w, state.routines)).toBe(r);
+  const duplicated = [...state.routines, { ...r, id: 'other' }];
+  expect(matchRoutine(w, duplicated)).toBeUndefined();
+  expect(matchRoutine({ ...w, routineId: null }, duplicated)).toBeUndefined();
+  const linked = { ...w, routineId: r.id };
+  const renamed = { ...r, name: '変更後' };
+  const routines = duplicated.map((item) => (item === r ? renamed : item));
+  expect(matchRoutine(linked, routines)).toBe(renamed);
+  expect(
+    matchRoutine(
+      linked,
+      routines.filter((item) => item !== renamed),
+    ),
+  ).toBeUndefined();
 });
 
 describe('次のおすすめ', () => {
   function recommend(...order: number[]) {
     const state = initial();
-    state.history = order.map((index, i) => ({
+    const history = order.map((index, i) => ({
       ...workout([completed()], order.length - i),
       routineId: state.routines[index]?.id ?? 'deleted',
     }));
-    return recommendRoutine(state);
+    return recommendRoutine({ ...state, history });
   }
 
   it('履歴なし、一覧の次、末尾から先頭、候補なしに対応する', () => {
@@ -288,7 +314,7 @@ describe('次のおすすめ', () => {
 
 it('コピーは未入力の値と未編集のRIRだけを補い、区分をまたがない', () => {
   const source = { ...newSet(), done: true, weight: '70', reps: '8', rir: '0' };
-  const target = { ...newSet(), weight: '0', rir: '2', rirPrefilled: true };
+  const target = Object.freeze({ ...newSet(), weight: '0', rir: '2', rirPrefilled: true });
   expect(copySetValues(target, source)).toEqual({ reps: '8', rir: '0', rirPrefilled: undefined });
   expect(copySetValues({ ...target, rir: '', rirPrefilled: undefined }, source)).toEqual({
     reps: '8',
