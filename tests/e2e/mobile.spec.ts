@@ -122,6 +122,9 @@ test('最近使ったルーティンを集計より上から開始できる', as
     .fill('8');
   for (const n of ['セット1 完了', '終了', '保存して終了', 'ホーム']) await tap(n);
   await expect(page.getByText('最近使ったルーティン')).toBeVisible();
+  const routines = page.getByRole('region', { name: 'ルーティンから開始' });
+  await expect(routines.getByRole('button', { name: '開始', exact: true })).toHaveCount(3);
+  await expect(routines.getByText(/^(胸|肩・脚|腕)$/)).toHaveText(['胸', '肩・脚', '腕']);
   await expect(page.getByText('実施回数')).toBeVisible();
   await tap('開始');
   await expect(page.getByRole('textbox', { name: 'トレーニング名' })).toHaveValue('肩・脚');
