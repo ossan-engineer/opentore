@@ -143,6 +143,17 @@ test('OpenTore branding and compatibility with Repbase v1 data', async ({ page, 
   expect(manifest.name).toBe('OpenTore（オープントレ）');
   expect(manifest.short_name).toBe('OpenTore');
   expect(manifest.id).toBe('/');
+  for (const size of [192, 512]) {
+    const src = `/icon-${size}.png`;
+    expect(manifest.icons).toContainEqual(expect.objectContaining({ src }));
+    const dimensions = await page.evaluate(async (url) => {
+      const icon = new Image();
+      icon.src = url;
+      await icon.decode();
+      return [icon.naturalWidth, icon.naturalHeight];
+    }, src);
+    expect(dimensions).toEqual([size, size]);
+  }
   await page.goto('/manifest.webmanifest');
   // Store a snapshot in the exact IndexedDB format used by the original app.
   await page.evaluate(async () => {
