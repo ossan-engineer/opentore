@@ -178,9 +178,25 @@ const App = () => {
               >
                 <FitnessCenter fontSize="small" />
               </Box>
-              <Typography sx={{ fontWeight: 900, fontSize: 22, letterSpacing: '-.05em' }}>
+              <Typography
+                sx={{
+                  fontWeight: 900,
+                  fontSize: 22,
+                  letterSpacing: '-.05em',
+                  '@media (max-width: 340px)': { fontSize: tab === 'home' ? 19 : 22 },
+                }}
+              >
                 OpenTore
               </Typography>
+              {tab === 'home' && (
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ whiteSpace: 'nowrap', ml: -0.5 }}
+                >
+                  v{import.meta.env.APP_VERSION}
+                </Typography>
+              )}
             </Stack>
           )}
           {active && tab !== 'home' ? (

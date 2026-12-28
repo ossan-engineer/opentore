@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
+import pkg from '../../package.json' with { type: 'json' };
 
 test('JS の取得前にホームを表示し、復元後も同じ見出しとナビを使う', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const version = page.getByText(`v${pkg.version}`, { exact: true });
   const errors: string[] = [];
   const stylesheets: string[] = [];
   page.on('request', (request) => {
@@ -21,6 +24,12 @@ test('JS の取得前にホームを表示し、復元後も同じ見出しと�
   const start = page.getByRole('button', { name: '空のトレーニングを開始' });
   try {
     await expect(heading).toBeVisible();
+    await expect(version).toBeInViewport({ ratio: 1 });
+    const versionBottom = await version.evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(
+      await page.getByText('ローカル保存').evaluate((el) => el.getBoundingClientRect().top),
+    ).toBeLessThan(versionBottom);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await expect(page.locator('link[rel~="stylesheet"]')).toHaveCount(0);
     await expect(page.locator('html')).toHaveCSS('overscroll-behavior-y', 'contain');
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(246, 247, 245)');
@@ -35,6 +44,7 @@ test('JS の取得前にホームを表示し、復元後も同じ見出しと�
     await page.screenshot({ path: 'test-results/prerender.png' });
     scripts.resolve();
     await expect(start).toBeEnabled();
+    await expect(version).toBeVisible();
     await expect(nav).not.toHaveAttribute('inert', '');
     await expect(heading).toHaveCSS('font-size', '34px');
     expect(await nav.evaluate((el, original) => el === original, originalNav)).toBe(true);
@@ -48,7 +58,11 @@ test('JS の取得前にホームを表示し、復元後も同じ見出しと�
   await start.tap();
   const workout = page.getByRole('heading', { name: 'トレーニング', exact: true });
   await expect(workout).toBeVisible();
+  await expect(version).toHaveCount(0);
   await page.reload();
   await expect(workout).toBeVisible();
+  await expect(version).toHaveCount(0);
+  await page.getByRole('button', { name: '履歴', exact: true }).tap();
+  await expect(version).toHaveCount(0);
   expect(errors).toEqual([]);
 });
