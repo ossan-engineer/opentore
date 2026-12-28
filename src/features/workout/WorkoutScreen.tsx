@@ -406,12 +406,6 @@ export const WorkoutScreen = ({
             )}
           </Box>
         )}
-        {active.exercises.length > 0 && (
-          <Typography variant="caption" color="text.secondary">
-            {active.exercises.length > 1 && '種目名をドラッグして今回の順番を変更。'}
-            セット行を左にスワイプして削除
-          </Typography>
-        )}
         {active.exercises.map((e, i) => {
           const prior = previousRecord(state.history, e.exerciseId);
           const prev = matchPreviousSets(e.sets, prior.sets);
@@ -795,6 +789,14 @@ export const WorkoutScreen = ({
               RIRには、あと何回できるかを0〜10で入力します。空欄でも記録できます。
             </Typography>
             <Typography>自重の場合は重量に0kgを入力してください。</Typography>
+            <Typography>
+              セット行を左にスワイプすると削除できます。「その他の操作」から削除ボタンも表示できます。
+            </Typography>
+            {active.exercises.length > 1 && (
+              <Typography>
+                種目名をドラッグすると、今回のトレーニングだけ順番を変更できます。
+              </Typography>
+            )}
           </Stack>
         </DialogContent>
         <DialogActions>

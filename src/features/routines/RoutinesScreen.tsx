@@ -1,6 +1,7 @@
 import Add from '@mui/icons-material/Add';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import EditOutlined from '@mui/icons-material/EditOutlined';
+import HelpOutline from '@mui/icons-material/HelpOutline';
 import PlayArrow from '@mui/icons-material/PlayArrow';
 import {
   Box,
@@ -34,6 +35,7 @@ const RoutineEditor = ({
   onClose: () => void;
   onSave: (r: Routine) => void;
 }) => {
+  const [helpOpen, setHelpOpen] = useState(false);
   const [draft, setDraft] = useState(routine);
   function move(from: number, to: number) {
     setDraft((r) => ({ ...r, exercises: moveExercise(r.exercises, from, to) }));
@@ -47,7 +49,24 @@ const RoutineEditor = ({
       maxWidth="sm"
       sx={{ '& .MuiDialog-paper': { mx: 1.5, width: 'calc(100% - 24px)' } }}
     >
-      <DialogTitle>ルーティンを編集</DialogTitle>
+      <Stack direction="row" alignItems="center" sx={{ pr: 1.5 }}>
+        <DialogTitle sx={{ flex: 1, pr: 0 }}>ルーティンを編集</DialogTitle>
+        {draft.exercises.length > 1 && (
+          <IconButton
+            aria-label="種目の並べ替えヘルプ"
+            aria-expanded={helpOpen}
+            onClick={() => setHelpOpen((open) => !open)}
+            sx={{ width: 44, height: 44 }}
+          >
+            <HelpOutline />
+          </IconButton>
+        )}
+      </Stack>
+      {helpOpen && draft.exercises.length > 1 && (
+        <Typography variant="body2" color="text.secondary" sx={{ px: 2, pb: 1 }}>
+          カードの余白をドラッグするか、「順番」で移動先を選んでください。
+        </Typography>
+      )}
       <DialogContent ref={content} sx={{ px: 2, userSelect: dragging ? 'none' : undefined }}>
         <Stack gap={2} sx={{ pt: 1 }}>
           <TextField
@@ -56,11 +75,6 @@ const RoutineEditor = ({
             onChange={(e) => setDraft((r) => ({ ...r, name: e.target.value }))}
             fullWidth
           />
-          {draft.exercises.length > 1 && (
-            <Typography variant="caption" color="text.secondary">
-              カードの余白をドラッグして並べ替え
-            </Typography>
-          )}
           {draft.exercises.map((e, i) => (
             <Box key={e.id} {...slot(i)}>
               <Card sx={{ p: 1.5, position: 'relative' }}>

@@ -14,7 +14,7 @@ for (const width of [320, 375, 430]) {
     await page.getByRole('button', { name: '開始', exact: true }).first().tap();
     const complete = page.getByRole('button', { name: 'セット1 完了', exact: true }).first();
     await expect(complete).toBeVisible();
-    await expect(page.getByText(/セット行を左にスワイプして削除/)).toBeVisible();
+    await expect(page.getByText(/セット行を左にスワイプ|種目名をドラッグ/)).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'セット1を削除' })).toHaveCount(0);
     await expect(complete).toHaveCSS('width', '44px');
     for (const label of ['SET', 'Reps', 'RIR', '完了'])
@@ -22,7 +22,13 @@ for (const width of [320, 375, 430]) {
     await expect(page.getByText(/自重の場合/)).toHaveCount(0);
     await page.getByRole('button', { name: 'バーベルベンチプレスのセット入力ヘルプ' }).tap();
     const help = page.getByRole('dialog', { name: 'セット入力のヘルプ' });
-    for (const text of ['ウォームアップ', 'あと何回できるか', '自重の場合は重量に0kg'])
+    for (const text of [
+      'ウォームアップ',
+      'あと何回できるか',
+      '自重の場合は重量に0kg',
+      'セット行を左にスワイプ',
+      '種目名をドラッグ',
+    ])
       await expect(help).toContainText(text);
     await help.getByRole('button', { name: '閉じる' }).tap();
     await expect(help).toBeHidden();
@@ -226,6 +232,13 @@ test('ルーティンの種目をドラッグして移動し、キャンセル�
   await expect(editButtons.first()).toBeVisible();
   const before = await routineOrder();
   await tap('胸を編集');
+  const hint = page.getByText(/カードの余白をドラッグ/);
+  await expect(hint).toBeHidden();
+  await tap('種目の並べ替えヘルプ');
+  await expect(hint).toBeVisible();
+  await expect(hint).toContainText('「順番」');
+  await tap('種目の並べ替えヘルプ');
+  await expect(hint).toBeHidden();
   const bench = 'バーベルベンチプレス';
   const fly = 'ケーブルフライ';
   const handle = (name: string) => page.getByTitle(`${name}をドラッグして並べ替え`);
@@ -278,6 +291,13 @@ test('画面の下端までドラッグすると画面外の種目までスク�
   await page.getByRole('button', { name: '胸を編集' }).tap();
   const first = page.getByTitle('バーベルベンチプレスをドラッグして並べ替え');
   const last = page.getByTitle('ケーブルフライをドラッグして並べ替え');
+  await first.hover();
+  await expect(last).not.toBeInViewport();
+  await last.scrollIntoViewIfNeeded();
+  const help = page.getByRole('button', { name: '種目の並べ替えヘルプ' });
+  await help.tap();
+  await expect(page.getByText(/カードの余白をドラッグ/)).toBeInViewport({ ratio: 1 });
+  await help.tap();
   await first.hover();
   await expect(last).not.toBeInViewport();
   const bottom = await page
