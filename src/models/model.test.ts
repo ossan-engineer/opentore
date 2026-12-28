@@ -5,6 +5,7 @@ import {
   clock,
   cloneExercises,
   copySetValues,
+  currentWeek,
   dateLabel,
   initial,
   isState,
@@ -285,4 +286,15 @@ it('増減は小数を保ち、重量0と回数1を下回らず不正値は変�
   expect(adjustSetValue('8', 1)).toBe('9');
   expect(adjustSetValue('8.5', 1)).toBeNull();
   expect(adjustSetValue('abc', 5)).toBeNull();
+});
+
+it('今週は端末の月曜0時から現在までを曜日別に集計し、年をまたいでも前週と未来を除く', () => {
+  const now = new Date(2027, 0, 3, 12).getTime();
+  const start = new Date(2026, 11, 28).getTime();
+  const days = currentWeek(
+    [start - 1, start, start + 1, now, now + 1].map((time) => workout([completed()], time)),
+    now,
+  );
+  expect(days.map((d) => d.count)).toEqual([2, 0, 0, 0, 0, 0, 1]);
+  expect(days.find((d) => d.today)?.day).toBe('日');
 });

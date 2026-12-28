@@ -293,3 +293,17 @@ export function adjustSetValue(value: string, step: -5 | -2.5 | -1 | 1 | 2.5 | 5
   const digits = (String(next % 10) + tail).replace(/0+$/, '');
   return String(Math.floor(next / 10)) + (digits ? `.${digits}` : '');
 }
+
+// 端末の現地時刻で月曜始まり。日付の境界は夏時間の変化も含めて求める。
+export function currentWeek(history: Workout[], now: number) {
+  const start = new Date(now);
+  const today = (start.getDay() + 6) % 7;
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - today);
+  const days = Array.from('月火水木金土日', (day, i) => ({ day, count: 0, today: i === today }));
+  for (const w of history) {
+    const time = w.finishedAt ?? w.startedAt;
+    if (time >= start.getTime() && time <= now) days[(new Date(time).getDay() + 6) % 7].count++;
+  }
+  return days;
+}

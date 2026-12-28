@@ -190,11 +190,24 @@ export default function App() {
               </Typography>
             </Stack>
           </Stack>
-          <Chip
-            size="small"
-            label={active ? '記録中' : 'ローカル保存'}
-            sx={{ bgcolor: active ? '#d4fa81' : '#e6ebe5', fontWeight: 700 }}
-          />
+          {active && tab !== 'home' ? (
+            <Button
+              variant="contained"
+              color="secondary"
+              onClick={() => {
+                setTab('home');
+                window.scrollTo(0, 0);
+              }}
+            >
+              記録を再開
+            </Button>
+          ) : (
+            <Chip
+              size="small"
+              label={active ? '記録中' : 'ローカル保存'}
+              sx={{ bgcolor: active ? '#d4fa81' : '#e6ebe5', fontWeight: 700 }}
+            />
+          )}
         </Stack>
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
