@@ -108,7 +108,7 @@ export const WorkoutScreen = ({
     : 0;
   const changeActive = (fn: (w: Workout) => Workout) =>
     update((s) => (s.active ? { ...s, active: fn(s.active) } : s));
-  const { content, timer, dragging, surface, cardStyle, overlay } = useExerciseDrag(
+  const { content, timer, dragging, surface, slot } = useExerciseDrag(
     active.exercises,
     (from, to) => changeActive((w) => ({ ...w, exercises: moveExercise(w.exercises, from, to) })),
   );
@@ -279,7 +279,6 @@ export const WorkoutScreen = ({
   };
   return (
     <>
-      {overlay}
       <Stack
         ref={content}
         gap={2}
@@ -489,268 +488,284 @@ export const WorkoutScreen = ({
               </IconButton>
             </Stack>
           );
-          const style = {
-            p: { xs: 1.25, sm: 2 },
-            scrollMarginTop: 'calc(84px + env(safe-area-inset-top))',
-            ...cardStyle(i),
-          };
-          if (closed)
-            return (
-              <Card key={e.id} data-exercise="" sx={style}>
-                {heading}
-              </Card>
-            );
           return (
-            <Card key={e.id} data-exercise="" sx={style}>
-              {heading}
-              {prior.note && (
-                <Box sx={{ mb: 1, bgcolor: 'action.hover', p: 1, borderRadius: 1 }}>
-                  <Typography variant="caption" color="text.secondary">
-                    前回メモ
-                  </Typography>
-                  <Typography
-                    variant="body2"
-                    sx={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}
-                  >
-                    {prior.note}
-                  </Typography>
-                  {!e.note && (
-                    <Button
-                      size="small"
-                      onClick={() => modifyExercise(e.id, (x) => ({ ...x, note: prior.note }))}
-                    >
-                      今回のメモにコピー
-                    </Button>
-                  )}
-                </Box>
-              )}
-              <TextField
-                fullWidth
-                placeholder="メモ（フォーム、可動域など）"
-                value={e.note}
-                onChange={(ev) => modifyExercise(e.id, (x) => ({ ...x, note: ev.target.value }))}
-                variant="standard"
-                sx={{ mb: 1.5 }}
-                inputProps={{ 'aria-label': `${e.name}のメモ` }}
-              />
-              <Box className="setGrid" sx={{ mb: 0.5 }}>
-                {['SET', 'kg', 'Reps', 'RIR', '完了'].map((t) => (
-                  <Typography key={t} sx={labelStyle}>
-                    {t}
-                  </Typography>
-                ))}
-              </Box>
-              {e.sets.map((s, i) => {
-                const p = prev[i];
-                const label = setLabels(e.sets)[i];
-                const last = e.sets[i - 1];
-                const copyButton = (source: SetEntry | undefined, name: string) => {
-                  const patch = source && copySetValues(s, source);
-                  return (
-                    patch && (
-                      <Button
-                        size="small"
-                        sx={{ minHeight: 44 }}
-                        aria-label={`セット${label} ${name}`}
-                        onClick={() => modifySet(e.id, s.id, patch)}
-                      >
-                        {name}
-                      </Button>
-                    )
-                  );
-                };
-                const adjustKey = focused?.id === s.id ? focused.key : null;
-                const removeSet = () => {
-                  setRemoved({ exerciseId: e.id, index: i, entry: s, label });
-                  changeSetOrder(e.id, (x) => ({
-                    ...x,
-                    sets: x.sets.filter((y) => y.id !== s.id),
-                  }));
-                };
-                const error =
-                  invalid?.exerciseId === e.id && invalid.setId === s.id ? invalid : null;
-                return (
-                  <Box key={s.id} data-set="" sx={{ mb: 0.65 }}>
-                    {undoAt(e.id, i)}
-                    <Stack direction="row" flexWrap="wrap">
-                      {copyButton(p, '前回をコピー')}
-                      {copyButton(last, '直前をコピー')}
-                      {!s.done && !s.weight && last?.done && s.warmup === last.warmup && (
-                        <Button
-                          size="small"
-                          onClick={() => modifySet(e.id, s.id, { weight: last.weight })}
+            <Box key={e.id} {...slot(i)}>
+              <Card sx={{ p: { xs: 1.25, sm: 2 } }}>
+                {heading}
+                {!closed && (
+                  <>
+                    {prior.note && (
+                      <Box sx={{ mb: 1, bgcolor: 'action.hover', p: 1, borderRadius: 1 }}>
+                        <Typography variant="caption" color="text.secondary">
+                          前回メモ
+                        </Typography>
+                        <Typography
+                          variant="body2"
+                          sx={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}
                         >
-                          直前の重量 {last.weight}kg を使う
-                        </Button>
-                      )}
-                    </Stack>
-                    {p && !s.done && (
-                      <Box className="previousRow">
-                        <span>{p.warmup ? '前回W' : '前回'}</span>
-                        <span style={{ textAlign: 'center' }}>{p.weight}</span>
-                        <span style={{ textAlign: 'center' }}>{p.reps}</span>
-                        <span style={{ textAlign: 'center' }}>{p.rir || '—'}</span>
-                        <span />
+                          {prior.note}
+                        </Typography>
+                        {!e.note && (
+                          <Button
+                            size="small"
+                            onClick={() =>
+                              modifyExercise(e.id, (x) => ({ ...x, note: prior.note }))
+                            }
+                          >
+                            今回のメモにコピー
+                          </Button>
+                        )}
                       </Box>
                     )}
-                    <SwipeableSetRow
-                      current={currentSet === s.id}
-                      done={s.done}
-                      onDelete={removeSet}
-                    >
-                      <Button
-                        size="small"
-                        variant="text"
-                        aria-label={`セット${label} ウォームアップ切替`}
-                        onClick={() => modifySet(e.id, s.id, { warmup: !s.warmup, done: false })}
-                        sx={{
-                          minWidth: 0,
-                          minHeight: 36,
-                          p: 0,
-                          color: s.warmup ? 'warning.main' : 'text.primary',
-                        }}
-                      >
-                        {s.warmup ? 'W' : label}
-                      </Button>
-                      {(['weight', 'reps', 'rir'] as const).map((key, k) => (
-                        <TextField
-                          key={key}
-                          className="numeric"
-                          value={error?.key === key ? error.value : s[key]}
-                          error={error?.key === key}
-                          placeholder={key === 'rir' ? '–' : p?.[key] || '–'}
-                          onChange={(ev) => {
-                            const value = ev.target.value;
-                            if (s.done && !validSet({ ...s, [key]: value })) {
-                              setInvalid({ exerciseId: e.id, setId: s.id, key, value });
-                              return;
-                            }
-                            setInvalid(null);
-                            modifySet(
-                              e.id,
-                              s.id,
-                              key === 'rir'
-                                ? { rir: value, rirPrefilled: undefined }
-                                : { [key]: value },
-                            );
-                          }}
-                          onFocus={() => setFocused({ id: s.id, key })}
-                          onBlur={() => {
-                            if (!s.done || error?.key !== key) return;
-                            setInvalid(null);
-                            setToast('入力が無効なため、直前の値に戻しました');
-                          }}
-                          inputProps={{
-                            'aria-describedby': error?.key === key ? `error-${s.id}` : undefined,
-                            inputMode: k === 0 ? 'decimal' : 'numeric',
-                            'aria-label': `${e.name} セット${label} ${['重量', '回数', 'RIR'][k]}`,
-                          }}
-                        />
+                    <TextField
+                      fullWidth
+                      placeholder="メモ（フォーム、可動域など）"
+                      value={e.note}
+                      onChange={(ev) =>
+                        modifyExercise(e.id, (x) => ({ ...x, note: ev.target.value }))
+                      }
+                      variant="standard"
+                      sx={{ mb: 1.5 }}
+                      inputProps={{ 'aria-label': `${e.name}のメモ` }}
+                    />
+                    <Box className="setGrid" sx={{ mb: 0.5 }}>
+                      {['SET', 'kg', 'Reps', 'RIR', '完了'].map((t) => (
+                        <Typography key={t} sx={labelStyle}>
+                          {t}
+                        </Typography>
                       ))}
-                      <IconButton
-                        aria-label={`セット${label}${s.done ? ' 完了解除' : ' 完了'}`}
-                        onClick={() => toggleSet(e.id, s, p)}
-                        sx={{
-                          bgcolor: s.done ? 'primary.main' : 'action.selected',
-                          color: s.done ? 'primary.contrastText' : 'text.secondary',
-                          '&:hover': { bgcolor: s.done ? 'primary.main' : 'action.hover' },
-                        }}
-                      >
-                        <Check fontSize="small" />
-                      </IconButton>
-                    </SwipeableSetRow>
-                    {adjustKey && adjustKey !== 'rir' && (
-                      <Stack
-                        direction="row"
-                        gap={0.5}
-                        sx={{ mt: 0.5 }}
-                        data-adjust=""
-                        role="group"
-                        aria-label={adjustKey === 'weight' ? '重量を調整' : '回数を調整'}
-                      >
-                        {(adjustKey === 'weight'
-                          ? ([-5, -2.5, 2.5, 5] as const)
-                          : ([-1, 1] as const)
-                        ).map((step) => {
-                          const value = adjustSetValue(s[adjustKey] || p?.[adjustKey] || '', step);
-                          return (
+                    </Box>
+                    {e.sets.map((s, i) => {
+                      const p = prev[i];
+                      const label = setLabels(e.sets)[i];
+                      const last = e.sets[i - 1];
+                      const copyButton = (source: SetEntry | undefined, name: string) => {
+                        const patch = source && copySetValues(s, source);
+                        return (
+                          patch && (
                             <Button
-                              key={step}
-                              variant="outlined"
                               size="small"
-                              sx={{
-                                flex: 1,
-                                minWidth: 0,
-                                px: 0,
-                                minHeight: 44,
-                                whiteSpace: 'nowrap',
-                              }}
-                              disabled={
-                                value === null || value === s[adjustKey] || error?.key === adjustKey
+                              sx={{ minHeight: 44 }}
+                              aria-label={`セット${label} ${name}`}
+                              onClick={() => modifySet(e.id, s.id, patch)}
+                            >
+                              {name}
+                            </Button>
+                          )
+                        );
+                      };
+                      const adjustKey = focused?.id === s.id ? focused.key : null;
+                      const removeSet = () => {
+                        setRemoved({ exerciseId: e.id, index: i, entry: s, label });
+                        changeSetOrder(e.id, (x) => ({
+                          ...x,
+                          sets: x.sets.filter((y) => y.id !== s.id),
+                        }));
+                      };
+                      const error =
+                        invalid?.exerciseId === e.id && invalid.setId === s.id ? invalid : null;
+                      return (
+                        <Box key={s.id} data-set="" sx={{ mb: 0.65 }}>
+                          {undoAt(e.id, i)}
+                          <Stack direction="row" flexWrap="wrap">
+                            {copyButton(p, '前回をコピー')}
+                            {copyButton(last, '直前をコピー')}
+                            {!s.done && !s.weight && last?.done && s.warmup === last.warmup && (
+                              <Button
+                                size="small"
+                                onClick={() => modifySet(e.id, s.id, { weight: last.weight })}
+                              >
+                                直前の重量 {last.weight}kg を使う
+                              </Button>
+                            )}
+                          </Stack>
+                          {p && !s.done && (
+                            <Box className="previousRow">
+                              <span>{p.warmup ? '前回W' : '前回'}</span>
+                              <span style={{ textAlign: 'center' }}>{p.weight}</span>
+                              <span style={{ textAlign: 'center' }}>{p.reps}</span>
+                              <span style={{ textAlign: 'center' }}>{p.rir || '—'}</span>
+                              <span />
+                            </Box>
+                          )}
+                          <SwipeableSetRow
+                            current={currentSet === s.id}
+                            done={s.done}
+                            onDelete={removeSet}
+                          >
+                            <Button
+                              size="small"
+                              variant="text"
+                              aria-label={`セット${label} ウォームアップ切替`}
+                              onClick={() =>
+                                modifySet(e.id, s.id, { warmup: !s.warmup, done: false })
                               }
-                              onMouseDown={(event) => event.preventDefault()}
-                              onClick={() => {
-                                if (value !== null) {
-                                  setInvalid(null);
-                                  modifySet(e.id, s.id, { [adjustKey]: value });
-                                }
+                              sx={{
+                                minWidth: 0,
+                                minHeight: 36,
+                                p: 0,
+                                color: s.warmup ? 'warning.main' : 'text.primary',
                               }}
                             >
-                              {step > 0 ? '+' : '−'}
-                              {Math.abs(step)}
-                              {adjustKey === 'weight' ? 'kg' : '回'}
+                              {s.warmup ? 'W' : label}
                             </Button>
+                            {(['weight', 'reps', 'rir'] as const).map((key, k) => (
+                              <TextField
+                                key={key}
+                                className="numeric"
+                                value={error?.key === key ? error.value : s[key]}
+                                error={error?.key === key}
+                                placeholder={key === 'rir' ? '–' : p?.[key] || '–'}
+                                onChange={(ev) => {
+                                  const value = ev.target.value;
+                                  if (s.done && !validSet({ ...s, [key]: value })) {
+                                    setInvalid({ exerciseId: e.id, setId: s.id, key, value });
+                                    return;
+                                  }
+                                  setInvalid(null);
+                                  modifySet(
+                                    e.id,
+                                    s.id,
+                                    key === 'rir'
+                                      ? { rir: value, rirPrefilled: undefined }
+                                      : { [key]: value },
+                                  );
+                                }}
+                                onFocus={() => setFocused({ id: s.id, key })}
+                                onBlur={() => {
+                                  if (!s.done || error?.key !== key) return;
+                                  setInvalid(null);
+                                  setToast('入力が無効なため、直前の値に戻しました');
+                                }}
+                                inputProps={{
+                                  'aria-describedby':
+                                    error?.key === key ? `error-${s.id}` : undefined,
+                                  inputMode: k === 0 ? 'decimal' : 'numeric',
+                                  'aria-label': `${e.name} セット${label} ${['重量', '回数', 'RIR'][k]}`,
+                                }}
+                              />
+                            ))}
+                            <IconButton
+                              aria-label={`セット${label}${s.done ? ' 完了解除' : ' 完了'}`}
+                              onClick={() => toggleSet(e.id, s, p)}
+                              sx={{
+                                bgcolor: s.done ? 'primary.main' : 'action.selected',
+                                color: s.done ? 'primary.contrastText' : 'text.secondary',
+                                '&:hover': { bgcolor: s.done ? 'primary.main' : 'action.hover' },
+                              }}
+                            >
+                              <Check fontSize="small" />
+                            </IconButton>
+                          </SwipeableSetRow>
+                          {adjustKey && adjustKey !== 'rir' && (
+                            <Stack
+                              direction="row"
+                              gap={0.5}
+                              sx={{ mt: 0.5 }}
+                              data-adjust=""
+                              role="group"
+                              aria-label={adjustKey === 'weight' ? '重量を調整' : '回数を調整'}
+                            >
+                              {(adjustKey === 'weight'
+                                ? ([-5, -2.5, 2.5, 5] as const)
+                                : ([-1, 1] as const)
+                              ).map((step) => {
+                                const value = adjustSetValue(
+                                  s[adjustKey] || p?.[adjustKey] || '',
+                                  step,
+                                );
+                                return (
+                                  <Button
+                                    key={step}
+                                    variant="outlined"
+                                    size="small"
+                                    sx={{
+                                      flex: 1,
+                                      minWidth: 0,
+                                      px: 0,
+                                      minHeight: 44,
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                    disabled={
+                                      value === null ||
+                                      value === s[adjustKey] ||
+                                      error?.key === adjustKey
+                                    }
+                                    onMouseDown={(event) => event.preventDefault()}
+                                    onClick={() => {
+                                      if (value !== null) {
+                                        setInvalid(null);
+                                        modifySet(e.id, s.id, { [adjustKey]: value });
+                                      }
+                                    }}
+                                  >
+                                    {step > 0 ? '+' : '−'}
+                                    {Math.abs(step)}
+                                    {adjustKey === 'weight' ? 'kg' : '回'}
+                                  </Button>
+                                );
+                              })}
+                            </Stack>
+                          )}
+                          {showSetDelete && (
+                            <Button color="error" onClick={removeSet}>
+                              セット{label}を削除
+                            </Button>
+                          )}
+                          {error && (
+                            <Typography
+                              id={`error-${s.id}`}
+                              role="alert"
+                              variant="caption"
+                              color="error"
+                            >
+                              {correctionErrors[error.key]}
+                            </Typography>
+                          )}
+                        </Box>
+                      );
+                    })}
+                    {undoAt(e.id, e.sets.length)}
+                    <Button
+                      fullWidth
+                      startIcon={<Add />}
+                      onClick={() =>
+                        changeSetOrder(e.id, (x) => ({
+                          ...x,
+                          sets: [
+                            ...x.sets,
+                            {
+                              ...newSet(),
+                              warmup: x.sets.at(-1)?.warmup ?? false,
+                              rirPrefilled: true,
+                            },
+                          ],
+                        }))
+                      }
+                    >
+                      セットを追加
+                    </Button>
+                    {next && (
+                      <Button
+                        variant="outlined"
+                        fullWidth
+                        onClick={() => {
+                          setCollapsed((ids) => [...ids.filter((id) => id !== next.id), e.id]);
+                          const target = active.exercises.indexOf(next);
+                          requestAnimationFrame(() =>
+                            content.current
+                              ?.querySelectorAll('[data-exercise]')
+                              [target]?.scrollIntoView({ block: 'start' }),
                           );
-                        })}
-                      </Stack>
-                    )}
-                    {showSetDelete && (
-                      <Button color="error" onClick={removeSet}>
-                        セット{label}を削除
+                        }}
+                      >
+                        次の種目へ
                       </Button>
                     )}
-                    {error && (
-                      <Typography id={`error-${s.id}`} role="alert" variant="caption" color="error">
-                        {correctionErrors[error.key]}
-                      </Typography>
-                    )}
-                  </Box>
-                );
-              })}
-              {undoAt(e.id, e.sets.length)}
-              <Button
-                fullWidth
-                startIcon={<Add />}
-                onClick={() =>
-                  changeSetOrder(e.id, (x) => ({
-                    ...x,
-                    sets: [
-                      ...x.sets,
-                      { ...newSet(), warmup: x.sets.at(-1)?.warmup ?? false, rirPrefilled: true },
-                    ],
-                  }))
-                }
-              >
-                セットを追加
-              </Button>
-              {next && (
-                <Button
-                  variant="outlined"
-                  fullWidth
-                  onClick={() => {
-                    setCollapsed((ids) => [...ids.filter((id) => id !== next.id), e.id]);
-                    const target = active.exercises.indexOf(next);
-                    requestAnimationFrame(() =>
-                      content.current
-                        ?.querySelectorAll('[data-exercise]')
-                        [target]?.scrollIntoView({ block: 'start' }),
-                    );
-                  }}
-                >
-                  次の種目へ
-                </Button>
-              )}
-            </Card>
+                  </>
+                )}
+              </Card>
+            </Box>
           );
         })}
         <Button
