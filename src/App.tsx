@@ -20,6 +20,7 @@ import {
 } from '@mui/material';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PullToRefresh } from './components/PullToRefresh';
+import { useKeyboardInset } from './components/useKeyboardInset';
 import { loadState, saveState } from './db/db';
 import { clearPending, recoverPending, rememberPending } from './db/pending';
 import { HistoryScreen } from './features/history/HistoryScreen';
@@ -47,6 +48,7 @@ const tabs = [
   { key: 'settings', label: '設定', Icon: SettingsOutlined },
 ] as const;
 export default function App() {
+  const keyboardInset = useKeyboardInset();
   const [state, setState] = useState<State | null>(null);
   const [tab, setTab] = useState<Tab>('home');
   const [now, setNow] = useState(0);
@@ -153,7 +155,7 @@ export default function App() {
           minHeight: '100dvh',
           mx: 'auto',
           px: { xs: 2, sm: 3 },
-          pb: 'calc(110px + env(safe-area-inset-bottom))',
+          pb: `calc(${110 + keyboardInset}px + env(safe-area-inset-bottom))`,
           pt: 'max(16px, env(safe-area-inset-top))',
         }}
       >
@@ -240,6 +242,7 @@ export default function App() {
         component="nav"
         aria-label="メインナビゲーション"
         sx={{
+          display: keyboardInset ? 'none' : 'block',
           position: 'fixed',
           bottom: 0,
           left: 0,
