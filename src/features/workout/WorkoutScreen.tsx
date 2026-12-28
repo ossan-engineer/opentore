@@ -2,6 +2,7 @@ import Add from '@mui/icons-material/Add';
 import Check from '@mui/icons-material/Check';
 import Close from '@mui/icons-material/Close';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
+import ExpandMore from '@mui/icons-material/ExpandMore';
 import HelpOutline from '@mui/icons-material/HelpOutline';
 import TimerOutlined from '@mui/icons-material/TimerOutlined';
 import {
@@ -76,6 +77,9 @@ export function WorkoutScreen({
   setToast: (message: string) => void;
   setTab: (tab: 'history') => void;
 }) {
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  const total = active.exercises.reduce((count, e) => count + e.sets.length, 0);
+  const completed = setCount(active);
   const [helpOpen, setHelpOpen] = useState(false);
   const [focused, setFocused] = useState<{ id: string; key: keyof typeof correctionErrors } | null>(
     null,
@@ -294,11 +298,17 @@ export function WorkoutScreen({
           />
           <Stack direction="row" alignItems="center" gap={2} sx={{ mt: 2 }}>
             <Metric label="経過時間" value={clock((now - active.startedAt) / 1000)} />
-            <Metric label="完了セット" value={setCount(active)} />
+            <Metric label="完了セット" value={completed} unit={`/ ${total}`} />
             <Button variant="contained" onClick={finish}>
               終了
             </Button>
           </Stack>
+          <LinearProgress
+            aria-label="全体の進捗"
+            variant="determinate"
+            value={total ? (completed / total) * 100 : 0}
+            sx={{ mt: 1.5, borderRadius: 4 }}
+          />
         </Card>
         {state.restEnabled !== false && (
           <Box
@@ -396,49 +406,85 @@ export function WorkoutScreen({
         {active.exercises.map((e, i) => {
           const prior = previousRecord(state.history, e.exerciseId);
           const prev = matchPreviousSets(e.sets, prior.sets);
+          const done = e.sets.filter((set) => set.done).length;
+          const closed = collapsed.includes(e.id);
+          const next =
+            done && done === e.sets.length
+              ? [...active.exercises.slice(i + 1), ...active.exercises.slice(0, i)].find((item) =>
+                  item.sets.some((set) => !set.done),
+                )
+              : undefined;
+          const heading = (
+            <Stack direction="row" alignItems="center" gap={0.25} sx={{ mb: closed ? 0 : 1 }}>
+              <Typography
+                {...surface(i)}
+                sx={{
+                  fontWeight: 800,
+                  flex: 1,
+                  overflowWrap: 'anywhere',
+                  minHeight: 44,
+                  display: 'flex',
+                  alignItems: 'center',
+                }}
+              >
+                {e.name}
+              </Typography>
+              <Button
+                aria-expanded={!closed}
+                aria-label={`${e.name}を${closed ? '開く' : '折りたたむ'}`}
+                sx={{ px: 0, minWidth: 48 }}
+                onClick={() =>
+                  setCollapsed((ids) => (closed ? ids.filter((id) => id !== e.id) : [...ids, e.id]))
+                }
+              >
+                {done}/{e.sets.length}
+                <ExpandMore
+                  fontSize="small"
+                  sx={{ transform: closed ? 'none' : 'rotate(180deg)' }}
+                />
+              </Button>
+              <IconButton
+                aria-label={`${e.name}のセット入力ヘルプ`}
+                aria-haspopup="dialog"
+                sx={{ width: 44, height: 44 }}
+                onClick={() => setHelpOpen(true)}
+              >
+                <HelpOutline />
+              </IconButton>
+              <IconButton
+                size="small"
+                aria-label={`${e.name}を削除`}
+                onClick={() =>
+                  setConfirm({
+                    title: '種目を削除しますか？',
+                    actionLabel: '削除する',
+                    body: e.name,
+                    action: () =>
+                      changeActive((w) => ({
+                        ...w,
+                        exercises: w.exercises.filter((x) => x.id !== e.id),
+                      })),
+                  })
+                }
+              >
+                <DeleteOutline fontSize="small" />
+              </IconButton>
+            </Stack>
+          );
+          const style = {
+            p: { xs: 1.25, sm: 2 },
+            scrollMarginTop: 'calc(84px + env(safe-area-inset-top))',
+            ...cardStyle(i),
+          };
+          if (closed)
+            return (
+              <Card key={e.id} data-exercise="" sx={style}>
+                {heading}
+              </Card>
+            );
           return (
-            <Card key={e.id} data-exercise="" sx={{ p: { xs: 1.25, sm: 2 }, ...cardStyle(i) }}>
-              <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1 }}>
-                <Typography
-                  {...surface(i)}
-                  sx={{
-                    fontWeight: 800,
-                    flex: 1,
-                    overflowWrap: 'anywhere',
-                    minHeight: 44,
-                    display: 'flex',
-                    alignItems: 'center',
-                  }}
-                >
-                  {e.name}
-                </Typography>
-                <IconButton
-                  aria-label={`${e.name}のセット入力ヘルプ`}
-                  aria-haspopup="dialog"
-                  sx={{ width: 44, height: 44 }}
-                  onClick={() => setHelpOpen(true)}
-                >
-                  <HelpOutline />
-                </IconButton>
-                <IconButton
-                  size="small"
-                  aria-label={`${e.name}を削除`}
-                  onClick={() =>
-                    setConfirm({
-                      title: '種目を削除しますか？',
-                      actionLabel: '削除する',
-                      body: e.name,
-                      action: () =>
-                        changeActive((w) => ({
-                          ...w,
-                          exercises: w.exercises.filter((x) => x.id !== e.id),
-                        })),
-                    })
-                  }
-                >
-                  <DeleteOutline fontSize="small" />
-                </IconButton>
-              </Stack>
+            <Card key={e.id} data-exercise="" sx={style}>
+              {heading}
               {prior.note && (
                 <Box sx={{ mb: 1, bgcolor: 'action.hover', p: 1, borderRadius: 1 }}>
                   <Typography variant="caption" color="text.secondary">
@@ -669,6 +715,23 @@ export function WorkoutScreen({
               >
                 セットを追加
               </Button>
+              {next && (
+                <Button
+                  variant="outlined"
+                  fullWidth
+                  onClick={() => {
+                    setCollapsed((ids) => [...ids.filter((id) => id !== next.id), e.id]);
+                    const target = active.exercises.indexOf(next);
+                    requestAnimationFrame(() =>
+                      content.current
+                        ?.querySelectorAll('[data-exercise]')
+                        [target]?.scrollIntoView({ block: 'start' }),
+                    );
+                  }}
+                >
+                  次の種目へ
+                </Button>
+              )}
             </Card>
           );
         })}
