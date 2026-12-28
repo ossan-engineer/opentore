@@ -19,8 +19,15 @@ export function moveExercise(items: Exercise[], from: number, to: number) {
 
 type Drag = { from: number; to: number };
 const dragThreshold = 5;
-const edgeDistance = 16;
-const edgeDelay = 450;
+// 表示領域の端に近いほど高速にし、タイマーやナビの上でも速度に上限を設ける。
+export function edgeScrollSpeed(y: number, top: number, bottom: number) {
+  const zone = Math.min(28, Math.max(0, (bottom - top) / 4));
+  const distance = Math.min(y - top, bottom - y);
+  if (distance >= zone || !zone) return 0;
+  const speed = Math.min(600, (zone - distance) * 15);
+  return y < (top + bottom) / 2 ? -speed : speed;
+}
+
 // 指を動かす前から、ドラッグ面と追従表示だけで長押し選択を抑止する。
 const noSelection = {
   userSelect: 'none',
@@ -55,7 +62,8 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
     const nav = document.querySelector('nav');
     const inDialog = panel.closest('[role="dialog"]');
     let frame: number;
-    let edge: { direction: number; y: number; since: number } | undefined;
+    let previousTime = performance.now();
+    let fraction = 0;
     function preventScroll(event: Event) {
       if (pointer.current && event.cancelable) event.preventDefault();
     }
@@ -69,19 +77,25 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
             top: timer.current?.getBoundingClientRect().bottom ?? 0,
             bottom: nav?.getBoundingClientRect().top ?? window.innerHeight,
           };
-      // 端を通過しただけでは動かさず、指を止めたときだけ画面外へ進む。
-      const direction = y <= top + edgeDistance ? -1 : y >= bottom - edgeDistance ? 1 : 0;
-      if (!direction) {
-        edge = undefined;
-      } else if (edge?.direction !== direction || Math.abs(edge.y - y) >= dragThreshold) {
-        edge = { direction, y, since: now };
-      } else if (now - edge.since >= edgeDelay) {
+      // フレーム間隔に合わせて進み、低速時の1px未満の移動も次のフレームに繰り越す。
+      const elapsed = Math.min(50, Math.max(0, now - previousTime));
+      previousTime = now;
+      const speed = edgeScrollSpeed(y, top, bottom);
+      if (speed * fraction <= 0) fraction = 0;
+      fraction += (speed * elapsed) / 1000;
+      const step = Math.trunc(fraction);
+      if (step) {
+        fraction -= step;
         const remaining =
-          direction < 0
+          step < 0
             ? top - cards[0].getBoundingClientRect().top
             : cards[cards.length - 1].getBoundingClientRect().bottom - bottom;
-        if (remaining > 0)
-          (inDialog ? panel : window).scrollBy(0, direction * Math.min(6, remaining));
+        if (remaining > 0) {
+          (inDialog ? panel : window).scrollBy(
+            0,
+            Math.sign(step) * Math.min(Math.abs(step), remaining),
+          );
+        }
       }
       if (preview.current) {
         preview.current.style.visibility = 'visible';

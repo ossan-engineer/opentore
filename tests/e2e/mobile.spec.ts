@@ -337,7 +337,9 @@ test('画面上端で十分に引いて離したときだけ更新し、進行�
   await expect(weight).toHaveValue('47');
 });
 
-test('ドラッグ中は端で止めるまでスクロールせず、離した位置を維持する', async ({ page }) => {
+test('ドラッグ中は端に近づくとすぐスクロールし、中央に戻すと止まって離した位置を維持する', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 375, height: 760 });
   await page.goto('/');
   await page.getByRole('button', { name: '開始', exact: true }).first().tap();
@@ -349,12 +351,11 @@ test('ドラッグ中は端で止めるまでスクロールせず、離した�
   await page.mouse.move(110, bottom - 30);
   await expect(page.getByText('1番目', { exact: true })).toBeVisible();
   await page.mouse.wheel(0, 90);
-  // 端の外では自動スクロールの待ち時間を過ぎても動かない。
+  // 中央ではホイール操作を含めて位置を維持する。
   await page.waitForTimeout(550);
   expect(await scrollY()).toBe(0);
   await page.mouse.move(110, bottom - 4);
-  await page.waitForTimeout(150);
-  expect(await scrollY()).toBe(0);
+  await expect.poll(scrollY, { timeout: 350, intervals: [25] }).toBeGreaterThan(0);
   await expect(page.getByText('2番目', { exact: true })).toBeVisible();
   await expect
     .poll(() => titles.nth(1).evaluate((el) => el.getBoundingClientRect().top), { intervals: [50] })
@@ -362,6 +363,8 @@ test('ドラッグ中は端で止めるまでスクロールせず、離した�
   await page.mouse.move(110, bottom - 60);
   await expect.poll(scrollY).toBeGreaterThan(0);
   const position = await scrollY();
+  await page.waitForTimeout(200);
+  expect(await scrollY()).toBe(position);
   await page.mouse.up();
   await expect(titles.nth(1)).toHaveText('バーベルベンチプレス');
   expect(await scrollY()).toBe(position);
