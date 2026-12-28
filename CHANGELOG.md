@@ -8,7 +8,7 @@
 
 ### 修正
 
-- ウォームアップを除いて通常セットを1から番号表示します（[#116](https://github.com/ossan-engineer/opentore/issues/116)）。既存の記録にも反映され、データ移行は不要です。
+- ウォームアップを除いて通常セットを1から番号表示します（[#116](https://github.com/ossan-engineer/opentore/issues/116)、[#117](https://github.com/ossan-engineer/opentore/pull/117)）。既存の記録にも反映され、データ移行は不要です。
 
 ## 0.11.1
 
