@@ -108,7 +108,7 @@ export function WorkoutScreen({
     : 0;
   const changeActive = (fn: (w: Workout) => Workout) =>
     update((s) => (s.active ? { ...s, active: fn(s.active) } : s));
-  const { content, timer, surface, cardStyle, overlay } = useExerciseDrag(
+  const { content, timer, dragging, surface, cardStyle, overlay } = useExerciseDrag(
     active.exercises,
     (from, to) => changeActive((w) => ({ ...w, exercises: moveExercise(w.exercises, from, to) })),
   );
@@ -425,15 +425,23 @@ export function WorkoutScreen({
                 )
               : undefined;
           const heading = (
-            <Stack direction="row" alignItems="center" gap={0.25} sx={{ mb: closed ? 0 : 1 }}>
+            <Stack
+              data-drag-heading=""
+              direction="row"
+              alignItems="center"
+              gap={0.25}
+              sx={{ mb: closed || dragging ? 0 : 1 }}
+            >
               <Typography
                 {...surface(i)}
+                noWrap={dragging}
                 sx={{
                   fontWeight: 800,
                   flex: 1,
                   overflowWrap: 'anywhere',
                   minHeight: 44,
-                  display: 'flex',
+                  display: dragging ? 'block' : 'flex',
+                  lineHeight: dragging ? '44px' : undefined,
                   alignItems: 'center',
                 }}
               >
