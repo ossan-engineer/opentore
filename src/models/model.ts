@@ -232,24 +232,56 @@ export const isState = (x: unknown): x is State =>
   (x.restEnabled === undefined || typeof x.restEnabled === 'boolean') &&
   (x.rest === null || (obj(x.rest) && num(x.rest.end) && num(x.rest.duration)));
 
-export function recentRoutine({ history, routines }: State) {
-  for (const w of history) {
-    if (w.routineId === null) continue;
-    if (w.routineId !== undefined) {
-      const routine = routines.find((r) => r.id === w.routineId);
-      if (routine) return routine;
-      continue;
+export function matchRoutine(w: Workout, routines: Routine[]) {
+  if (w.routineId === null) return;
+  if (w.routineId !== undefined) return routines.find((r) => r.id === w.routineId);
+  // 旧記録では名前と種目の両方が一致する一意な候補だけを使う。
+  const matches = routines.filter(
+    (r) =>
+      r.name === w.name &&
+      w.exercises.some(
+        (e) => e.exerciseId && r.exercises.some((x) => x.exerciseId === e.exerciseId),
+      ),
+  );
+  if (matches.length === 1) return matches[0];
+}
+
+export function recommendRoutine({ history, routines }: State) {
+  if (!routines.length) return;
+  let last: Routine | undefined;
+  let newer: Routine | undefined;
+  const counts = new Map<Routine, number>();
+  let samples = 0;
+  // 履歴は新しい順。特定できたルーティン同士の順序を見る。
+  for (const workout of history) {
+    const current = matchRoutine(workout, routines);
+    if (!current) continue;
+    last ??= current;
+    if (current === last && newer) {
+      counts.set(newer, (counts.get(newer) ?? 0) + 1);
+      if (++samples === 10) break;
     }
-    // 旧記録では名前と種目の両方が一致する一意な候補だけを使う。
-    const matches = routines.filter(
-      (r) =>
-        r.name === w.name &&
-        w.exercises.some(
-          (e) => e.exerciseId && r.exercises.some((x) => x.exerciseId === e.exerciseId),
-        ),
-    );
-    if (matches.length === 1) return matches[0];
+    newer = current;
   }
+  if (!last) return { routine: routines[0], reason: '一覧の先頭のルーティンです' };
+  // Map の挿入順が新しい順なので、同数なら先に見つけた候補を残す。
+  let best: Routine | undefined;
+  let most = 1;
+  for (const [candidate, count] of counts) {
+    if (count > most) {
+      best = candidate;
+      most = count;
+    }
+  }
+  if (best) return { routine: best, reason: `「${last.name}」の次によく行っています` };
+  const next = routines[(routines.indexOf(last) + 1) % routines.length];
+  return {
+    routine: next,
+    reason:
+      routines.length === 1
+        ? '登録中のルーティンです'
+        : `「${last.name}」の次のルーティンです（一覧順）`,
+  };
 }
 
 export function copySetValues(target: SetEntry, source: SetEntry): Partial<SetEntry> | null {

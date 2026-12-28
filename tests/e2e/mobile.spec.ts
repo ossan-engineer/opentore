@@ -107,7 +107,7 @@ test('連続削除では最後に削除したセットだけを戻し、別の�
   await expect(page.getByRole('button', { name: '元に戻す' })).toHaveCount(0);
 });
 
-test('最近使ったルーティンを集計より上から開始できる', async ({ page }) => {
+test('次のおすすめから開始でき、一覧の先頭3件も残る', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto('/');
   const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
@@ -121,13 +121,39 @@ test('最近使ったルーティンを集計より上から開始できる', as
     .first()
     .fill('8');
   for (const n of ['セット1 完了', '終了', '保存して終了', 'ホーム']) await tap(n);
-  await expect(page.getByText('最近使ったルーティン')).toBeVisible();
+  await expect(page.getByText('次のおすすめ')).toBeVisible();
   const routines = page.getByRole('region', { name: 'ルーティンから開始' });
   await expect(routines.getByRole('button', { name: '開始', exact: true })).toHaveCount(3);
   await expect(routines.getByText(/^(胸|肩・脚|腕)$/)).toHaveText(['胸', '肩・脚', '腕']);
   await expect(page.getByText('実施回数')).toBeVisible();
-  await tap('開始');
-  await expect(page.getByRole('textbox', { name: 'トレーニング名' })).toHaveValue('肩・脚');
+  await expect(page.getByText('「肩・脚」の次のルーティンです（一覧順）')).toBeVisible();
+  await tap('おすすめを開始');
+  await expect(page.getByRole('textbox', { name: 'トレーニング名' })).toHaveValue('腕');
+});
+
+test('一覧順と違う胸から腕への繰り返しを再読み込み後もおすすめする', async ({ page }) => {
+  await page.goto('/');
+  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  await expect(page.getByText('一覧の先頭のルーティンです')).toBeVisible();
+  const starts = page
+    .getByRole('region', { name: 'ルーティンから開始' })
+    .getByRole('button', { name: '開始', exact: true });
+  for (const index of [0, 2, 0, 2, 0]) {
+    await starts.nth(index).tap();
+    await page
+      .getByRole('textbox', { name: /セット1 重量$/ })
+      .first()
+      .fill('10');
+    await page
+      .getByRole('textbox', { name: /セット1 回数$/ })
+      .first()
+      .fill('8');
+    for (const name of ['セット1 完了', '終了', '保存して終了', 'ホーム']) await tap(name);
+  }
+  await page.reload();
+  await expect(page.getByText('「胸」の次によく行っています')).toBeVisible();
+  await tap('おすすめを開始');
+  await expect(page.getByRole('textbox', { name: 'トレーニング名' })).toHaveValue('腕');
 });
 
 test('ルーティンを先頭・末尾に並べ替えても進行中の記録と履歴を維持する', async ({ page }) => {
@@ -585,9 +611,7 @@ test('今週の実施日を表示し、別タブから記録を再開できる',
   for (const name of ['セット1 完了', '終了', '保存して終了', 'ホーム']) await tap(name);
   const today = page.getByRole('listitem', { name: '水曜日 1回' });
   await expect(today).toHaveAttribute('aria-current', 'date');
-  await expect(page.getByText('最近使ったルーティン').locator('..')).toContainText(
-    '3 種目 · 9セット',
-  );
+  await expect(page.getByText('次のおすすめ').locator('..')).toContainText('4 種目 · 12セット');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await tap('空のトレーニングを開始');
   await expect(page.getByRole('textbox', { name: 'トレーニング名' })).toHaveValue(
