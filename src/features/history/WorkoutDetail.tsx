@@ -51,7 +51,7 @@ export function WorkoutDetail({
                       direction="row"
                       gap={1}
                       alignItems="center"
-                      sx={{ py: 0.75, borderBottom: '1px solid #e6eae5' }}
+                      sx={{ py: 0.75, borderBottom: 1, borderColor: 'divider' }}
                     >
                       <Typography variant="caption" sx={{ width: 28 }}>
                         {s.warmup ? 'W' : setLabels(e.sets)[i]}

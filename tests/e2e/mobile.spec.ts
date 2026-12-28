@@ -594,3 +594,46 @@ test('今週の実施日を表示し、別タブから記録を再開できる',
     'フリートレーニング',
   );
 });
+
+test('明暗設定を切り替えてもセット、テンキー、履歴とナビを使える', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 760 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  const btn = (name: string) => page.getByRole('button', { name, exact: true }).first();
+  const dark = async () => {
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(16, 24, 21)');
+    await expect(page.getByRole('navigation')).toHaveCSS('background-color', 'rgb(27, 41, 36)');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#101815');
+  };
+  await dark();
+  await btn('開始').tap();
+  const weight = page.getByRole('textbox', { name: 'バーベルベンチプレス セット1 重量' });
+  await weight.fill('42.5');
+  await expect(page.locator('.setGrid[aria-current="step"]')).toHaveCSS(
+    'background-color',
+    'rgb(64, 88, 46)',
+  );
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(246, 247, 245)');
+  await expect(weight).toHaveValue('42.5');
+  await page.getByRole('switch', { name: '専用テンキー' }).tap();
+  await expect(page.getByRole('switch', { name: '専用テンキー' })).toBeChecked();
+  await page.getByRole('textbox', { name: 'バーベルベンチプレス セット1 回数' }).tap();
+  await btn('8').tap();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.getByRole('dialog')).toHaveCSS('background-color', 'rgb(27, 41, 36)');
+  await expect(btn('反映')).toHaveCSS('background-color', 'rgb(168, 228, 201)');
+  await page.screenshot({ path: 'test-results/keypad-dark.png' });
+  await btn('反映').tap();
+  await btn('セット1 完了').tap();
+  await expect(page.locator('.setGrid').filter({ has: weight })).toHaveCSS(
+    'background-color',
+    'rgb(39, 63, 55)',
+  );
+  await dark();
+  await page.screenshot({ path: 'test-results/workout-dark.png' });
+  await btn('終了').tap();
+  await btn('保存して終了').tap();
+  await btn('胸の詳細').tap();
+  await expect(page.getByRole('dialog')).toContainText('42.5 kg × 8');
+});
