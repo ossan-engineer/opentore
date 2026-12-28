@@ -3,6 +3,8 @@ import History from '@mui/icons-material/History';
 import { Box, Button, Card, IconButton, Stack, Typography } from '@mui/material';
 import { clock, dateLabel, type State, setCount, type Workout } from '../../models/model';
 
+import { HistoryExport } from './HistoryExport';
+
 export function HistoryScreen({
   state,
   setDetail,
@@ -12,6 +14,7 @@ export function HistoryScreen({
   setDetail: (detail: Workout | null) => void;
   setTab: (tab: 'home') => void;
 }) {
+  const history = [...state.history].sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0));
   return (
     <Stack gap={1.5}>
       {!state.history.length && (
@@ -21,28 +24,27 @@ export function HistoryScreen({
           <Button onClick={() => setTab('home')}>ホームへ</Button>
         </Card>
       )}
-      {[...state.history]
-        .sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0))
-        .map((w) => (
-          <Card key={w.id} sx={{ p: 2 }}>
-            <Stack direction="row" alignItems="center" gap={1}>
-              <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography variant="caption" color="text.secondary">
-                  {dateLabel(w.finishedAt ?? w.startedAt)}
-                </Typography>
-                <Typography variant="h6">{w.name}</Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {w.exercises.length} 種目 · {setCount(w)}
-                  {' セット · '}
-                  {clock(((w.finishedAt ?? w.startedAt) - w.startedAt) / 1000)}
-                </Typography>
-              </Box>
-              <IconButton aria-label={`${w.name}の詳細`} onClick={() => setDetail(w)}>
-                <ArrowForward />
-              </IconButton>
-            </Stack>
-          </Card>
-        ))}
+      {history.length > 0 && <HistoryExport workouts={history} label="履歴をすべて書き出す" />}
+      {history.map((w) => (
+        <Card key={w.id} sx={{ p: 2 }}>
+          <Stack direction="row" alignItems="center" gap={1}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography variant="caption" color="text.secondary">
+                {dateLabel(w.finishedAt ?? w.startedAt)}
+              </Typography>
+              <Typography variant="h6">{w.name}</Typography>
+              <Typography variant="body2" color="text.secondary">
+                {w.exercises.length} 種目 · {setCount(w)}
+                {' セット · '}
+                {clock(((w.finishedAt ?? w.startedAt) - w.startedAt) / 1000)}
+              </Typography>
+            </Box>
+            <IconButton aria-label={`${w.name}の詳細`} onClick={() => setDetail(w)}>
+              <ArrowForward />
+            </IconButton>
+          </Stack>
+        </Card>
+      ))}
     </Stack>
   );
 }

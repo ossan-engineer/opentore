@@ -4,6 +4,12 @@
 
 ## 未リリース
 
+## 0.14.0
+
+### 追加
+
+- 履歴の全件または詳細で開いた1件を、プレーンテキスト（.txt）か Markdown（.md）でコピーまたはファイル保存できます（[#122](https://github.com/ossan-engineer/opentore/issues/122)、[#123](https://github.com/ossan-engineer/opentore/pull/123)）。
+
 ## 0.13.0
 
 ### 追加

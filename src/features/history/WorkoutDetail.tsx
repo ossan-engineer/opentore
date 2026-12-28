@@ -11,6 +11,8 @@ import {
 import { dateLabel, setLabels, type Workout } from '../../models/model';
 import type { Confirmation, UpdateState } from '../types';
 
+import { HistoryExport } from './HistoryExport';
+
 export function WorkoutDetail({
   detail,
   setDetail,
@@ -34,6 +36,7 @@ export function WorkoutDetail({
           </DialogTitle>
           <DialogContent>
             <Stack gap={2}>
+              <HistoryExport workouts={[detail]} label="この記録を書き出す" />
               {detail.exercises.map((e) => (
                 <Box key={e.id}>
                   <Typography fontWeight={800}>{e.name}</Typography>
