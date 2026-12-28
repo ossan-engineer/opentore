@@ -36,6 +36,7 @@ export type State = {
   routines: Routine[];
   rest: { end: number; duration: number } | null;
   restSeconds: number;
+  restEnabled?: boolean;
 };
 export const uid = () => crypto.randomUUID();
 export const newSet = (from?: SetEntry): SetEntry => ({
@@ -64,6 +65,7 @@ export const initial = (): State => ({
   history: [],
   rest: null,
   restSeconds: 120,
+  restEnabled: true,
   routines: [
     {
       id: uid(),
@@ -227,6 +229,7 @@ export const isState = (x: unknown): x is State =>
   num(x.restSeconds) &&
   x.restSeconds >= 15 &&
   x.restSeconds <= 600 &&
+  (x.restEnabled === undefined || typeof x.restEnabled === 'boolean') &&
   (x.rest === null || (obj(x.rest) && num(x.rest.end) && num(x.rest.duration)));
 
 export function recentRoutine({ history, routines }: State) {

@@ -7,8 +7,10 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControlLabel,
   MenuItem,
   Stack,
+  Switch,
   TextField,
   Typography,
 } from '@mui/material';
@@ -64,11 +66,27 @@ export function SettingsScreen({
           <Typography variant="h6" sx={{ mb: 2 }}>
             休憩タイマー
           </Typography>
+          <FormControlLabel
+            control={
+              <Switch
+                checked={state.restEnabled !== false}
+                onChange={(e) =>
+                  update((s) => ({
+                    ...s,
+                    restEnabled: e.target.checked,
+                    rest: e.target.checked ? s.rest : null,
+                  }))
+                }
+              />
+            }
+            label="休憩タイマーを使う"
+          />
           <TextField
             select
             fullWidth
             label="デフォルト休憩時間"
             value={state.restSeconds}
+            disabled={state.restEnabled === false}
             onChange={(e) => update((s) => ({ ...s, restSeconds: +e.target.value }))}
           >
             {[15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 600].map((s) => (
