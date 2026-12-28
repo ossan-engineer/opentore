@@ -186,7 +186,7 @@ test('ルーティンの種目をドラッグして移動し、キャンセル�
     await session.send('Input.dispatchTouchEvent', { type, touchPoints: [] });
     await expect(names.first()).toHaveValue(type === 'touchCancel' ? bench : fly);
   }
-  await tap('保存');
+  await page.getByRole('button', { name: '保存', exact: true }).click();
   await expect(page.getByText('ルーティンを保存しました')).toBeVisible();
   await page.reload();
   await tap('ルーティン');
