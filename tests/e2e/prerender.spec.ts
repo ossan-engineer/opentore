@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test';
 
 test('JS の取得前にホームを表示し、復元後も同じ見出しとナビを使う', async ({ page }) => {
   const errors: string[] = [];
+  const stylesheets: string[] = [];
+  page.on('request', (request) => {
+    if (request.resourceType() === 'stylesheet') stylesheets.push(request.url());
+  });
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
     if (['warning', 'error'].includes(message.type())) errors.push(message.text());
@@ -17,6 +21,9 @@ test('JS の取得前にホームを表示し、復元後も同じ見出しと�
   const start = page.getByRole('button', { name: '空のトレーニングを開始' });
   try {
     await expect(heading).toBeVisible();
+    await expect(page.locator('link[rel~="stylesheet"]')).toHaveCount(0);
+    await expect(page.locator('html')).toHaveCSS('overscroll-behavior-y', 'contain');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(246, 247, 245)');
     await expect(heading).toHaveCSS('font-size', '34px');
     await expect(nav).toHaveCSS('position', 'fixed');
     await expect(nav).toHaveAttribute('inert', '');
@@ -35,6 +42,9 @@ test('JS の取得前にホームを表示し、復元後も同じ見出しと�
   } finally {
     scripts.resolve();
   }
+  const styles = await page.locator('style').allTextContents();
+  expect(styles.filter((css) => css.includes('.setGrid'))).toHaveLength(1);
+  expect(stylesheets).toEqual([]);
   await start.tap();
   const workout = page.getByRole('heading', { name: 'トレーニング', exact: true });
   await expect(workout).toBeVisible();
