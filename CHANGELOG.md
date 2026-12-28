@@ -8,7 +8,7 @@
 
 ### 追加
 
-- 設定で休憩タイマーをオフにできます（[#118](https://github.com/ossan-engineer/opentore/issues/118)）。これまでの休憩時間は保持されます。
+- 設定で休憩タイマーをオフにできます（[#118](https://github.com/ossan-engineer/opentore/issues/118)、[#119](https://github.com/ossan-engineer/opentore/pull/119)）。これまでの休憩時間は保持されます。
 
 ## 0.11.2
 
