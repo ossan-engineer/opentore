@@ -38,10 +38,7 @@ const RoutineEditor = ({
   function move(from: number, to: number) {
     setDraft((r) => ({ ...r, exercises: moveExercise(r.exercises, from, to) }));
   }
-  const { content, dragging, surface, cardStyle, overlay, cancel } = useExerciseDrag(
-    draft.exercises,
-    move,
-  );
+  const { content, dragging, surface, slot, cancel } = useExerciseDrag(draft.exercises, move);
   return (
     <Dialog
       open
@@ -65,103 +62,104 @@ const RoutineEditor = ({
             </Typography>
           )}
           {draft.exercises.map((e, i) => (
-            <Card
-              key={e.id}
-              data-exercise=""
-              sx={{ p: 1.5, position: 'relative', ...cardStyle(i) }}
-            >
-              {draft.exercises.length > 1 && (
-                <Box
-                  data-drag-heading=""
-                  {...surface(i)}
-                  sx={{
-                    position: 'absolute',
-                    inset: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                    px: 1.5,
-                  }}
+            <Box key={e.id} {...slot(i)}>
+              <Card sx={{ p: 1.5, position: 'relative' }}>
+                {draft.exercises.length > 1 && (
+                  <Box
+                    data-drag-heading=""
+                    {...surface(i)}
+                    sx={{
+                      position: 'absolute',
+                      inset: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      px: 1.5,
+                    }}
+                  >
+                    {dragging && (
+                      <Typography noWrap fontWeight={800}>
+                        {e.name || '種目'}
+                      </Typography>
+                    )}
+                  </Box>
+                )}
+                <Stack direction="row" alignItems="center" gap={1}>
+                  <TextField
+                    fullWidth
+                    label="種目名"
+                    value={e.name}
+                    onChange={(ev) =>
+                      setDraft((r) => ({
+                        ...r,
+                        exercises: r.exercises.map((x, j) =>
+                          j === i ? { ...x, name: ev.target.value } : x,
+                        ),
+                      }))
+                    }
+                  />
+                  <IconButton
+                    aria-label="種目を削除"
+                    onClick={() =>
+                      setDraft((r) => ({
+                        ...r,
+                        exercises: r.exercises.filter((x) => x.id !== e.id),
+                      }))
+                    }
+                  >
+                    <DeleteOutline />
+                  </IconButton>
+                </Stack>
+                <Stack
+                  direction="row"
+                  alignItems="center"
+                  justifyContent="space-between"
+                  sx={{ mt: draft.exercises.length > 1 ? 4 : 2, flexWrap: 'wrap', gap: 1 }}
                 >
-                  {dragging && (
-                    <Typography noWrap fontWeight={800}>
-                      {e.name || '種目'}
-                    </Typography>
-                  )}
-                </Box>
-              )}
-              <Stack direction="row" alignItems="center" gap={1}>
-                <TextField
-                  fullWidth
-                  label="種目名"
-                  value={e.name}
-                  onChange={(ev) =>
-                    setDraft((r) => ({
-                      ...r,
-                      exercises: r.exercises.map((x, j) =>
-                        j === i ? { ...x, name: ev.target.value } : x,
-                      ),
-                    }))
-                  }
-                />
-                <IconButton
-                  aria-label="種目を削除"
-                  onClick={() =>
-                    setDraft((r) => ({ ...r, exercises: r.exercises.filter((x) => x.id !== e.id) }))
-                  }
-                >
-                  <DeleteOutline />
-                </IconButton>
-              </Stack>
-              <Stack
-                direction="row"
-                alignItems="center"
-                justifyContent="space-between"
-                sx={{ mt: draft.exercises.length > 1 ? 4 : 2, flexWrap: 'wrap', gap: 1 }}
-              >
-                <TextField
-                  select
-                  label="順番"
-                  value={i}
-                  sx={{ minWidth: 82 }}
-                  SelectProps={{ SelectDisplayProps: { 'aria-label': `${e.name}の順番` } }}
-                  onChange={(ev) => move(i, Number(ev.target.value))}
-                >
-                  {draft.exercises.map((item, index) => (
-                    <MenuItem key={item.id} value={index}>
-                      {index + 1}
-                    </MenuItem>
-                  ))}
-                </TextField>
-                <TextField
-                  select
-                  value={e.sets.length}
-                  label="セット数"
-                  sx={{ minWidth: 90 }}
-                  onChange={(ev) =>
-                    setDraft((r) => ({
-                      ...r,
-                      exercises: r.exercises.map((x, j) =>
-                        j === i
-                          ? {
-                              ...x,
-                              sets: Array.from(
-                                { length: +ev.target.value },
-                                (_, k) => x.sets[k] ?? newSet(),
-                              ),
-                            }
-                          : x,
-                      ),
-                    }))
-                  }
-                >
-                  {setCounts.map((count) => (
-                    <MenuItem key={count} value={count}>
-                      {count}
-                    </MenuItem>
-                  ))}
-                </TextField>
-              </Stack>
-            </Card>
+                  <TextField
+                    select
+                    label="順番"
+                    value={i}
+                    sx={{ minWidth: 82 }}
+                    SelectProps={{ SelectDisplayProps: { 'aria-label': `${e.name}の順番` } }}
+                    onChange={(ev) => move(i, Number(ev.target.value))}
+                  >
+                    {draft.exercises.map((item, index) => (
+                      <MenuItem key={item.id} value={index}>
+                        {index + 1}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                  <TextField
+                    select
+                    value={e.sets.length}
+                    label="セット数"
+                    sx={{ minWidth: 90 }}
+                    onChange={(ev) =>
+                      setDraft((r) => ({
+                        ...r,
+                        exercises: r.exercises.map((x, j) =>
+                          j === i
+                            ? {
+                                ...x,
+                                sets: Array.from(
+                                  { length: +ev.target.value },
+                                  (_, k) => x.sets[k] ?? newSet(),
+                                ),
+                              }
+                            : x,
+                        ),
+                      }))
+                    }
+                  >
+                    {setCounts.map((count) => (
+                      <MenuItem key={count} value={count}>
+                        {count}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </Stack>
+              </Card>
+            </Box>
           ))}
           <ExercisePicker
             current={draft.exercises}
@@ -171,7 +169,6 @@ const RoutineEditor = ({
           />
         </Stack>
       </DialogContent>
-      {overlay}
       <DialogActions>
         <Button onClick={onClose}>キャンセル</Button>
         <Button
