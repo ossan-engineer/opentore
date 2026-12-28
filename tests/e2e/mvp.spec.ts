@@ -258,10 +258,37 @@ test('完了したセットを訂正しても休憩と完了状態を維持し�
   await expect(page.getByText('RIR 1')).toBeVisible();
 });
 
+test('ウォームアップを除いて番号を振り、履歴にも反映する', async ({ page }) => {
+  await page.goto('/');
+  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
+  const field = (label: string, name: string) =>
+    page.getByRole('textbox', { name: `バーベルベンチプレス セット${label} ${name}` });
+  await button('開始').click();
+  await button('セット1 ウォームアップ切替').click();
+  await expect(button('セットW1 ウォームアップ切替')).toHaveText('W');
+  await expect(button('セット1 ウォームアップ切替')).toHaveText('1');
+  await button('セット2 ウォームアップ切替').click();
+  await expect(button('セットW2 ウォームアップ切替')).toHaveText('W');
+  await button('セットW2を削除').click();
+  await button('元に戻す').click();
+  await expect(button('セットW2 ウォームアップ切替')).toHaveText('W');
+  for (const label of ['W1', '1']) {
+    await field(label, '重量').fill(label === 'W1' ? '40' : '70');
+    await field(label, '回数').fill('8');
+    await button(`セット${label} 完了`).click();
+  }
+  await button('終了').click();
+  await button('保存して終了').click();
+  await button('胸の詳細').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('40 kg × 8').locator('..')).toContainText('W');
+  await expect(dialog.getByText('70 kg × 8').locator('..')).toContainText('1');
+});
+
 test('前回のWを通常セットに流用せず、区分ごとに前回値を引き継ぐ', async ({ page }) => {
   await page.goto('/');
   const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
-  const field = (index: number, label: string) =>
+  const field = (index: number | string, label: string) =>
     page.getByRole('textbox', { name: `バーベルベンチプレス セット${index} ${label}` });
   const finish = async () => {
     await button('終了').click();
@@ -272,9 +299,9 @@ test('前回のWを通常セットに流用せず、区分ごとに前回値を�
 
   await button('開始').click();
   await button('セット1 ウォームアップ切替').click();
-  await field(1, '重量').fill('40');
-  await field(1, '回数').fill('10');
-  await button('セット1 完了').click();
+  await field('W1', '重量').fill('40');
+  await field('W1', '回数').fill('10');
+  await button('セットW1 完了').click();
   await finish();
 
   await button('開始').click();
@@ -284,22 +311,22 @@ test('前回のWを通常セットに流用せず、区分ごとに前回値を�
   await expect(button('セット1 完了解除')).toHaveCount(0);
   await button('セット1 ウォームアップ切替').click();
   await expect(page.getByText('前回W', { exact: true })).toBeVisible();
+  await button('セットW1 完了').click();
+  await expect(field('W1', '重量')).toHaveValue('40');
+  await field(1, '重量').fill('70');
+  await field(1, '回数').fill('10');
   await button('セット1 完了').click();
-  await expect(field(1, '重量')).toHaveValue('40');
-  await field(2, '重量').fill('70');
-  await field(2, '回数').fill('10');
-  await button('セット2 完了').click();
   await finish();
   await expect(page.getByText(/^0\.7\s*t$/)).toBeVisible();
 
   await button('開始').click();
   await expect(field(1, '重量')).toHaveAttribute('placeholder', '70');
   await button('セット1 ウォームアップ切替').click();
-  await button('セット2 ウォームアップ切替').click();
-  await expect(field(2, '重量')).toHaveAttribute('placeholder', '–');
-  await button('セット3 完了').click();
-  await expect(field(3, '重量')).toHaveValue('70');
-  await expect(field(3, '回数')).toHaveValue('10');
+  await button('セット1 ウォームアップ切替').click();
+  await expect(field('W2', '重量')).toHaveAttribute('placeholder', '–');
+  await button('セット1 完了').click();
+  await expect(field(1, '重量')).toHaveValue('70');
+  await expect(field(1, '回数')).toHaveValue('10');
 });
 
 test('前回のRIRを初期入力し、削除した空欄・明示した0・初期値を区別する', async ({ page }) => {
@@ -362,14 +389,14 @@ test('終了前に保存対象を確認し、入力に戻ってから完了分�
   await page.clock.setFixedTime(new Date('2026-01-01T00:00:00Z'));
   await page.goto('/');
   const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
-  const field = (i: number, name: string) =>
+  const field = (i: number | string, name: string) =>
     page.getByRole('textbox', { name: `バーベルベンチプレス セット${i} ${name}` });
   await tap('開始');
   await tap('セット1 ウォームアップ切替');
   for (const [i, weight] of ['40', '72.5'].entries()) {
-    await field(i + 1, '重量').fill(weight);
-    await field(i + 1, '回数').fill('8');
-    await tap(`セット${i + 1} 完了`);
+    await field(i === 0 ? 'W1' : 1, '重量').fill(weight);
+    await field(i === 0 ? 'W1' : 1, '回数').fill('8');
+    await tap(`セット${i === 0 ? 'W1' : 1} 完了`);
   }
   await page.clock.setFixedTime(new Date('2026-01-01T00:01:15Z'));
   await tap('終了');
@@ -379,13 +406,13 @@ test('終了前に保存対象を確認し、入力に戻ってから完了分�
   await expect(dialog).toContainText('580 kg');
   await expect(dialog.getByRole('alert')).toHaveCount(0);
   await tap('記録に戻る');
-  await field(3, '重量').fill('60');
-  await field(3, '回数').fill('5');
+  await field(2, '重量').fill('60');
+  await field(2, '回数').fill('5');
   await tap('終了');
   await expect(dialog.getByRole('alert')).toContainText('1セット');
   await tap('記録に戻る');
-  await expect(field(3, '重量')).toHaveValue('60');
-  await expect(field(3, '回数')).toHaveValue('5');
+  await expect(field(2, '重量')).toHaveValue('60');
+  await expect(field(2, '回数')).toHaveValue('5');
   await tap('トレーニングを終了');
   await expect(dialog).toContainText('580 kg');
   await page.clock.setFixedTime(new Date('2026-01-01T00:01:25Z'));
