@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   clock,
   cloneExercises,
+  copySetValues,
   dateLabel,
   initial,
   isState,
@@ -250,4 +251,17 @@ it('旧記録の候補は一意な場合に限り、開始元IDは改名後も�
   expect(recentRoutine(state)).toBe(r);
   state.routines.splice(1, 1);
   expect(recentRoutine(state)).toBeUndefined();
+});
+
+it('コピーは未入力の値と未編集のRIRだけを補い、区分をまたがない', () => {
+  const source = { ...newSet(), done: true, weight: '70', reps: '8', rir: '0' };
+  const target = { ...newSet(), weight: '0', rir: '2', rirPrefilled: true };
+  expect(copySetValues(target, source)).toEqual({ reps: '8', rir: '0', rirPrefilled: undefined });
+  expect(copySetValues({ ...target, rir: '', rirPrefilled: undefined }, source)).toEqual({
+    reps: '8',
+  });
+  expect(copySetValues(target, { ...source, rir: '' })).toEqual({ reps: '8' });
+  expect(copySetValues(target, { ...source, warmup: true })).toBeNull();
+  expect(copySetValues(target, { ...source, done: false })).toBeNull();
+  expect(copySetValues(source, source)).toBeNull();
 });
