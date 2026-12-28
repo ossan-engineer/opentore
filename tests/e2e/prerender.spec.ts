@@ -25,6 +25,7 @@ test('JS の取得前にホームを表示し、復元後も同じ見出しと�
   try {
     await expect(heading).toBeVisible();
     await expect(version).toBeInViewport({ ratio: 1 });
+    await expect(version.locator('..')).toHaveCSS('align-items', 'baseline');
     const versionBottom = await version.evaluate((el) => el.getBoundingClientRect().bottom);
     expect(
       await page.getByText('ローカル保存').evaluate((el) => el.getBoundingClientRect().top),
