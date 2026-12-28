@@ -69,3 +69,33 @@ test('自重の重量欄を案内し、0kgで完了した懸垂を保持する',
     .tap();
   await expect(p.getByRole('dialog')).toContainText('0 kg × 8');
 });
+
+test('直前と前回のコピーは入力値と休憩状態を守り、再読み込み後も残る', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/');
+  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  const field = (i: number, n: string) =>
+    page.getByRole('textbox', { name: `バーベルベンチプレス セット${i} ${n}` });
+  await tap('開始');
+  await field(1, '重量').fill('60');
+  await field(1, '回数').fill('8');
+  await field(1, 'RIR').fill('0');
+  await tap('セット1 完了');
+  await field(2, '重量').fill('65');
+  await tap('セット2 直前をコピー');
+  await expect(field(2, '重量')).toHaveValue('65');
+  await expect(field(2, '回数')).toHaveValue('8');
+  await expect(field(2, 'RIR')).toHaveValue('0');
+  await expect(page.getByLabel('タイマー停止')).toBeVisible();
+  await tap('終了');
+  await tap('保存して終了');
+  await tap('ホーム');
+  await tap('開始');
+  await tap('セット1 前回をコピー');
+  await waitForFirstSetSaved(page, { weight: '60', reps: '8', done: false });
+  await page.reload();
+  await expect(field(1, '重量')).toHaveValue('60');
+  await expect(field(1, '回数')).toHaveValue('8');
+  await expect(page.getByLabel('タイマー停止')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
