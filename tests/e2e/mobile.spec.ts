@@ -215,3 +215,56 @@ test('画面の下端までドラッグすると画面外の種目までスク�
     'バーベルベンチプレス',
   );
 });
+
+test('トレーニングの種目を画面外へドラッグしても入力とタイマーを維持し、元のルーティンは変えない', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 760 });
+  await page.goto('/');
+  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
+  await button('開始').tap();
+  const bench = 'バーベルベンチプレス';
+  const fly = 'ケーブルフライ';
+  const titles = page.getByTitle(/をドラッグして並べ替え$/);
+  const field = (name: string) => page.getByRole('textbox', { name, exact: true });
+  await field(`${bench}のメモ`).fill('確認用メモ');
+  await field(`${bench} セット1 重量`).fill('45');
+  await field(`${bench} セット1 回数`).fill('8');
+  await button('セット1 完了').tap();
+  await field(`${bench} セット2 重量`).fill('40');
+  await expect(button('タイマー停止')).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await titles.first().hover();
+  await page.mouse.down();
+  await page.mouse.move(120, 685);
+  await expect(page.getByText('2番目', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(titles.first()).toHaveText(bench);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const start = await titles.first().evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return { x: rect.left + 40, y: rect.top + 20 };
+  });
+  const session = await page.context().newCDPSession(page);
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchMove',
+    touchPoints: [{ x: 120, y: 685 }],
+  });
+  await expect(page.getByText('3番目', { exact: true })).toBeVisible();
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(titles.last()).toHaveText(bench);
+  await expect(page.getByText('3番目', { exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(titles.last()).toHaveText(bench);
+  await expect(titles.nth(1)).toHaveText(fly);
+  await expect(field(`${bench}のメモ`)).toHaveValue('確認用メモ');
+  await expect(field(`${bench} セット1 重量`)).toHaveValue('45');
+  await expect(field(`${bench} セット2 重量`)).toHaveValue('40');
+  await expect(button('セット1 完了解除')).toBeVisible();
+  await expect(button('タイマー停止')).toBeVisible();
+  await button('ルーティン').tap();
+  await button('胸を編集').tap();
+  await expect(page.getByRole('textbox', { name: '種目名' }).first()).toHaveValue(bench);
+});

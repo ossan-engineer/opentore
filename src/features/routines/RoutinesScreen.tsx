@@ -1,6 +1,5 @@
 import Add from '@mui/icons-material/Add';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
-import DragIndicator from '@mui/icons-material/DragIndicator';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import PlayArrow from '@mui/icons-material/PlayArrow';
 import {
@@ -19,9 +18,9 @@ import {
 } from '@mui/material';
 import { useState } from 'react';
 import { ExercisePicker } from '../../components/ExercisePicker';
+import { moveExercise, useExerciseDrag } from '../../components/useExerciseDrag';
 import { newSet, type Routine, type State, uid } from '../../models/model';
 import type { Confirmation, UpdateState } from '../types';
-import { useExerciseDrag } from './useExerciseDrag';
 
 const setCounts = Array.from({ length: 12 }, (_, index) => index + 1);
 function RoutineEditor({
@@ -37,25 +36,22 @@ function RoutineEditor({
 }) {
   const [draft, setDraft] = useState(routine);
   function move(from: number, to: number) {
-    if (from === to) return;
-    setDraft((r) => {
-      const exercises = [...r.exercises];
-      const [moved] = exercises.splice(from, 1);
-      exercises.splice(to, 0, moved);
-      return { ...r, exercises };
-    });
+    setDraft((r) => ({ ...r, exercises: moveExercise(r.exercises, from, to) }));
   }
-  const { content, drag, handle, cancel } = useExerciseDrag(move);
+  const { content, dragging, surface, cardStyle, overlay, cancel } = useExerciseDrag(
+    draft.exercises,
+    move,
+  );
   return (
     <Dialog
       open
-      onClose={drag ? cancel : onClose}
+      onClose={dragging ? cancel : onClose}
       fullWidth
       maxWidth="sm"
       sx={{ '& .MuiDialog-paper': { mx: 1.5, width: 'calc(100% - 24px)' } }}
     >
       <DialogTitle>ルーティンを編集</DialogTitle>
-      <DialogContent ref={content} sx={{ px: 2, userSelect: drag ? 'none' : undefined }}>
+      <DialogContent ref={content} sx={{ px: 2, userSelect: dragging ? 'none' : undefined }}>
         <Stack gap={2} sx={{ pt: 1 }}>
           <TextField
             label="ルーティン名"
@@ -63,19 +59,20 @@ function RoutineEditor({
             onChange={(e) => setDraft((r) => ({ ...r, name: e.target.value }))}
             fullWidth
           />
+          {draft.exercises.length > 1 && (
+            <Typography variant="caption" color="text.secondary">
+              カードの余白をドラッグして並べ替え
+            </Typography>
+          )}
           {draft.exercises.map((e, i) => (
             <Card
               key={e.id}
               data-exercise=""
-              sx={{
-                p: 1.5,
-                opacity: drag?.from === i ? 0.55 : 1,
-                boxShadow:
-                  drag?.to === i && drag.from !== i
-                    ? (theme) => `0 ${drag.from < i ? 5 : -5}px 0 ${theme.palette.primary.main}`
-                    : undefined,
-              }}
+              sx={{ p: 1.5, position: 'relative', ...cardStyle(i) }}
             >
+              {draft.exercises.length > 1 && (
+                <Box {...surface(i)} sx={{ position: 'absolute', inset: 0 }} />
+              )}
               <Stack direction="row" alignItems="center" gap={1}>
                 <TextField
                   fullWidth
@@ -103,27 +100,8 @@ function RoutineEditor({
                 direction="row"
                 alignItems="center"
                 justifyContent="space-between"
-                sx={{ mt: 2, flexWrap: 'wrap', gap: 1 }}
+                sx={{ mt: draft.exercises.length > 1 ? 4 : 2, flexWrap: 'wrap', gap: 1 }}
               >
-                {draft.exercises.length > 1 && (
-                  <Box
-                    component="span"
-                    title={`${e.name}をドラッグして並べ替え`}
-                    {...handle(i)}
-                    sx={{
-                      display: 'grid',
-                      placeItems: 'center',
-                      width: 44,
-                      height: 44,
-                      color: 'text.secondary',
-                      touchAction: 'none',
-                      userSelect: 'none',
-                      cursor: drag ? 'grabbing' : 'grab',
-                    }}
-                  >
-                    <DragIndicator />
-                  </Box>
-                )}
                 <TextField
                   select
                   label="順番"
@@ -177,6 +155,7 @@ function RoutineEditor({
           />
         </Stack>
       </DialogContent>
+      {overlay}
       <DialogActions>
         <Button onClick={onClose}>キャンセル</Button>
         <Button
