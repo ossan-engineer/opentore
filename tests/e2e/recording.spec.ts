@@ -34,16 +34,29 @@ test('前回メモは明示的にコピーしたときだけ入力する', async
   await button('開始').click();
 
   const note = page.getByRole('textbox', { name: 'バーベルベンチプレスのメモ' });
+  const add = button('バーベルベンチプレスのメモを追加');
+  await expect(note).toHaveCount(0);
+  await add.tap();
+  await expect(note).toBeFocused();
+  await button('バーベルベンチプレスのメモを閉じる').tap();
+  await expect(note).toHaveCount(0);
+  await add.tap();
   await note.fill('肩を下げる');
   await field(1, '重量').fill('50');
   await field(1, '回数').fill('8');
   for (const n of ['セット1 完了', '終了', '保存して終了', 'ホーム', '開始'])
     await button(n).click();
   await expect(page.getByText('肩を下げる')).toBeVisible();
-  await expect(note).toHaveValue('');
+  await expect(note).toHaveCount(0);
   await button('今回のメモにコピー').click();
   await expect(note).toHaveValue('肩を下げる');
   await expect(button('今回のメモにコピー')).toBeHidden();
+  await note.clear();
+  await expect(note).toBeFocused();
+  await note.fill('胸を張る');
+  await button('バーベルベンチプレスを折りたたむ').tap();
+  await button('バーベルベンチプレスを開く').tap();
+  await expect(note).toHaveValue('胸を張る');
 });
 test('自重の重量欄を案内し、0kgで完了した懸垂を保持する', async ({ page: p }) => {
   await p.goto('/');

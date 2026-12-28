@@ -80,6 +80,7 @@ export const WorkoutScreen = ({
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const total = active.exercises.reduce((count, e) => count + e.sets.length, 0);
   const completed = setCount(active);
+  const [editingNote, setEditingNote] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [focused, setFocused] = useState<{ id: string; key: keyof typeof correctionErrors } | null>(
     null,
@@ -511,17 +512,21 @@ export const WorkoutScreen = ({
                         )}
                       </Box>
                     )}
-                    <TextField
-                      fullWidth
-                      placeholder="メモ（フォーム、可動域など）"
-                      value={e.note}
-                      onChange={(ev) =>
-                        modifyExercise(e.id, (x) => ({ ...x, note: ev.target.value }))
-                      }
-                      variant="standard"
-                      sx={{ mb: 1.5 }}
-                      inputProps={{ 'aria-label': `${e.name}のメモ` }}
-                    />
+                    {(e.note || editingNote === e.id) && (
+                      <TextField
+                        fullWidth
+                        autoFocus={!e.note}
+                        onFocus={() => setEditingNote(e.id)}
+                        placeholder="メモ（フォーム、可動域など）"
+                        value={e.note}
+                        onChange={(ev) =>
+                          modifyExercise(e.id, (x) => ({ ...x, note: ev.target.value }))
+                        }
+                        variant="standard"
+                        sx={{ mb: 1.5 }}
+                        inputProps={{ 'aria-label': `${e.name}のメモ` }}
+                      />
+                    )}
                     <Box className="setGrid" sx={{ mb: 0.5 }}>
                       {['SET', 'kg', 'Reps', 'RIR', '完了'].map((t) => (
                         <Typography key={t} sx={labelStyle}>
@@ -704,25 +709,37 @@ export const WorkoutScreen = ({
                       );
                     })}
                     {undoAt(e.id, e.sets.length)}
-                    <Button
-                      fullWidth
-                      startIcon={<Add />}
-                      onClick={() =>
-                        changeSetOrder(e.id, (x) => ({
-                          ...x,
-                          sets: [
-                            ...x.sets,
-                            {
-                              ...newSet(),
-                              warmup: x.sets.at(-1)?.warmup ?? false,
-                              rirPrefilled: true,
-                            },
-                          ],
-                        }))
-                      }
-                    >
-                      セットを追加
-                    </Button>
+                    <Stack direction="row" gap={1}>
+                      <Button
+                        sx={{ flex: 1 }}
+                        startIcon={<Add />}
+                        onClick={() =>
+                          changeSetOrder(e.id, (x) => ({
+                            ...x,
+                            sets: [
+                              ...x.sets,
+                              {
+                                ...newSet(),
+                                warmup: x.sets.at(-1)?.warmup ?? false,
+                                rirPrefilled: true,
+                              },
+                            ],
+                          }))
+                        }
+                      >
+                        セットを追加
+                      </Button>
+                      {!e.note && (
+                        <Button
+                          aria-label={`${e.name}のメモを${editingNote === e.id ? '閉じる' : '追加'}`}
+                          aria-expanded={editingNote === e.id}
+                          onClick={() => setEditingNote(editingNote === e.id ? null : e.id)}
+                          sx={{ minHeight: 44 }}
+                        >
+                          {editingNote === e.id ? '閉じる' : 'メモ'}
+                        </Button>
+                      )}
+                    </Stack>
                     {next && (
                       <Button
                         variant="outlined"

@@ -324,6 +324,7 @@ test('トレーニングの種目を画面外へドラッグしても入力と�
   await button(`${fly}を折りたたむ`).tap();
   const titles = page.getByTitle(/をドラッグして並べ替え$/);
   const field = (name: string) => page.getByRole('textbox', { name, exact: true });
+  await button(`${bench}のメモを追加`).tap();
   await field(`${bench}のメモ`).fill('確認用メモ');
   await field(`${bench} セット1 重量`).fill('45');
   await field(`${bench} セット1 回数`).fill('8');
@@ -417,6 +418,7 @@ test('長押しによる選択メニューをドラッグ面だけで抑え、�
   }
   await tap('開始');
   const memo = `${name}のメモ`;
+  await tap(`${memo}を追加`);
   await page.getByRole('textbox', { name: memo }).fill('確認用メモ');
   await checkSelection(memo, '確認用メモ');
   await tap('ルーティン');
