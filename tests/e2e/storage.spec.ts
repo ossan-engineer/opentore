@@ -31,7 +31,8 @@ test('休憩タイマーのオフを保持し、バックアップから復元�
   await button('設定').click();
   await expect(enabled).not.toBeChecked();
   await button('ホーム').click();
-  await expect(page.getByText('休憩タイマー', { exact: true })).toHaveCount(0);
+  await expect(button('休憩タイマーを開始')).toHaveCount(0);
+  await expect(page.getByRole('timer')).toHaveCount(0);
   await page.getByRole('textbox', { name: 'バーベルベンチプレス セット2 重量' }).fill('40');
   await page.getByRole('textbox', { name: 'バーベルベンチプレス セット2 回数' }).fill('8');
   await button('セット2 完了').click();
