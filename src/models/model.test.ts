@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   adjustRest,
+  adjustSetValue,
   clock,
   cloneExercises,
   copySetValues,
@@ -273,4 +274,15 @@ it('休憩は残り0秒まで短縮し、終了後の延長は現在から15秒�
   expect(adjustRest(rest, 15, 10000)).toEqual({ end: 75000, duration: 75 });
   expect(adjustRest(rest, -15, 55000)).toEqual({ end: 55000, duration: 55 });
   expect(adjustRest(rest, 15, 65000)).toEqual({ end: 80000, duration: 15 });
+});
+
+it('増減は小数を保ち、重量0と回数1を下回らず不正値は変更しない', () => {
+  expect(adjustSetValue('62.75', -2.5)).toBe('60.25');
+  expect(adjustSetValue('0.1', 5)).toBe('5.1');
+  expect(adjustSetValue('1.2', -5)).toBe('0');
+  expect(adjustSetValue('', 2.5)).toBe('2.5');
+  expect(adjustSetValue('1', -1)).toBe('1');
+  expect(adjustSetValue('8', 1)).toBe('9');
+  expect(adjustSetValue('8.5', 1)).toBeNull();
+  expect(adjustSetValue('abc', 5)).toBeNull();
 });

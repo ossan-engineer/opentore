@@ -26,6 +26,7 @@ import { Metric } from '../../components/Metric';
 import { moveExercise, useExerciseDrag } from '../../components/useExerciseDrag';
 import {
   adjustRest,
+  adjustSetValue,
   clock,
   copySetValues,
   type Exercise,
@@ -76,9 +77,11 @@ export function WorkoutScreen({
   setTab: (tab: 'history') => void;
 }) {
   const [helpOpen, setHelpOpen] = useState(false);
-  const [focusedSet, setFocusedSet] = useState<string | null>(null);
+  const [focused, setFocused] = useState<{ id: string; key: keyof typeof correctionErrors } | null>(
+    null,
+  );
   const currentSet =
-    focusedSet ?? active.exercises.flatMap((e) => e.sets).find((set) => !set.done)?.id;
+    focused?.id ?? active.exercises.flatMap((e) => e.sets).find((set) => !set.done)?.id;
   const [showSetDelete, setShowSetDelete] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [removed, setRemoved] = useState<{
@@ -268,7 +271,18 @@ export function WorkoutScreen({
   return (
     <>
       {overlay}
-      <Stack ref={content} gap={2}>
+      <Stack
+        ref={content}
+        gap={2}
+        // blurでボタンを消すと、タップ中に後続の行が移動してクリックが届かない。
+        onClickCapture={(event) => {
+          if (event.target instanceof Element && !event.target.closest('.numeric, [data-adjust]'))
+            setFocused(null);
+        }}
+        onKeyDownCapture={(event) => {
+          if (event.key === 'Tab' || event.key === 'Escape') setFocused(null);
+        }}
+      >
         <Card sx={{ p: 2 }}>
           <TextField
             fullWidth
@@ -481,6 +495,7 @@ export function WorkoutScreen({
                     )
                   );
                 };
+                const adjustKey = focused?.id === s.id ? focused.key : null;
                 const removeSet = () => {
                   setRemoved({ exerciseId: e.id, index: i, entry: s, label });
                   changeSetOrder(e.id, (x) => ({
@@ -555,9 +570,8 @@ export function WorkoutScreen({
                                 : { [key]: value },
                             );
                           }}
-                          onFocus={() => setFocusedSet(s.id)}
+                          onFocus={() => setFocused({ id: s.id, key })}
                           onBlur={() => {
-                            setFocusedSet(null);
                             if (!s.done || error?.key !== key) return;
                             setInvalid(null);
                             setToast('入力が無効なため、直前の値に戻しました');
@@ -581,6 +595,51 @@ export function WorkoutScreen({
                         <Check fontSize="small" />
                       </IconButton>
                     </SwipeableSetRow>
+                    {adjustKey && adjustKey !== 'rir' && (
+                      <Stack
+                        direction="row"
+                        gap={0.5}
+                        sx={{ mt: 0.5 }}
+                        data-adjust=""
+                        role="group"
+                        aria-label={adjustKey === 'weight' ? '重量を調整' : '回数を調整'}
+                      >
+                        {(adjustKey === 'weight'
+                          ? ([-5, -2.5, 2.5, 5] as const)
+                          : ([-1, 1] as const)
+                        ).map((step) => {
+                          const value = adjustSetValue(s[adjustKey] || p?.[adjustKey] || '', step);
+                          return (
+                            <Button
+                              key={step}
+                              variant="outlined"
+                              size="small"
+                              sx={{
+                                flex: 1,
+                                minWidth: 0,
+                                px: 0,
+                                minHeight: 44,
+                                whiteSpace: 'nowrap',
+                              }}
+                              disabled={
+                                value === null || value === s[adjustKey] || error?.key === adjustKey
+                              }
+                              onMouseDown={(event) => event.preventDefault()}
+                              onClick={() => {
+                                if (value !== null) {
+                                  setInvalid(null);
+                                  modifySet(e.id, s.id, { [adjustKey]: value });
+                                }
+                              }}
+                            >
+                              {step > 0 ? '+' : '−'}
+                              {Math.abs(step)}
+                              {adjustKey === 'weight' ? 'kg' : '回'}
+                            </Button>
+                          );
+                        })}
+                      </Stack>
+                    )}
                     {showSetDelete && (
                       <Button color="error" onClick={removeSet}>
                         セット{label}を削除
