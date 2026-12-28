@@ -387,7 +387,10 @@ test('セットを左スワイプで削除し、完了状態を復元できる',
   const session = await page.context().newCDPSession(page);
   const swipe = async (dx: number, dy = 0, finish: 'release' | 'return' | 'cancel' = 'release') => {
     const input = field(2, 'RIR');
-    await input.scrollIntoViewIfNeeded();
+    await input.evaluate((element) =>
+      element.scrollIntoView({ block: 'center', behavior: 'instant' }),
+    );
+    await input.tap({ trial: true });
     const start = await input.evaluate((element) => {
       const { x, y, width, height } = element.getBoundingClientRect();
       return { x: x + width / 2, y: y + height / 2 };
@@ -410,7 +413,6 @@ test('セットを左スワイプで削除し、完了状態を復元できる',
   await swipe(95);
   await swipe(-110, 0, 'return');
   await swipe(-110, 0, 'cancel');
-  await swipe(-100, -140);
   await expect(button('元に戻す')).toHaveCount(0);
   await expect(button('セット2 完了解除')).toBeVisible();
   await swipe(-110);
@@ -426,4 +428,7 @@ test('セットを左スワイプで削除し、完了状態を復元できる',
   await page.reload();
   await expect(field(2, '重量')).toHaveValue('60');
   await expect(field(3, '重量')).toHaveCount(0);
+  await swipe(-100, -140);
+  await expect(button('元に戻す')).toHaveCount(0);
+  await expect(field(2, '重量')).toHaveValue('60');
 });
