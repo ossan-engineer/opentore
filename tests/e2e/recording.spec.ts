@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { waitForFirstSetSaved } from './persistence';
 
-test('直前の重量だけを空欄に適用できる', async ({ page }) => {
+test('直前と同じは現在の行だけに表示し、自重の0kgと手入力のRIRを保持する', async ({ page }) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
   const field = (i: number, n: string) =>
     page.getByRole('textbox', { name: `バーベルベンチプレス セット${i} ${n}` });
@@ -12,14 +12,18 @@ test('直前の重量だけを空欄に適用できる', async ({ page }) => {
   await field(1, '回数').fill('8');
   await field(1, 'RIR').fill('2');
   await button('セット1 完了').click();
-  const use = button('直前の重量 70kg を使う');
+  const use = button('セット2 直前と同じ');
   await expect(use).toBeVisible();
-  await field(2, '重量').fill('0');
+  await expect(page.getByText(/直前の重量/)).toHaveCount(0);
+  await field(3, '回数').focus();
   await expect(use).toBeHidden();
-  await field(2, '重量').clear();
+  await field(2, '重量').fill('0');
+  await field(2, 'RIR').fill('1');
   await use.click();
-  await expect(field(2, '重量')).toHaveValue('70');
-  for (const key of ['回数', 'RIR']) await expect(field(2, key)).toHaveValue('');
+  await expect(field(2, '重量')).toHaveValue('0');
+  await expect(field(2, '回数')).toHaveValue('8');
+  await expect(field(2, 'RIR')).toHaveValue('1');
+  await expect(use).toBeHidden();
 });
 
 test('前回メモは明示的にコピーしたときだけ入力する', async ({ page }) => {
@@ -70,7 +74,9 @@ test('自重の重量欄を案内し、0kgで完了した懸垂を保持する',
   await expect(p.getByRole('dialog')).toContainText('0 kg × 8');
 });
 
-test('直前と前回のコピーは入力値と休憩状態を守り、再読み込み後も残る', async ({ page }) => {
+test('直前のコピーと前回値での完了は入力値と休憩状態を守り、再読み込み後も残る', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/');
   const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
@@ -82,7 +88,7 @@ test('直前と前回のコピーは入力値と休憩状態を守り、再読�
   await field(1, 'RIR').fill('0');
   await tap('セット1 完了');
   await field(2, '重量').fill('65');
-  await tap('セット2 直前をコピー');
+  await tap('セット2 直前と同じ');
   await expect(field(2, '重量')).toHaveValue('65');
   await expect(field(2, '回数')).toHaveValue('8');
   await expect(field(2, 'RIR')).toHaveValue('0');
@@ -91,12 +97,15 @@ test('直前と前回のコピーは入力値と休憩状態を守り、再読�
   await tap('保存して終了');
   await tap('ホーム');
   await tap('開始');
-  await tap('セット1 前回をコピー');
-  await waitForFirstSetSaved(page, { weight: '60', reps: '8', done: false });
+  await expect(page.getByText('前回をコピー')).toHaveCount(0);
+  await expect(field(1, '重量')).toHaveValue('');
+  await expect(field(1, '回数')).toHaveValue('');
+  await tap('セット1 完了');
+  await waitForFirstSetSaved(page, { weight: '60', reps: '8', done: true });
   await page.reload();
   await expect(field(1, '重量')).toHaveValue('60');
   await expect(field(1, '回数')).toHaveValue('8');
-  await expect(page.getByLabel('タイマー停止')).toHaveCount(0);
+  await expect(page.getByLabel('タイマー停止')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 

@@ -539,21 +539,7 @@ export const WorkoutScreen = ({
                       const p = prev[i];
                       const label = setLabels(e.sets)[i];
                       const last = e.sets[i - 1];
-                      const copyButton = (source: SetEntry | undefined, name: string) => {
-                        const patch = source && copySetValues(s, source);
-                        return (
-                          patch && (
-                            <Button
-                              size="small"
-                              sx={{ minHeight: 44 }}
-                              aria-label={`セット${label} ${name}`}
-                              onClick={() => modifySet(e.id, s.id, patch)}
-                            >
-                              {name}
-                            </Button>
-                          )
-                        );
-                      };
+                      const patch = currentSet === s.id && last ? copySetValues(s, last) : null;
                       const adjustKey = focused?.id === s.id ? focused.key : null;
                       const removeSet = () => {
                         setRemoved({ exerciseId: e.id, index: i, entry: s, label });
@@ -567,18 +553,16 @@ export const WorkoutScreen = ({
                       return (
                         <Box key={s.id} data-set="" sx={{ mb: 0.65 }}>
                           {undoAt(e.id, i)}
-                          <Stack direction="row" flexWrap="wrap">
-                            {copyButton(p, '前回をコピー')}
-                            {copyButton(last, '直前をコピー')}
-                            {!s.done && !s.weight && last?.done && s.warmup === last.warmup && (
-                              <Button
-                                size="small"
-                                onClick={() => modifySet(e.id, s.id, { weight: last.weight })}
-                              >
-                                直前の重量 {last.weight}kg を使う
-                              </Button>
-                            )}
-                          </Stack>
+                          {patch && (
+                            <Button
+                              size="small"
+                              sx={{ minHeight: 44 }}
+                              aria-label={`セット${label} 直前と同じ`}
+                              onClick={() => modifySet(e.id, s.id, patch)}
+                            >
+                              直前と同じ
+                            </Button>
+                          )}
                           {p && !s.done && (
                             <Box className="previousRow">
                               <span>{p.warmup ? '前回W' : '前回'}</span>
