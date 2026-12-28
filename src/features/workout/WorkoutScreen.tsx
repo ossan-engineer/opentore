@@ -45,6 +45,7 @@ import {
   volume,
   type Workout,
 } from '../../models/model';
+import { startRest, updateSet } from '../../models/setUpdates';
 import type { Confirmation, UpdateState } from '../types';
 import { SwipeableSetRow } from './SwipeableSetRow';
 import { ElapsedTime, RestTimer, WorkoutClock } from './WorkoutTimers';
@@ -115,10 +116,7 @@ export const WorkoutScreen = ({
   const changeSetOrder = (id: string, fn: (e: Exercise) => Exercise) =>
     modifyExercise(id, (e) => prefillRir(fn(e), state.history));
   const modifySet = (eid: string, sid: string, patch: Partial<SetEntry>) =>
-    (patch.warmup === undefined ? modifyExercise : changeSetOrder)(eid, (e) => ({
-      ...e,
-      sets: e.sets.map((s) => (s.id === sid ? { ...s, ...patch } : s)),
-    }));
+    update((s) => updateSet(s, eid, sid, patch, Date.now()));
   const undoAt = (exerciseId: string, index: number) => {
     if (removed?.exerciseId !== exerciseId || removed.index !== index) return null;
     const restore = () => {
@@ -144,33 +142,6 @@ export const WorkoutScreen = ({
         </IconButton>
       </Stack>
     );
-  };
-  const toggleSet = (eid: string, entry: SetEntry, completion: SetEntry | null) => {
-    if (entry.done) {
-      modifySet(eid, entry.id, { done: false });
-      return;
-    }
-    if (!completion) return;
-    update((s) => ({
-      ...s,
-      active: s.active
-        ? {
-            ...s.active,
-            exercises: s.active.exercises.map((e) =>
-              e.id === eid
-                ? {
-                    ...e,
-                    sets: e.sets.map((x) => (x.id === entry.id ? completion : x)),
-                  }
-                : e,
-            ),
-          }
-        : null,
-      rest:
-        s.restEnabled === false
-          ? null
-          : { end: Date.now() + s.restSeconds * 1000, duration: s.restSeconds },
-    }));
   };
   const finish = () => {
     if (!active || setCount(active) === 0) {
@@ -299,7 +270,7 @@ export const WorkoutScreen = ({
                   onClick={() =>
                     update((s) => ({
                       ...s,
-                      rest: { end: Date.now() + s.restSeconds * 1000, duration: s.restSeconds },
+                      rest: startRest(s, Date.now()),
                     }))
                   }
                 >
@@ -621,7 +592,10 @@ export const WorkoutScreen = ({
                             <IconButton
                               aria-label={`セット${label}${s.done ? ' 完了解除' : ' 完了'}`}
                               disabled={!s.done && !completion}
-                              onClick={() => toggleSet(e.id, s, completion)}
+                              onClick={() => {
+                                if (s.done) modifySet(e.id, s.id, { done: false });
+                                else if (completion) modifySet(e.id, s.id, completion);
+                              }}
                               sx={{
                                 bgcolor: s.done ? 'primary.main' : 'background.paper',
                                 color: s.done ? 'primary.contrastText' : 'primary.main',
