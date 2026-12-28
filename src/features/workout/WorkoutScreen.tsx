@@ -13,11 +13,12 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControlLabel,
+  Divider,
   IconButton,
   LinearProgress,
+  Menu,
+  MenuItem,
   Stack,
-  Switch,
   TextField,
   Typography,
 } from '@mui/material';
@@ -88,7 +89,7 @@ export const WorkoutScreen = ({
   );
   const currentSet =
     focused?.id ?? active.exercises.flatMap((e) => e.sets).find((set) => !set.done)?.id;
-  const [showSetDelete, setShowSetDelete] = useState(false);
+  const [deleteMenu, setDeleteMenu] = useState<{ id: string; anchor: HTMLElement } | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [removed, setRemoved] = useState<{
     exerciseId: string;
@@ -416,6 +417,13 @@ export const WorkoutScreen = ({
                   item.sets.some((set) => !set.done),
                 )
               : undefined;
+          const labels = setLabels(e.sets);
+          const removeSet = (index: number) => {
+            const entry = e.sets[index];
+            if (closed) setCollapsed((ids) => ids.filter((id) => id !== e.id));
+            setRemoved({ exerciseId: e.id, index, entry, label: labels[index] });
+            changeSetOrder(e.id, (x) => ({ ...x, sets: x.sets.filter((y) => y.id !== entry.id) }));
+          };
           const heading = (
             <Stack
               data-drag-heading=""
@@ -462,23 +470,54 @@ export const WorkoutScreen = ({
                 <HelpOutline />
               </IconButton>
               <IconButton
-                size="small"
-                aria-label={`${e.name}を削除`}
-                onClick={() =>
-                  setConfirm({
-                    title: '種目を削除しますか？',
-                    actionLabel: '削除する',
-                    body: e.name,
-                    action: () =>
-                      changeActive((w) => ({
-                        ...w,
-                        exercises: w.exercises.filter((x) => x.id !== e.id),
-                      })),
-                  })
-                }
+                aria-label={`${e.name}の削除メニュー`}
+                aria-haspopup="menu"
+                aria-expanded={deleteMenu?.id === e.id}
+                sx={{ width: 44, height: 44 }}
+                onClick={(event) => setDeleteMenu({ id: e.id, anchor: event.currentTarget })}
               >
                 <DeleteOutline fontSize="small" />
               </IconButton>
+              {deleteMenu?.id === e.id && (
+                <Menu
+                  open
+                  anchorEl={deleteMenu.anchor}
+                  onClose={() => setDeleteMenu(null)}
+                  slotProps={{ list: { 'aria-label': `${e.name}の削除` } }}
+                >
+                  {e.sets.map((entry, index) => (
+                    <MenuItem
+                      key={entry.id}
+                      onClick={() => {
+                        setDeleteMenu(null);
+                        removeSet(index);
+                      }}
+                    >
+                      セット{labels[index]}を削除
+                    </MenuItem>
+                  ))}
+                  {e.sets.length > 0 && <Divider />}
+                  <MenuItem
+                    sx={{ color: 'error.main' }}
+                    onClick={() => {
+                      setDeleteMenu(null);
+
+                      setConfirm({
+                        title: '種目を削除しますか？',
+                        actionLabel: '削除する',
+                        body: e.name,
+                        action: () =>
+                          changeActive((w) => ({
+                            ...w,
+                            exercises: w.exercises.filter((x) => x.id !== e.id),
+                          })),
+                      });
+                    }}
+                  >
+                    種目を削除
+                  </MenuItem>
+                </Menu>
+              )}
             </Stack>
           );
           return (
@@ -535,17 +574,10 @@ export const WorkoutScreen = ({
                     {e.sets.map((s, i) => {
                       const p = prev[i];
                       const completion = s.done ? null : setForCompletion(s, p);
-                      const label = setLabels(e.sets)[i];
+                      const label = labels[i];
                       const last = e.sets[i - 1];
                       const patch = currentSet === s.id && last ? copySetValues(s, last) : null;
                       const adjustKey = focused?.id === s.id ? focused.key : null;
-                      const removeSet = () => {
-                        setRemoved({ exerciseId: e.id, index: i, entry: s, label });
-                        changeSetOrder(e.id, (x) => ({
-                          ...x,
-                          sets: x.sets.filter((y) => y.id !== s.id),
-                        }));
-                      };
                       const error =
                         invalid?.exerciseId === e.id && invalid.setId === s.id ? invalid : null;
                       return (
@@ -573,7 +605,7 @@ export const WorkoutScreen = ({
                           <SwipeableSetRow
                             current={currentSet === s.id}
                             done={s.done}
-                            onDelete={removeSet}
+                            onDelete={() => removeSet(i)}
                           >
                             <Button
                               size="small"
@@ -703,11 +735,6 @@ export const WorkoutScreen = ({
                               })}
                             </Stack>
                           )}
-                          {showSetDelete && (
-                            <Button color="error" onClick={removeSet}>
-                              セット{label}を削除
-                            </Button>
-                          )}
                           {error && (
                             <Typography
                               id={`error-${s.id}`}
@@ -789,24 +816,9 @@ export const WorkoutScreen = ({
         <Button fullWidth variant="contained" onClick={finish}>
           トレーニングを終了
         </Button>
-        <details>
-          <Box component="summary" sx={{ cursor: 'pointer', color: 'text.secondary', py: 1 }}>
-            その他の操作
-          </Box>
-          <FormControlLabel
-            sx={{ display: 'flex' }}
-            control={
-              <Switch
-                checked={showSetDelete}
-                onChange={(_, checked) => setShowSetDelete(checked)}
-              />
-            }
-            label="セットの削除ボタンを表示"
-          />
-          <Button color="error" onClick={discard}>
-            トレーニングを破棄
-          </Button>
-        </details>
+        <Button color="error" size="small" sx={{ alignSelf: 'center', mt: -1 }} onClick={discard}>
+          トレーニングを破棄
+        </Button>
       </Stack>
       <Dialog open={helpOpen} onClose={() => setHelpOpen(false)} aria-labelledby="set-help-title">
         <DialogTitle id="set-help-title">セット入力のヘルプ</DialogTitle>
@@ -820,7 +832,7 @@ export const WorkoutScreen = ({
             </Typography>
             <Typography>自重の場合は重量に0kgを入力してください。</Typography>
             <Typography>
-              セット行を左にスワイプすると削除できます。「その他の操作」から削除ボタンも表示できます。
+              セット行を左にスワイプすると削除できます。種目名の横のごみ箱から削除するセットを選ぶこともできます。
             </Typography>
             {active.exercises.length > 1 && (
               <Typography>

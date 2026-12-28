@@ -112,7 +112,6 @@ test('create and edit routine, custom exercise, export backup', async ({ page })
   const backupPath = await exported.path();
   if (!backupPath) throw new Error('Missing backup file');
   await page.getByRole('button', { name: 'ホーム', exact: true }).click();
-  await page.getByText('その他の操作').click();
   await page.getByRole('button', { name: 'トレーニングを破棄' }).click();
   await page.getByRole('button', { name: '破棄する', exact: true }).click();
   await page.getByRole('button', { name: '設定', exact: true }).click();
@@ -323,10 +322,8 @@ test('ウォームアップを除いて番号を振り、履歴にも反映す�
   await expect(button('セット1 ウォームアップ切替')).toHaveText('1');
   await button('セット2 ウォームアップ切替').click();
   await expect(button('セットW2 ウォームアップ切替')).toHaveText('W');
-  await page.getByText('その他の操作').click();
-  await page.getByLabel('セットの削除ボタンを表示').check();
-  await page.getByText('その他の操作').click();
-  await button('セットW2を削除').click();
+  await button('バーベルベンチプレスの削除メニュー').click();
+  await page.getByRole('menuitem', { name: 'セットW2を削除' }).click();
   await button('元に戻す').click();
   await expect(button('セットW2 ウォームアップ切替')).toHaveText('W');
   for (const label of ['W1', '1']) {
