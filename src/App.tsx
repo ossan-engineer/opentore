@@ -19,6 +19,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { PullToRefresh } from './components/PullToRefresh';
 import { loadState, saveState } from './db/db';
 import { clearPending, recoverPending, rememberPending } from './db/pending';
 import { HistoryScreen } from './features/history/HistoryScreen';
@@ -56,6 +57,11 @@ export default function App() {
   const latest = useRef<State | null>(null);
   const persisted = useRef<State | null>(null);
   const queue = useRef<Promise<void>>(Promise.resolve());
+  const refresh = useCallback(async () => {
+    await queue.current;
+    // 保存失敗時や待機中に新たな入力があった場合は画面を維持する。
+    if (persisted.current === latest.current) window.location.reload();
+  }, []);
   const timerAlert = useRef<number | null>(null);
   const update = useCallback((fn: (s: State) => State, onSaved?: () => void) => {
     if (!latest.current) return;
@@ -140,9 +146,11 @@ export default function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <Box
+      <PullToRefresh
+        onRefresh={refresh}
         sx={{
           maxWidth: 660,
+          minHeight: '100dvh',
           mx: 'auto',
           px: { xs: 2, sm: 3 },
           pb: 'calc(110px + env(safe-area-inset-bottom))',
@@ -227,7 +235,7 @@ export default function App() {
         {tab === 'settings' && (
           <SettingsScreen state={state} latest={latest} update={update} setToast={setToast} />
         )}
-      </Box>
+      </PullToRefresh>
       <Box
         component="nav"
         aria-label="メインナビゲーション"

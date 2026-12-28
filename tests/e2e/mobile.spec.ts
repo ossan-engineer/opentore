@@ -215,3 +215,42 @@ test('画面の下端までドラッグすると画面外の種目までスク�
     'バーベルベンチプレス',
   );
 });
+
+test('画面上端で十分に引いて離したときだけ更新し、進行中の記録を復元する', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '開始', exact: true }).first().tap();
+  const weight = page.getByRole('textbox', {
+    name: 'バーベルベンチプレス セット1 重量',
+    exact: true,
+  });
+  await weight.fill('47');
+  await weight.blur();
+  const session = await page.context().newCDPSession(page);
+  const pull = async (distance: number) => {
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: 50, y: 36 }],
+    });
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: 50, y: 36 + distance }],
+    });
+  };
+  const release = () =>
+    session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await pull(60);
+  await expect(page.getByText('下に引いて更新')).toBeVisible();
+  await release();
+  await expect(page.getByText('下に引いて更新')).toBeHidden();
+  await pull(130);
+  await expect(page.getByText('離して更新')).toBeVisible();
+  await session.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+  await expect(page.getByText('離して更新')).toBeHidden();
+  await pull(130);
+  await expect(page.getByText('離して更新')).toBeVisible();
+  await Promise.all([
+    page.waitForEvent('framenavigated', (frame) => frame === page.mainFrame()),
+    release(),
+  ]);
+  await expect(weight).toHaveValue('47');
+});
