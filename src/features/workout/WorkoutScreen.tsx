@@ -306,6 +306,21 @@ export const WorkoutScreen = ({
               onChange={(e) => changeActive((w) => ({ ...w, name: e.target.value }))}
               inputProps={{ maxLength: 100 }}
             />
+            {state.restEnabled !== false && !state.rest && (
+              <IconButton
+                aria-label="休憩タイマーを開始"
+                title={`休憩タイマーを開始（${clock(state.restSeconds)}）`}
+                sx={{ width: 44, height: 44, color: 'primary.main' }}
+                onClick={() =>
+                  update((s) => ({
+                    ...s,
+                    rest: { end: Date.now() + s.restSeconds * 1000, duration: s.restSeconds },
+                  }))
+                }
+              >
+                <TimerOutlined />
+              </IconButton>
+            )}
             <Button variant="contained" onClick={finish}>
               終了
             </Button>
@@ -338,7 +353,7 @@ export const WorkoutScreen = ({
             sx={{ mt: 0.75, borderRadius: 4 }}
           />
         </Card>
-        {state.restEnabled !== false && (
+        {state.restEnabled !== false && state.rest && (
           <Box
             ref={timer}
             data-rest-timer=""
@@ -356,74 +371,50 @@ export const WorkoutScreen = ({
           >
             <Stack direction="row" alignItems="center" gap={0.5}>
               <TimerOutlined fontSize="small" />
-              {!state.rest && (
-                <Typography variant="caption" sx={{ color: '#b7c9c0' }}>
-                  休憩タイマー
-                </Typography>
-              )}
               <Typography
                 role="timer"
                 aria-label="残り休憩時間"
                 className="mono"
                 sx={{ flex: 1, fontSize: 20, lineHeight: 1.15, fontWeight: 800 }}
               >
-                {clock(state.rest ? remain : state.restSeconds)}
+                {clock(remain)}
               </Typography>
-              {state.rest ? (
-                <>
-                  {([-15, 15] as const).map((seconds) => (
-                    <Button
-                      key={seconds}
-                      size="small"
-                      disabled={seconds < 0 && !remain}
-                      sx={{
-                        minWidth: 48,
-                        px: 0.5,
-                        color: '#d4fa81',
-                        '&.Mui-disabled': { color: '#94a49e' },
-                      }}
-                      onClick={() =>
-                        update((s) => ({
-                          ...s,
-                          rest: s.rest ? adjustRest(s.rest, seconds, Date.now()) : null,
-                        }))
-                      }
-                    >
-                      {seconds > 0 ? '+15秒' : '−15秒'}
-                    </Button>
-                  ))}
-                  <IconButton
-                    aria-label="タイマー停止"
-                    sx={{ color: '#fff', width: 44, height: 44 }}
-                    onClick={() => update((s) => ({ ...s, rest: null }))}
-                  >
-                    <Close />
-                  </IconButton>
-                </>
-              ) : (
+              {([-15, 15] as const).map((seconds) => (
                 <Button
-                  color="secondary"
-                  variant="contained"
+                  key={seconds}
+                  size="small"
+                  disabled={seconds < 0 && !remain}
+                  sx={{
+                    minWidth: 48,
+                    px: 0.5,
+                    color: '#d4fa81',
+                    '&.Mui-disabled': { color: '#94a49e' },
+                  }}
                   onClick={() =>
                     update((s) => ({
                       ...s,
-                      rest: { end: Date.now() + s.restSeconds * 1000, duration: s.restSeconds },
+                      rest: s.rest ? adjustRest(s.rest, seconds, Date.now()) : null,
                     }))
                   }
                 >
-                  開始
+                  {seconds > 0 ? '+15秒' : '−15秒'}
                 </Button>
-              )}
+              ))}
+              <IconButton
+                aria-label="タイマー停止"
+                sx={{ color: '#fff', width: 44, height: 44 }}
+                onClick={() => update((s) => ({ ...s, rest: null }))}
+              >
+                <Close />
+              </IconButton>
             </Stack>
-            {state.rest && (
-              <LinearProgress
-                aria-label="休憩の残り割合"
-                variant="determinate"
-                value={Math.min(100, (remain / Math.max(1, state.rest.duration)) * 100)}
-                color="secondary"
-                sx={{ mb: 0.5, borderRadius: 4, bgcolor: '#45645b' }}
-              />
-            )}
+            <LinearProgress
+              aria-label="休憩の残り割合"
+              variant="determinate"
+              value={Math.min(100, (remain / Math.max(1, state.rest.duration)) * 100)}
+              color="secondary"
+              sx={{ mb: 0.5, borderRadius: 4, bgcolor: '#45645b' }}
+            />
           </Box>
         )}
         {active.exercises.map((e, i) => {

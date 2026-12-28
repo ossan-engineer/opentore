@@ -564,7 +564,10 @@ test('ドラッグ中は長い一覧の端でスクロールし、中央で止�
       (el) => el.closest('[data-exercise]')?.getAnimations({ subtree: true }).length,
     ),
   ).toBe(0);
-  await page.mouse.move(95, 50);
+  // 待機中は固定タイマーがないため、画面上端まで指を移動する。
+  const beforeUp = await scrollY();
+  await page.mouse.move(95, 4);
+  await expect.poll(scrollY).toBeLessThan(beforeUp);
   await expect(page.locator('[data-drag-position="1"]')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.mouse.up();
@@ -657,11 +660,16 @@ test('幅320pxで休憩を調整し、終了通知と入力を維持する', asy
   const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
   await tap('開始');
   const timer = page.getByRole('timer');
+  const manual = page.getByRole('button', { name: '休憩タイマーを開始' });
+  await expect(timer).toHaveCount(0);
+  await expect(manual).toHaveCSS('width', '44px');
+  await expect(manual).toHaveCSS('height', '44px');
+  await manual.tap();
+  await expect(manual).toHaveCount(0);
   await expect(timer).toHaveText('02:00');
   expect(
-    await timer.evaluate((el) => el.parentElement?.parentElement?.clientHeight),
-  ).toBeLessThanOrEqual(56);
-  await tap('開始');
+    await page.locator('[data-rest-timer]').evaluate((el) => el.clientHeight),
+  ).toBeLessThanOrEqual(60);
   await tap('−15秒');
   await expect(timer).toHaveText('01:45');
   await tap('+15秒');
@@ -679,6 +687,9 @@ test('幅320pxで休憩を調整し、終了通知と入力を維持する', asy
     '0',
   );
   await tap('タイマー停止');
+  await expect(timer).toHaveCount(0);
+  await expect(manual).toBeVisible();
+  await manual.tap();
   await expect(timer).toHaveText('02:00');
   await expect(weight).toHaveValue('45');
 });
