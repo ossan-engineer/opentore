@@ -88,16 +88,7 @@ export const SwipeableSetRow = ({
         aria-current={current ? 'step' : undefined}
         style={{ transform: distance ? `translateX(-${Math.min(distance, 120)}px)` : undefined }}
         sx={{
-          bgcolor: (theme) =>
-            current
-              ? theme.palette.mode === 'dark'
-                ? '#40582e'
-                : '#e6f9bb'
-              : done
-                ? theme.palette.mode === 'dark'
-                  ? '#273f37'
-                  : '#edf2ef'
-                : 'background.paper',
+          bgcolor: current ? '#e6f9bb' : done ? '#edf2ef' : 'background.paper',
           borderRadius: '10px',
           py: done ? 0 : 0.35,
           boxShadow: (theme) => (current ? `inset 4px 0 ${theme.palette.primary.main}` : undefined),

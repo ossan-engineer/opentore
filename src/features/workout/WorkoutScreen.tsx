@@ -238,8 +238,8 @@ export const WorkoutScreen = ({
               role="alert"
               variant="body2"
               sx={{
-                color: (theme) => (theme.palette.mode === 'dark' ? '#ffdaac' : '#82420c'),
-                bgcolor: (theme) => (theme.palette.mode === 'dark' ? '#4a3019' : '#fff2df'),
+                color: '#82420c',
+                bgcolor: '#fff2df',
                 p: 1.5,
                 borderRadius: 2,
               }}

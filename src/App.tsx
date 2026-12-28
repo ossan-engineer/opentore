@@ -17,7 +17,6 @@ import {
   Stack,
   ThemeProvider,
   Typography,
-  useMediaQuery,
 } from '@mui/material';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PullToRefresh } from './components/PullToRefresh';
@@ -39,7 +38,7 @@ import {
   uid,
   type Workout,
 } from './models/model';
-import { darkTheme, lightTheme } from './theme';
+import { lightTheme } from './theme';
 
 type Tab = 'home' | 'routines' | 'history' | 'settings';
 const tabs = [
@@ -49,12 +48,6 @@ const tabs = [
   { key: 'settings', label: '設定', Icon: SettingsOutlined },
 ] as const;
 const App = () => {
-  const theme = useMediaQuery('(prefers-color-scheme: dark)') ? darkTheme : lightTheme;
-  useEffect(() => {
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme.palette.background.default);
-  }, [theme]);
   const keyboardInset = useKeyboardInset();
   const [state, setState] = useState<State | null>(null);
   const [tab, setTab] = useState<Tab>('home');
@@ -153,7 +146,7 @@ const App = () => {
       ? 'トレーニング'
       : { home: 'ホーム', routines: 'ルーティン', history: '履歴', settings: '設定' }[tab];
   return (
-    <ThemeProvider theme={theme}>
+    <ThemeProvider theme={lightTheme}>
       <CssBaseline enableColorScheme />
       <PullToRefresh
         onRefresh={refresh}
