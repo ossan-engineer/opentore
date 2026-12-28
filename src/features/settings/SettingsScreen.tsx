@@ -133,6 +133,9 @@ export const SettingsScreen = ({
         </Card>
         <Card sx={{ p: 2 }}>
           <Typography variant="h6">OpenTore</Typography>
+          <Typography variant="body2" color="text.secondary">
+            v{import.meta.env.APP_VERSION}
+          </Typography>
           <Stack gap={1} sx={{ mt: 1 }}>
             <a href={`${repository}/tree/${revision}`}>ソースコード</a>
             <a href={`${repository}/blob/${revision}/LICENSE`}>ライセンス（AGPL v3）</a>

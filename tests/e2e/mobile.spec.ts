@@ -62,6 +62,31 @@ for (const width of [320, 375, 430]) {
   });
 }
 
+test('小さい画面でも記録名を編集でき、最初のセットがナビに隠れない', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/');
+  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  await tap('開始');
+  await expect(page.getByText('OpenTore', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('記録中')).toBeVisible();
+  await expect(page.getByText('経過時間')).toBeVisible();
+  const name = page.getByRole('textbox', { name: 'トレーニング名' });
+  const title = '胸と腕のトレーニング'.repeat(4);
+  await name.fill(title);
+  await tap('設定');
+  await tap('記録を再開');
+  await expect(name).toHaveValue(title);
+  const complete = page.getByRole('button', { name: 'セット1 完了', exact: true }).first();
+  await expect(complete).toBeInViewport({ ratio: 1 });
+  expect(await complete.evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThan(
+    await page.locator('nav').evaluate((el) => el.getBoundingClientRect().top),
+  );
+  await expect(page.getByRole('button', { name: '終了', exact: true })).toBeInViewport({
+    ratio: 1,
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('削除した完了済みWを元の位置に戻し、他の訂正も再読み込み後に残す', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto('/');
