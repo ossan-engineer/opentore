@@ -11,9 +11,11 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControlLabel,
   IconButton,
   LinearProgress,
   Stack,
+  Switch,
   TextField,
   Typography,
 } from '@mui/material';
@@ -70,6 +72,7 @@ export function WorkoutScreen({
   setToast: (message: string) => void;
   setTab: (tab: 'history') => void;
 }) {
+  const [showSetDelete, setShowSetDelete] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [removed, setRemoved] = useState<{
     exerciseId: string;
@@ -355,9 +358,10 @@ export function WorkoutScreen({
             )}
           </Box>
         )}
-        {active.exercises.length > 1 && (
+        {active.exercises.length > 0 && (
           <Typography variant="caption" color="text.secondary">
-            種目名をドラッグして今回の順番を変更
+            {active.exercises.length > 1 && '種目名をドラッグして今回の順番を変更。'}
+            セット行を左にスワイプして削除
           </Typography>
         )}
         {active.exercises.map((e, i) => {
@@ -440,7 +444,7 @@ export function WorkoutScreen({
                 自重の場合は重量に0kgを入力
               </Typography>
               <Box className="setGrid" sx={{ mb: 0.5 }}>
-                {['SET', 'kg', 'Reps', 'RIR', '完了', ''].map((t) => (
+                {['SET', 'kg', 'Reps', 'RIR', '完了'].map((t) => (
                   <Typography key={t} sx={labelStyle}>
                     {t}
                   </Typography>
@@ -476,7 +480,6 @@ export function WorkoutScreen({
                         <span style={{ textAlign: 'center' }}>{p.weight}</span>
                         <span style={{ textAlign: 'center' }}>{p.reps}</span>
                         <span style={{ textAlign: 'center' }}>{p.rir || '—'}</span>
-                        <span />
                         <span />
                       </Box>
                     )}
@@ -540,15 +543,12 @@ export function WorkoutScreen({
                       >
                         <Check fontSize="small" />
                       </IconButton>
-                      <IconButton
-                        aria-label={`セット${label}を削除`}
-                        size="small"
-                        sx={{ ml: '6px', color: 'text.secondary' }}
-                        onClick={removeSet}
-                      >
-                        <Close sx={{ fontSize: 17 }} />
-                      </IconButton>
                     </SwipeableSetRow>
+                    {showSetDelete && (
+                      <Button color="error" onClick={removeSet}>
+                        セット{label}を削除
+                      </Button>
+                    )}
                     {error && (
                       <Typography id={`error-${s.id}`} role="alert" variant="caption" color="error">
                         {correctionErrors[error.key]}
@@ -593,6 +593,16 @@ export function WorkoutScreen({
           <Box component="summary" sx={{ cursor: 'pointer', color: 'text.secondary', py: 1 }}>
             その他の操作
           </Box>
+          <FormControlLabel
+            sx={{ display: 'flex' }}
+            control={
+              <Switch
+                checked={showSetDelete}
+                onChange={(_, checked) => setShowSetDelete(checked)}
+              />
+            }
+            label="セットの削除ボタンを表示"
+          />
           <Button color="error" onClick={discard}>
             トレーニングを破棄
           </Button>
