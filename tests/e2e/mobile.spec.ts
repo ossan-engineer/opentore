@@ -12,7 +12,18 @@ for (const width of [320, 375, 430]) {
     await expect(complete).toHaveCSS('width', '44px');
     for (const label of ['SET', 'Reps', 'RIR', '完了'])
       await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(/RIRはあと何回できるか/).first()).toBeVisible();
+    await expect(page.getByText(/自重の場合/)).toHaveCount(0);
+    await page.getByRole('button', { name: 'バーベルベンチプレスのセット入力ヘルプ' }).tap();
+    const help = page.getByRole('dialog', { name: 'セット入力のヘルプ' });
+    for (const text of ['ウォームアップ', 'あと何回できるか', '自重の場合は重量に0kg'])
+      await expect(help).toContainText(text);
+    await help.getByRole('button', { name: '閉じる' }).tap();
+    await expect(help).toBeHidden();
+    const current = page.locator('.setGrid[aria-current="step"]');
+    await expect(current).toHaveCount(1);
+    await expect(current).toContainText('1');
+    await page.getByRole('textbox', { name: 'バーベルベンチプレス セット3 重量' }).tap();
+    await expect(current).toContainText('3');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
@@ -30,7 +41,9 @@ for (const width of [320, 375, 430]) {
       await expect(input).toHaveValue(value);
       expect(await page.evaluate(() => window.scrollX)).toBe(0);
     }
+    await expect(current).toContainText('1');
     await complete.tap();
+    await expect(current).toContainText('2');
     await expect(page.getByRole('button', { name: 'セット1 完了解除', exact: true })).toBeVisible();
     expect(await page.evaluate(() => window.scrollX)).toBe(0);
   });

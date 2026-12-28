@@ -5,10 +5,12 @@ const threshold = 88;
 
 export function SwipeableSetRow({
   children,
+  current,
   done,
   onDelete,
 }: {
   children: ReactNode;
+  current: boolean;
   done: boolean;
   onDelete: () => void;
 }) {
@@ -83,8 +85,14 @@ export function SwipeableSetRow({
       )}
       <Box
         className="setGrid"
+        aria-current={current ? 'step' : undefined}
         style={{ transform: distance ? `translateX(-${Math.min(distance, 120)}px)` : undefined }}
-        sx={{ bgcolor: done ? '#edf5df' : 'background.paper', borderRadius: '10px', py: 0.35 }}
+        sx={{
+          bgcolor: current ? '#e6f9bb' : done ? '#edf2ef' : 'background.paper',
+          borderRadius: '10px',
+          py: done ? 0 : 0.35,
+          boxShadow: current ? 'inset 4px 0 #214f44' : undefined,
+        }}
       >
         {children}
       </Box>
