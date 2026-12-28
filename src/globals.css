@@ -70,20 +70,3 @@ button {
     scroll-behavior: auto !important;
   }
 }
-
-@media (prefers-color-scheme: dark) {
-  html {
-    --drag-marker: #a8e4c9;
-  }
-  html,
-  body {
-    background: #101815;
-    color: #f0f6f2;
-  }
-  .numeric .MuiOutlinedInput-root {
-    background: #101815;
-  }
-  .previousRow {
-    color: #b6c8bf;
-  }
-}

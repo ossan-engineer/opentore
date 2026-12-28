@@ -694,21 +694,26 @@ test('明暗設定を切り替えてもセット入力、増減、履歴とナ�
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
   const btn = (name: string) => page.getByRole('button', { name, exact: true }).first();
-  const dark = async () => {
-    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(16, 24, 21)');
-    await expect(page.getByRole('navigation')).toHaveCSS('background-color', 'rgb(27, 41, 36)');
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#101815');
+  const expectLight = async () => {
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(246, 247, 245)');
+    await expect(page.getByRole('navigation')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#f6f7f5');
   };
-  await dark();
+  await expectLight();
+  for (const tab of ['ルーティン', '履歴', '設定', 'ホーム']) {
+    await btn(tab).tap();
+    await expect(page.getByRole('heading', { name: tab, exact: true })).toBeVisible();
+    await expectLight();
+  }
   await btn('開始').tap();
   const weight = page.getByRole('textbox', { name: 'バーベルベンチプレス セット1 重量' });
   await weight.fill('42.5');
   await expect(page.locator('.setGrid[aria-current="step"]')).toHaveCSS(
     'background-color',
-    'rgb(64, 88, 46)',
+    'rgb(230, 249, 187)',
   );
   await page.emulateMedia({ colorScheme: 'light' });
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(246, 247, 245)');
+  await expectLight();
   await expect(weight).toHaveValue('42.5');
   const reps = page.getByRole('textbox', { name: 'バーベルベンチプレス セット1 回数' });
   await reps.fill('7');
@@ -719,12 +724,12 @@ test('明暗設定を切り替えてもセット入力、増減、履歴とナ�
   await btn('セット1 完了').tap();
   await expect(page.locator('.setGrid').filter({ has: weight })).toHaveCSS(
     'background-color',
-    'rgb(39, 63, 55)',
+    'rgb(237, 242, 239)',
   );
-  await dark();
-  await page.screenshot({ path: 'test-results/workout-dark.png' });
+  await expectLight();
+  await page.screenshot({ path: 'test-results/workout-light.png' });
   await btn('終了').tap();
-  await expect(page.getByRole('dialog')).toHaveCSS('background-color', 'rgb(27, 41, 36)');
+  await expect(page.getByRole('dialog')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await btn('保存して終了').tap();
   await btn('胸の詳細').tap();
   await expect(page.getByRole('dialog')).toContainText('42.5 kg × 8');
