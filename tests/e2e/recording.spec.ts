@@ -130,37 +130,37 @@ for (const width of [320, 375, 430]) {
   });
 }
 
-test('専用テンキーで入力、訂正、取消、RIR空欄と再読み込みを扱う', async ({ page }) => {
+test('数値欄を直接入力し、完了後の訂正とRIRの空欄を再読み込み後も保持する', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/');
   await page.getByRole('button', { name: '開始', exact: true }).first().tap();
-  await page.getByRole('switch', { name: '専用テンキー' }).tap();
+  await expect(page.getByRole('switch', { name: '専用テンキー' })).toHaveCount(0);
   const field = (name: string) =>
     page.getByRole('textbox', { name: `バーベルベンチプレス セット1 ${name}` });
-  const pad = page.getByRole('dialog', { name: 'セット入力テンキー' });
-  const key = (name: string) => pad.getByRole('button', { name, exact: true });
-  const press = async (...names: string[]) => {
-    for (const name of names) await key(name).tap();
-  };
-  await field('重量').tap();
-  await press('6', '0', '.', '5', '+2.5kg', '次へ', '8', '+1回', '次へ', '1', '1');
-  await expect(key('反映')).toBeDisabled();
-  await press('1文字削除', '0', '前へ', '次へ');
-  expect(await pad.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  await press('反映');
-  await expect(field('重量')).toHaveValue('63');
-  await expect(field('回数')).toHaveValue('9');
-  await expect(field('RIR')).toHaveValue('10');
+  for (const [name, value] of [
+    ['重量', '60.5'],
+    ['回数', '9'],
+    ['RIR', '10'],
+  ]) {
+    const input = field(name);
+    await input.tap();
+    await expect(input).toBeEditable();
+    await expect(input).toHaveAttribute('inputmode', name === '重量' ? 'decimal' : 'numeric');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await input.fill(value);
+  }
   await page.getByRole('button', { name: 'セット1 完了', exact: true }).first().tap();
-  await field('回数').tap();
-  await press('1文字削除');
-  await expect(key('反映')).toBeDisabled();
-  await press('キャンセル');
+  await field('回数').clear();
+  await expect(field('回数')).toHaveAttribute('aria-invalid', 'true');
+  await field('回数').blur();
   await expect(field('回数')).toHaveValue('9');
-  await field('RIR').tap();
-  await press('RIRを0に設定', '1文字削除', '前へ', '7', '反映');
-  await waitForFirstSetSaved(page, { weight: '63', reps: '7', rir: '', done: true });
+  await field('回数').fill('7');
+  await field('RIR').fill('0');
+  await waitForFirstSetSaved(page, { rir: '0', done: true });
+  await field('RIR').clear();
+  await waitForFirstSetSaved(page, { weight: '60.5', reps: '7', rir: '', done: true });
   await page.reload();
+  await expect(field('重量')).toHaveValue('60.5');
   await expect(field('回数')).toHaveValue('7');
   await expect(field('RIR')).toHaveValue('');
 });
