@@ -4,6 +4,7 @@ import {
   type PointerEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -48,6 +49,7 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
   const timer = useRef<HTMLDivElement>(null);
   const preview = useRef<HTMLDivElement>(null);
   const pointer = useRef<Pointer | null>(null);
+  const restore = useRef<{ scroll: number; drop?: number } | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const cancel = useCallback(() => {
     pointer.current = null;
@@ -55,6 +57,37 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
   }, []);
 
   const dragging = drag !== null;
+  const source = drag?.from;
+  useLayoutEffect(() => {
+    const panel = content.current;
+    const origin = restore.current;
+    if (!panel || !origin) return;
+    const cards = panel.querySelectorAll<HTMLElement>('[data-exercise]');
+    const scroller = panel.closest('[role="dialog"]') ? panel : window;
+    if (source === undefined) {
+      restore.current = null;
+      const dropped = origin.drop === undefined ? undefined : cards[origin.drop];
+      if (!dropped) scroller.scrollTo(0, origin.scroll);
+      else dropped.scrollIntoView({ block: 'start' });
+      return;
+    }
+    if (!pointer.current || !cards[source]) return;
+    // 行が縮んでも、つかんだ種目の中心を押し始めた位置に合わせる。
+    // 先頭・末尾付近でも必要な距離をスクロールできるよう、一時的に余白を取る。
+    const first = cards[0];
+    const last = cards[cards.length - 1];
+    const start = pointer.current.start;
+    last.style.marginBottom = `${window.innerHeight}px`;
+    const rect = cards[source].getBoundingClientRect();
+    const offset = rect.top + rect.height / 2 - start;
+    scroller.scrollBy(0, offset);
+    const gap = start - cards[source].getBoundingClientRect().top - rect.height / 2;
+    if (gap > 1) first.style.marginTop = `${gap}px`;
+    return () => {
+      first.style.marginTop = '';
+      last.style.marginBottom = '';
+    };
+  }, [source]);
   useEffect(() => {
     const panel = content.current;
     if (!dragging || !panel) return;
@@ -144,7 +177,13 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
         const p = pointer.current;
         if (p?.id !== event.pointerId) return;
         p.y = event.clientY;
-        if (!dragging && Math.abs(p.y - p.start) >= dragThreshold) setDrag({ from, to: from });
+        if (!dragging && Math.abs(p.y - p.start) >= dragThreshold) {
+          const panel = content.current;
+          restore.current = {
+            scroll: panel?.closest('[role="dialog"]') ? panel.scrollTop : window.scrollY,
+          };
+          setDrag({ from, to: from });
+        }
       },
       onPointerUp(event: PointerEvent) {
         const p = pointer.current;
@@ -154,7 +193,13 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
         // 短いスワイプではプレビューを描画する前に指が離れることがある。
         if (!cards?.length || (!drag && Math.abs(event.clientY - p.start) < dragThreshold)) return;
         const to = target(cards, event.clientY);
-        if (to !== from) move(from, to);
+        if (to !== from) {
+          if (restore.current) restore.current.drop = to;
+          move(from, to);
+        }
+      },
+      onPointerCancel(event: PointerEvent) {
+        if (pointer.current?.id === event.pointerId) cancel();
       },
       onLostPointerCapture(event: PointerEvent) {
         if (pointer.current?.id === event.pointerId) cancel();
@@ -168,11 +213,19 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
     return {
       // 並べ替え後にブラウザが元のカードを追って表示位置を変えないようにする。
       overflowAnchor: 'none' as const,
-      opacity: selected ? 0.45 : 1,
+      ...(dragging && {
+        height: 52,
+        flexShrink: 0,
+        p: '3px 12px',
+        '& > :not([data-drag-heading])': { display: 'none' },
+        '& [data-drag-heading] button': { display: 'none' },
+        '& + [data-exercise]': { mt: -1 },
+      }),
+      opacity: selected ? 0.55 : 1,
       transform: selected ? 'scale(0.98)' : undefined,
       boxShadow: destination ? `0 ${drag.from < index ? 6 : -6}px 0 var(--drag-marker)` : undefined,
       '@media (prefers-reduced-motion: no-preference)': {
-        transition: 'opacity 120ms, transform 120ms, box-shadow 120ms',
+        transition: 'opacity 120ms, transform 120ms',
       },
     };
   }
@@ -190,8 +243,8 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
         transform: 'translateX(-50%)',
         zIndex: 1500,
         pointerEvents: 'none',
-        bgcolor: '#214f44',
-        color: 'white',
+        bgcolor: 'secondary.main',
+        color: 'secondary.contrastText',
         borderRadius: 2,
         display: 'flex',
         alignItems: 'center',
@@ -205,7 +258,7 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
       <Typography noWrap fontWeight={700}>
         {items[drag.from]?.name || '種目'}
       </Typography>
-      <Typography noWrap sx={{ flexShrink: 0, color: 'secondary.main', fontWeight: 700 }}>
+      <Typography noWrap sx={{ flexShrink: 0, fontWeight: 700 }}>
         {drag.to + 1}番目
       </Typography>
     </Box>
