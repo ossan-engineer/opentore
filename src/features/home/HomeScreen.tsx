@@ -79,7 +79,7 @@ export function HomeScreen({
           />
         </Stack>
       </Card>
-      <Box>
+      <Box component="section" aria-label="ルーティンから開始">
         <SectionTitle
           action={
             <Button size="small" onClick={() => setTab('routines')}>
@@ -90,12 +90,9 @@ export function HomeScreen({
           ルーティンから開始
         </SectionTitle>
         <Stack gap={1}>
-          {state.routines
-            .filter((r) => r.id !== last?.id)
-            .slice(0, 3)
-            .map((r) => (
-              <RoutineCard key={r.id} r={r} begin={begin} />
-            ))}
+          {state.routines.slice(0, 3).map((r) => (
+            <RoutineCard key={r.id} r={r} begin={begin} />
+          ))}
         </Stack>
       </Box>
       <Box>
