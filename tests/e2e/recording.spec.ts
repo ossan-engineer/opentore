@@ -99,3 +99,33 @@ test('直前と前回のコピーは入力値と休憩状態を守り、再読�
   await expect(page.getByLabel('タイマー停止')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const width of [320, 375, 430]) {
+  test(`幅${width}pxで重量と回数を増減して再読み込みできる`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto('/');
+    const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
+    const field = (name: string) =>
+      page.getByRole('textbox', { name: `バーベルベンチプレス セット1 ${name}` });
+    await button('開始').tap();
+    await field('重量').fill('60.25');
+    await button('+2.5kg').tap();
+    await expect(field('重量')).toHaveValue('62.75');
+    await button('−5kg').tap();
+    await expect(field('重量')).toHaveValue('57.75');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await field('回数').tap();
+    await button('+1回').tap();
+    await expect(button('−1回')).toBeDisabled();
+    await button('+1回').tap();
+    await expect(field('回数')).toHaveValue('2');
+    await button('セット1 完了').tap();
+    await field('回数').tap();
+    await button('−1回').tap();
+    await waitForFirstSetSaved(page, { weight: '57.75', reps: '1', done: true });
+    await page.reload();
+    await expect(field('重量')).toHaveValue('57.75');
+    await expect(field('回数')).toHaveValue('1');
+    await expect(button('セット1 完了解除')).toBeVisible();
+  });
+}

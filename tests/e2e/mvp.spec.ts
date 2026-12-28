@@ -73,6 +73,9 @@ test('routine, training, timer, persistence, prior sets', async ({ page }) => {
   await expect(page.locator('.previousRow')).toHaveCount(0);
   await page.getByRole('button', { name: 'セット1 完了解除', exact: true }).click();
   await expect(page.getByText('前回', { exact: true })).toBeVisible();
+  await weight.clear();
+  await page.getByRole('button', { name: '+2.5kg', exact: true }).tap();
+  await expect(weight).toHaveValue('82.5');
   expect(errors).toEqual([]);
 });
 test('create and edit routine, custom exercise, export backup', async ({ page }) => {

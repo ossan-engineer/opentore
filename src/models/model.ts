@@ -277,3 +277,19 @@ export function adjustRest(rest: NonNullable<State['rest']>, seconds: -15 | 15, 
         : Math.max(1, rest.duration + (next - remaining) / 1000),
   };
 }
+
+// 変更は0.5刻みなので、小数第2位以降を計算から分けて丸め誤差を防ぐ。
+export function adjustSetValue(value: string, step: -5 | -2.5 | -1 | 1 | 2.5 | 5): string | null {
+  const reps = Math.abs(step) === 1;
+  const raw = value.trim() || '0';
+  if (!/^(?:\d+\.?\d*|\.\d+)$/.test(raw)) return null;
+  const [whole, fraction = ''] = raw.split('.');
+  const tail = fraction.slice(1).replace(/0+$/, '');
+  const tenths = Number(whole) * 10 + Number(fraction[0] || 0);
+  if (!Number.isSafeInteger(tenths) || (reps && (tenths % 10 || tail))) return null;
+  const next = tenths + step * 10;
+  if (!Number.isSafeInteger(next)) return null;
+  if (next < (reps ? 10 : 0)) return reps ? '1' : '0';
+  const digits = (String(next % 10) + tail).replace(/0+$/, '');
+  return String(Math.floor(next / 10)) + (digits ? `.${digits}` : '');
+}
