@@ -38,8 +38,10 @@ import {
   type SetEntry,
   type State,
   setCount,
+  setForCompletion,
   setLabels,
   validSet,
+  validSetField,
   volume,
   type Workout,
 } from '../../models/model';
@@ -147,26 +149,12 @@ export const WorkoutScreen = ({
       </Stack>
     );
   };
-  const toggleSet = (eid: string, entry: SetEntry, prev?: SetEntry) => {
+  const toggleSet = (eid: string, entry: SetEntry, completion: SetEntry | null) => {
     if (entry.done) {
       modifySet(eid, entry.id, { done: false });
       return;
     }
-    const filled = {
-      ...entry,
-      rirPrefilled: undefined,
-      weight: entry.weight || prev?.weight || '',
-      reps: entry.reps || prev?.reps || '',
-    };
-    if (!filled.weight.trim()) {
-      setInvalid({ exerciseId: eid, setId: entry.id, key: 'weight', value: entry.weight });
-      return;
-    }
-    setInvalid(null);
-    if (!validSet(filled)) {
-      setToast('重量（0以上）、回数（1以上の整数）、RIR（0〜10または空欄）を確認してください');
-      return;
-    }
+    if (!completion) return;
     update((s) => ({
       ...s,
       active: s.active
@@ -176,7 +164,7 @@ export const WorkoutScreen = ({
               e.id === eid
                 ? {
                     ...e,
-                    sets: e.sets.map((x) => (x.id === entry.id ? { ...filled, done: true } : x)),
+                    sets: e.sets.map((x) => (x.id === entry.id ? completion : x)),
                   }
                 : e,
             ),
@@ -546,6 +534,7 @@ export const WorkoutScreen = ({
                     </Box>
                     {e.sets.map((s, i) => {
                       const p = prev[i];
+                      const completion = s.done ? null : setForCompletion(s, p);
                       const label = setLabels(e.sets)[i];
                       const last = e.sets[i - 1];
                       const patch = currentSet === s.id && last ? copySetValues(s, last) : null;
@@ -607,7 +596,10 @@ export const WorkoutScreen = ({
                                 key={key}
                                 className="numeric"
                                 value={error?.key === key ? error.value : s[key]}
-                                error={error?.key === key}
+                                error={
+                                  error?.key === key ||
+                                  (!s.done && s[key] !== '' && !validSetField[key](s[key]))
+                                }
                                 placeholder={key === 'rir' ? '–' : p?.[key] || '–'}
                                 onChange={(ev) => {
                                   const value = ev.target.value;
@@ -631,6 +623,10 @@ export const WorkoutScreen = ({
                                   setToast('入力が無効なため、直前の値に戻しました');
                                 }}
                                 inputProps={{
+                                  'aria-description':
+                                    key === 'weight' && !s.weight && !p?.weight
+                                      ? '自重は0kg'
+                                      : undefined,
                                   'aria-describedby':
                                     error?.key === key ? `error-${s.id}` : undefined,
                                   inputMode: k === 0 ? 'decimal' : 'numeric',
@@ -640,10 +636,17 @@ export const WorkoutScreen = ({
                             ))}
                             <IconButton
                               aria-label={`セット${label}${s.done ? ' 完了解除' : ' 完了'}`}
-                              onClick={() => toggleSet(e.id, s, p)}
+                              disabled={!s.done && !completion}
+                              onClick={() => toggleSet(e.id, s, completion)}
                               sx={{
-                                bgcolor: s.done ? 'primary.main' : 'action.selected',
-                                color: s.done ? 'primary.contrastText' : 'text.secondary',
+                                bgcolor: s.done ? 'primary.main' : 'background.paper',
+                                color: s.done ? 'primary.contrastText' : 'primary.main',
+                                boxShadow: 'inset 0 0 0 2px currentColor',
+                                '&.Mui-disabled': {
+                                  bgcolor: 'grey.100',
+                                  color: 'grey.400',
+                                  boxShadow: 'none',
+                                },
                                 '&:hover': { bgcolor: s.done ? 'primary.main' : 'action.hover' },
                               }}
                             >

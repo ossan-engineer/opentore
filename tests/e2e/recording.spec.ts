@@ -67,11 +67,15 @@ test('自重の重量欄を案内し、0kgで完了した懸垂を保持する',
   await p.getByRole('button', { name: /逆手懸垂.*背中/ }).tap();
   const weight = p.getByRole('textbox', { name: '逆手懸垂 セット1 重量' });
   const reps = p.getByRole('textbox', { name: '逆手懸垂 セット1 回数' });
+  const complete = p.getByRole('button', { name: 'セット1 完了', exact: true });
+  await expect(complete).toBeDisabled();
   await reps.fill('8');
-  await tap('セット1 完了');
+  await expect(complete).toBeDisabled();
+  await expect(weight).toHaveAttribute('aria-invalid', 'false');
   await expect(weight).toHaveAccessibleDescription(/自重は0kg/);
   await expect(reps).toHaveValue('8');
   await weight.fill('0');
+  await expect(complete).toBeEnabled();
   await tap('セット1 完了');
   await waitForFirstSetSaved(p);
   await p.reload();
@@ -85,6 +89,35 @@ test('自重の重量欄を案内し、0kgで完了した懸垂を保持する',
     .first()
     .tap();
   await expect(p.getByRole('dialog')).toContainText('0 kg × 8');
+});
+
+test('入力に応じて完了ボタンを切り替え、不正な欄だけを示す', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '開始', exact: true }).first().tap();
+  const complete = page.getByRole('button', { name: 'セット1 完了', exact: true }).first();
+  const field = (name: string) =>
+    page.getByRole('textbox', { name: `バーベルベンチプレス セット1 ${name}` });
+  await field('重量').fill('52.5');
+  await expect(complete).toBeDisabled();
+  await field('回数').fill('8');
+  for (const [name, invalid, valid] of [
+    ['重量', '-1', '0'],
+    ['回数', '1.5', '1'],
+    ['RIR', '11', '10'],
+  ]) {
+    await expect(complete).toBeEnabled();
+    await field(name).fill(invalid);
+    await expect(complete).toBeDisabled();
+    await expect(field(name)).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('input[aria-invalid=true]')).toHaveCount(1);
+    await expect(page.getByRole('timer')).toHaveCount(0);
+    await field(name).fill(valid);
+    await expect(field(name)).toHaveAttribute('aria-invalid', 'false');
+  }
+  await expect(complete).toBeEnabled();
+  await field('回数').clear();
+  await expect(complete).toBeDisabled();
+  await expect(field('回数')).toHaveAttribute('aria-invalid', 'false');
 });
 
 test('直前のコピーと前回値での完了は入力値と休憩状態を守り、再読み込み後も残る', async ({

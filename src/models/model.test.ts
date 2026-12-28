@@ -20,6 +20,7 @@ import {
   recommendRoutine,
   type SetEntry,
   setCount,
+  setForCompletion,
   validSet,
   volume,
   type Workout,
@@ -40,6 +41,22 @@ function workout(sets: SetEntry[], finishedAt?: number): Workout {
 }
 
 describe('セットの入力検証', () => {
+  it('空欄だけを前回値で補完し、0kgと手動で消したRIRを優先する', () => {
+    const prior = completed({ rir: '3' });
+    const entry = newSet();
+    expect(setForCompletion(entry, prior)).toMatchObject({
+      weight: '40',
+      reps: '8',
+      rir: '',
+      done: true,
+    });
+    expect(setForCompletion({ ...entry, weight: '0' }, prior)).toMatchObject({
+      weight: '0',
+      reps: '8',
+    });
+    expect(setForCompletion({ ...entry, reps: '0' }, prior)).toBeNull();
+    expect(entry.done).toBe(false);
+  });
   it.each([
     ['0', '1', ''],
     ['2.5', '8', '0'],
@@ -65,6 +82,7 @@ describe('セットの入力検証', () => {
     { rir: 'abc' },
   ])('範囲外または不正な値 %o を拒否する', (values) => {
     expect(validSet(completed(values))).toBe(false);
+    expect(setForCompletion({ ...completed(values), done: false })).toBeNull();
   });
 });
 
