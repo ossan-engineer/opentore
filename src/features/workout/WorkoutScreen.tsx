@@ -2,6 +2,7 @@ import Add from '@mui/icons-material/Add';
 import Check from '@mui/icons-material/Check';
 import Close from '@mui/icons-material/Close';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
+import HelpOutline from '@mui/icons-material/HelpOutline';
 import TimerOutlined from '@mui/icons-material/TimerOutlined';
 import {
   Box,
@@ -73,6 +74,10 @@ export function WorkoutScreen({
   setToast: (message: string) => void;
   setTab: (tab: 'history') => void;
 }) {
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [focusedSet, setFocusedSet] = useState<string | null>(null);
+  const currentSet =
+    focusedSet ?? active.exercises.flatMap((e) => e.sets).find((set) => !set.done)?.id;
   const [showSetDelete, setShowSetDelete] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [removed, setRemoved] = useState<{
@@ -385,6 +390,14 @@ export function WorkoutScreen({
                   {e.name}
                 </Typography>
                 <IconButton
+                  aria-label={`${e.name}のセット入力ヘルプ`}
+                  aria-haspopup="dialog"
+                  sx={{ width: 44, height: 44 }}
+                  onClick={() => setHelpOpen(true)}
+                >
+                  <HelpOutline />
+                </IconButton>
+                <IconButton
                   size="small"
                   aria-label={`${e.name}を削除`}
                   onClick={() =>
@@ -433,17 +446,6 @@ export function WorkoutScreen({
                 sx={{ mb: 1.5 }}
                 inputProps={{ 'aria-label': `${e.name}のメモ` }}
               />
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ display: 'block', mb: 0.5 }}
-              >
-                SET番号タップでW（ウォームアップ）
-                <br />
-                RIRはあと何回できるか
-                <br />
-                自重の場合は重量に0kgを入力
-              </Typography>
               <Box className="setGrid" sx={{ mb: 0.5 }}>
                 {['SET', 'kg', 'Reps', 'RIR', '完了'].map((t) => (
                   <Typography key={t} sx={labelStyle}>
@@ -494,7 +496,7 @@ export function WorkoutScreen({
                         </Button>
                       )}
                     </Stack>
-                    {p && (
+                    {p && !s.done && (
                       <Box className="previousRow">
                         <span>{p.warmup ? '前回W' : '前回'}</span>
                         <span style={{ textAlign: 'center' }}>{p.weight}</span>
@@ -503,7 +505,11 @@ export function WorkoutScreen({
                         <span />
                       </Box>
                     )}
-                    <SwipeableSetRow done={s.done} onDelete={removeSet}>
+                    <SwipeableSetRow
+                      current={currentSet === s.id}
+                      done={s.done}
+                      onDelete={removeSet}
+                    >
                       <Button
                         size="small"
                         variant="text"
@@ -540,7 +546,9 @@ export function WorkoutScreen({
                                 : { [key]: value },
                             );
                           }}
+                          onFocus={() => setFocusedSet(s.id)}
                           onBlur={() => {
+                            setFocusedSet(null);
                             if (!s.done || error?.key !== key) return;
                             setInvalid(null);
                             setToast('入力が無効なため、直前の値に戻しました');
@@ -628,6 +636,23 @@ export function WorkoutScreen({
           </Button>
         </details>
       </Stack>
+      <Dialog open={helpOpen} onClose={() => setHelpOpen(false)} aria-labelledby="set-help-title">
+        <DialogTitle id="set-help-title">セット入力のヘルプ</DialogTitle>
+        <DialogContent>
+          <Stack gap={1.5}>
+            <Typography>
+              SET番号をタップすると、W（ウォームアップ）に切り替わります。もう一度タップすると通常セットに戻ります。
+            </Typography>
+            <Typography>
+              RIRには、あと何回できるかを0〜10で入力します。空欄でも記録できます。
+            </Typography>
+            <Typography>自重の場合は重量に0kgを入力してください。</Typography>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setHelpOpen(false)}>閉じる</Button>
+        </DialogActions>
+      </Dialog>
       <Dialog open={addOpen} onClose={() => setAddOpen(false)} fullWidth>
         <DialogTitle>種目を追加</DialogTitle>
         <DialogContent>
