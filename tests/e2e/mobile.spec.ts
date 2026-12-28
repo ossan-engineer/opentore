@@ -421,7 +421,11 @@ test('セットを左スワイプで削除し、完了状態を復元できる',
   await expect(field(1, '重量')).toHaveValue('40');
   await expect(field(2, '重量')).toHaveValue('60');
   await expect(field(3, '重量')).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'セット2を削除' })).toBeVisible();
+  // フリック直後のタップ抑制期間を避け、案内を読んでからの独立したタップを再現する。
+  await page.waitForTimeout(500);
   await button('元に戻す').tap();
+  await expect(button('元に戻す')).toHaveCount(0);
   await expect(button('セット2 完了解除')).toBeVisible();
   await expect(field(2, '重量')).toHaveValue('50');
   await expect(field(2, '回数')).toHaveValue('8');

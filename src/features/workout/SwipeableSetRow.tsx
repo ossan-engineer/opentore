@@ -56,7 +56,11 @@ export function SwipeableSetRow({
       onTouchEnd={(event) => {
         const remove = event.touches.length === 0 && measure(event.changedTouches[0]) >= threshold;
         reset();
-        if (remove) onDelete();
+        if (remove) {
+          // 行が消えた位置にブラウザがタップを合成しないようにする。
+          if (event.cancelable) event.preventDefault();
+          onDelete();
+        }
       }}
     >
       {distance > 0 && (
