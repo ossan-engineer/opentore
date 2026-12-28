@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import pkg from '../../package.json' with { type: 'json' };
 import { waitForFirstSetSaved } from './persistence';
@@ -34,7 +35,33 @@ test('routine, training, timer, persistence, prior sets', async ({ page }) => {
   await page.reload();
   await page.getByRole('button', { name: '履歴', exact: true }).click();
   await expect(page.getByRole('heading', { name: '履歴', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '履歴をすべて書き出す' }).click();
+  const txtDownload = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: '.txt' }).click();
+  const txt = await txtDownload;
+  expect(txt.suggestedFilename()).toMatch(/\.txt$/);
+  expect(await readFile(await txt.path(), 'utf8')).toContain('80 kg × 12 回（RIR 1）');
   await page.getByRole('button', { name: '胸の詳細' }).click();
+  await page.getByRole('button', { name: 'この記録を書き出す' }).click();
+  const mdDownload = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: '.md' }).click();
+  const md = await mdDownload;
+  expect(md.suggestedFilename()).toMatch(/\.md$/);
+  const markdown = await readFile(await md.path(), 'utf8');
+  expect(markdown).toContain('### バーベルベンチプレス');
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (text: string) => {
+          document.body.dataset.copied = text;
+        },
+      },
+    });
+  });
+  await page.getByRole('button', { name: 'この記録を書き出す' }).click();
+  await page.getByRole('menuitem', { name: 'Markdown でコピー' }).click();
+  await expect(page.getByText('コピーしました')).toBeVisible();
+  expect(await page.locator('body').getAttribute('data-copied')).toBe(markdown);
   await expect(page.getByText('80 kg × 12')).toBeVisible();
   await page.getByRole('button', { name: '閉じる', exact: true }).click();
   await page.getByRole('button', { name: 'ホーム', exact: true }).click();
