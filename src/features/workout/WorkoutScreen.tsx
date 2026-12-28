@@ -1,5 +1,4 @@
 import Add from '@mui/icons-material/Add';
-import Check from '@mui/icons-material/Check';
 import Close from '@mui/icons-material/Close';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import ExpandMore from '@mui/icons-material/ExpandMore';
@@ -26,9 +25,7 @@ import { useState } from 'react';
 import { ExercisePicker } from '../../components/ExercisePicker';
 import { moveExercise, useExerciseDrag } from '../../components/useExerciseDrag';
 import {
-  adjustSetValue,
   clock,
-  copySetValues,
   type Exercise,
   matchPreviousSets,
   newSet,
@@ -38,23 +35,14 @@ import {
   type SetEntry,
   type State,
   setCount,
-  setForCompletion,
   setLabels,
-  validSet,
-  validSetField,
   volume,
   type Workout,
 } from '../../models/model';
 import { startRest, updateSet } from '../../models/setUpdates';
 import type { Confirmation, UpdateState } from '../types';
-import { SwipeableSetRow } from './SwipeableSetRow';
+import { type CorrectionError, type SetField, SetRow } from './SetRow';
 import { ElapsedTime, RestTimer, WorkoutClock } from './WorkoutTimers';
-
-const correctionErrors = {
-  weight: '重量は0以上で入力してください（自重は0kg）',
-  reps: '回数は1以上の整数で入力してください',
-  rir: 'RIR は0〜10の整数または空欄にしてください',
-};
 
 const labelStyle = {
   fontSize: 11,
@@ -83,9 +71,7 @@ export const WorkoutScreen = ({
   const completed = setCount(active);
   const [editingNote, setEditingNote] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [focused, setFocused] = useState<{ id: string; key: keyof typeof correctionErrors } | null>(
-    null,
-  );
+  const [focused, setFocused] = useState<{ id: string; key: SetField } | null>(null);
   const currentSet =
     focused?.id ?? active.exercises.flatMap((e) => e.sets).find((set) => !set.done)?.id;
   const [deleteMenu, setDeleteMenu] = useState<{ id: string; anchor: HTMLElement } | null>(null);
@@ -98,12 +84,9 @@ export const WorkoutScreen = ({
   } | null>(null);
 
   // 完了済みセットの入力途中の値は、検証を通るまで保存済みの記録と分ける。
-  const [invalid, setInvalid] = useState<{
-    exerciseId: string;
-    setId: string;
-    key: keyof typeof correctionErrors;
-    value: string;
-  } | null>(null);
+  const [invalid, setInvalid] = useState<
+    (CorrectionError & { exerciseId: string; setId: string }) | null
+  >(null);
 
   const changeActive = (fn: (w: Workout) => Workout) =>
     update((s) => (s.active ? { ...s, active: fn(s.active) } : s));
@@ -494,186 +477,31 @@ export const WorkoutScreen = ({
                         </Typography>
                       ))}
                     </Box>
-                    {e.sets.map((s, i) => {
-                      const p = prev[i];
-                      const completion = s.done ? null : setForCompletion(s, p);
-                      const label = labels[i];
-                      const last = e.sets[i - 1];
-                      const patch = currentSet === s.id && last ? copySetValues(s, last) : null;
-                      const adjustKey = focused?.id === s.id ? focused.key : null;
-                      const error =
-                        invalid?.exerciseId === e.id && invalid.setId === s.id ? invalid : null;
-                      return (
-                        <Box key={s.id} data-set="" sx={{ mb: 0.65 }}>
-                          {undoAt(e.id, i)}
-                          {patch && (
-                            <Button
-                              size="small"
-                              sx={{ minHeight: 44 }}
-                              aria-label={`セット${label} 直前と同じ`}
-                              onClick={() => modifySet(e.id, s.id, patch)}
-                            >
-                              直前と同じ
-                            </Button>
-                          )}
-                          {p && !s.done && (
-                            <Box className="previousRow">
-                              <span>{p.warmup ? '前回W' : '前回'}</span>
-                              <span style={{ textAlign: 'center' }}>{p.weight}</span>
-                              <span style={{ textAlign: 'center' }}>{p.reps}</span>
-                              <span style={{ textAlign: 'center' }}>{p.rir || '—'}</span>
-                              <span />
-                            </Box>
-                          )}
-                          <SwipeableSetRow
-                            current={currentSet === s.id}
-                            done={s.done}
-                            onDelete={() => removeSet(i)}
-                          >
-                            <Button
-                              size="small"
-                              variant="text"
-                              aria-label={`セット${label} ウォームアップ切替`}
-                              onClick={() =>
-                                modifySet(e.id, s.id, { warmup: !s.warmup, done: false })
-                              }
-                              sx={{
-                                minWidth: 0,
-                                minHeight: 36,
-                                p: 0,
-                                color: s.warmup ? 'warning.main' : 'text.primary',
-                              }}
-                            >
-                              {s.warmup ? 'W' : label}
-                            </Button>
-                            {(['weight', 'reps', 'rir'] as const).map((key, k) => (
-                              <TextField
-                                key={key}
-                                className="numeric"
-                                value={error?.key === key ? error.value : s[key]}
-                                error={
-                                  error?.key === key ||
-                                  (!s.done && s[key] !== '' && !validSetField[key](s[key]))
-                                }
-                                placeholder={key === 'rir' ? '–' : p?.[key] || '–'}
-                                onChange={(ev) => {
-                                  const value = ev.target.value;
-                                  if (s.done && !validSet({ ...s, [key]: value })) {
-                                    setInvalid({ exerciseId: e.id, setId: s.id, key, value });
-                                    return;
-                                  }
-                                  setInvalid(null);
-                                  modifySet(
-                                    e.id,
-                                    s.id,
-                                    key === 'rir'
-                                      ? { rir: value, rirPrefilled: undefined }
-                                      : { [key]: value },
-                                  );
-                                }}
-                                onFocus={() => setFocused({ id: s.id, key })}
-                                onBlur={() => {
-                                  if (!s.done || error?.key !== key) return;
-                                  setInvalid(null);
-                                  setToast('入力が無効なため、直前の値に戻しました');
-                                }}
-                                inputProps={{
-                                  'aria-description':
-                                    key === 'weight' && !s.weight && !p?.weight
-                                      ? '自重は0kg'
-                                      : undefined,
-                                  'aria-describedby':
-                                    error?.key === key ? `error-${s.id}` : undefined,
-                                  inputMode: k === 0 ? 'decimal' : 'numeric',
-                                  'aria-label': `${e.name} セット${label} ${['重量', '回数', 'RIR'][k]}`,
-                                }}
-                              />
-                            ))}
-                            <IconButton
-                              aria-label={`セット${label}${s.done ? ' 完了解除' : ' 完了'}`}
-                              disabled={!s.done && !completion}
-                              onClick={() => {
-                                if (s.done) modifySet(e.id, s.id, { done: false });
-                                else if (completion) modifySet(e.id, s.id, completion);
-                              }}
-                              sx={{
-                                bgcolor: s.done ? 'primary.main' : 'background.paper',
-                                color: s.done ? 'primary.contrastText' : 'primary.main',
-                                boxShadow: 'inset 0 0 0 2px currentColor',
-                                '&.Mui-disabled': {
-                                  bgcolor: 'grey.100',
-                                  color: 'grey.400',
-                                  boxShadow: 'none',
-                                },
-                                '&:hover': { bgcolor: s.done ? 'primary.main' : 'action.hover' },
-                              }}
-                            >
-                              <Check fontSize="small" />
-                            </IconButton>
-                          </SwipeableSetRow>
-                          {adjustKey && adjustKey !== 'rir' && (
-                            <Stack
-                              direction="row"
-                              gap={0.5}
-                              sx={{ mt: 0.5 }}
-                              data-adjust=""
-                              role="group"
-                              aria-label={adjustKey === 'weight' ? '重量を調整' : '回数を調整'}
-                            >
-                              {(adjustKey === 'weight'
-                                ? ([-5, -2.5, 2.5, 5] as const)
-                                : ([-1, 1] as const)
-                              ).map((step) => {
-                                const value = adjustSetValue(
-                                  s[adjustKey] || p?.[adjustKey] || '',
-                                  step,
-                                );
-                                return (
-                                  <Button
-                                    key={step}
-                                    variant="outlined"
-                                    size="small"
-                                    sx={{
-                                      flex: 1,
-                                      minWidth: 0,
-                                      px: 0,
-                                      minHeight: 44,
-                                      whiteSpace: 'nowrap',
-                                    }}
-                                    disabled={
-                                      value === null ||
-                                      value === s[adjustKey] ||
-                                      error?.key === adjustKey
-                                    }
-                                    onMouseDown={(event) => event.preventDefault()}
-                                    onClick={() => {
-                                      if (value !== null) {
-                                        setInvalid(null);
-                                        modifySet(e.id, s.id, { [adjustKey]: value });
-                                      }
-                                    }}
-                                  >
-                                    {step > 0 ? '+' : '−'}
-                                    {Math.abs(step)}
-                                    {adjustKey === 'weight' ? 'kg' : '回'}
-                                  </Button>
-                                );
-                              })}
-                            </Stack>
-                          )}
-                          {error && (
-                            <Typography
-                              id={`error-${s.id}`}
-                              role="alert"
-                              variant="caption"
-                              color="error"
-                            >
-                              {correctionErrors[error.key]}
-                            </Typography>
-                          )}
-                        </Box>
-                      );
-                    })}
+                    {e.sets.map((entry, index) => (
+                      <SetRow
+                        key={entry.id}
+                        exerciseName={e.name}
+                        entry={entry}
+                        label={labels[index]}
+                        previous={prev[index]}
+                        last={e.sets[index - 1]}
+                        current={currentSet === entry.id}
+                        adjustKey={focused?.id === entry.id ? focused.key : null}
+                        error={
+                          invalid?.exerciseId === e.id && invalid.setId === entry.id
+                            ? invalid
+                            : null
+                        }
+                        undo={undoAt(e.id, index)}
+                        onFocus={(key) => setFocused({ id: entry.id, key })}
+                        onError={(error) =>
+                          setInvalid(error && { exerciseId: e.id, setId: entry.id, ...error })
+                        }
+                        onChange={(patch) => modifySet(e.id, entry.id, patch)}
+                        onDelete={() => removeSet(index)}
+                        setToast={setToast}
+                      />
+                    ))}
                     {undoAt(e.id, e.sets.length)}
                     <Stack direction="row" gap={1}>
                       <Button

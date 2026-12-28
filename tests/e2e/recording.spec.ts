@@ -217,3 +217,24 @@ test('数値欄を直接入力し、完了後の訂正とRIRの空欄を再読�
   await expect(field('回数')).toHaveValue('7');
   await expect(field('RIR')).toHaveValue('');
 });
+
+test('完了済みの行から次の行に移ると無効な訂正を戻し、移動先だけで増減できる', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  const tap = tapFirstButton(page);
+  const field = setField(page, 'バーベルベンチプレス');
+  await tap('開始');
+  await field(1, '重量').fill('40');
+  await field(1, '回数').fill('8');
+  await tap('セット1 完了');
+  await field(1, '回数').fill('0');
+  await expect(field(1, '回数')).toHaveAccessibleDescription('回数は1以上の整数で入力してください');
+  await field(2, '重量').tap();
+  await expect(field(1, '回数')).toHaveValue('8');
+  await expect(field(1, '回数')).toHaveAttribute('aria-invalid', 'false');
+  await expect(page.getByRole('group', { name: '回数を調整' })).toHaveCount(0);
+  const controls = page.getByRole('group', { name: '重量を調整' });
+  await controls.getByRole('button', { name: '+2.5kg', exact: true }).tap();
+  await expect(field(2, '重量')).toHaveValue('2.5');
+  await expect(field(1, '重量')).toHaveValue('40');
+});
