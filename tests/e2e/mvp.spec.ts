@@ -70,6 +70,9 @@ test('routine, training, timer, persistence, prior sets', async ({ page }) => {
   await expect(weight).toHaveAttribute('placeholder', '80');
   await page.getByRole('button', { name: 'セット1 完了', exact: true }).first().click();
   await expect(weight).toHaveValue('80');
+  await expect(page.locator('.previousRow')).toHaveCount(0);
+  await page.getByRole('button', { name: 'セット1 完了解除', exact: true }).click();
+  await expect(page.getByText('前回', { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 test('create and edit routine, custom exercise, export backup', async ({ page }) => {
