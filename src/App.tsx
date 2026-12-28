@@ -17,6 +17,7 @@ import {
   Stack,
   ThemeProvider,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PullToRefresh } from './components/PullToRefresh';
@@ -38,7 +39,7 @@ import {
   uid,
   type Workout,
 } from './models/model';
-import { theme } from './theme';
+import { darkTheme, lightTheme } from './theme';
 
 type Tab = 'home' | 'routines' | 'history' | 'settings';
 const tabs = [
@@ -48,6 +49,12 @@ const tabs = [
   { key: 'settings', label: '設定', Icon: SettingsOutlined },
 ] as const;
 export default function App() {
+  const theme = useMediaQuery('(prefers-color-scheme: dark)') ? darkTheme : lightTheme;
+  useEffect(() => {
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', theme.palette.background.default);
+  }, [theme]);
   const keyboardInset = useKeyboardInset();
   const [state, setState] = useState<State | null>(null);
   const [tab, setTab] = useState<Tab>('home');
@@ -147,7 +154,7 @@ export default function App() {
       : { home: 'ホーム', routines: 'ルーティン', history: '履歴', settings: '設定' }[tab];
   return (
     <ThemeProvider theme={theme}>
-      <CssBaseline />
+      <CssBaseline enableColorScheme />
       <PullToRefresh
         onRefresh={refresh}
         sx={{
@@ -185,7 +192,7 @@ export default function App() {
               <Typography sx={{ fontWeight: 900, fontSize: 22, letterSpacing: '-.05em' }}>
                 OpenTore
               </Typography>
-              <Typography variant="caption" sx={{ color: '#58635f', fontWeight: 500 }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500 }}>
                 v{import.meta.env.APP_VERSION}
               </Typography>
             </Stack>
@@ -205,7 +212,11 @@ export default function App() {
             <Chip
               size="small"
               label={active ? '記録中' : 'ローカル保存'}
-              sx={{ bgcolor: active ? '#d4fa81' : '#e6ebe5', fontWeight: 700 }}
+              sx={{
+                bgcolor: active ? 'secondary.main' : 'action.selected',
+                color: active ? 'secondary.contrastText' : 'text.primary',
+                fontWeight: 700,
+              }}
             />
           )}
         </Stack>
@@ -260,8 +271,9 @@ export default function App() {
           bottom: 0,
           left: 0,
           right: 0,
-          bgcolor: '#fff',
-          borderTop: '1px solid #e1e7e1',
+          bgcolor: 'background.paper',
+          borderTop: 1,
+          borderColor: 'divider',
           zIndex: 4,
           pb: 'env(safe-area-inset-bottom)',
         }}
@@ -276,7 +288,7 @@ export default function App() {
                 flex: 1,
                 flexDirection: 'column',
                 gap: 0.35,
-                color: tab === key ? '#214f44' : '#6b7e73',
+                color: tab === key ? 'primary.main' : 'text.secondary',
                 fontSize: 11,
                 minWidth: 0,
                 py: 0.65,
@@ -285,7 +297,8 @@ export default function App() {
               <Box
                 sx={{
                   borderRadius: '18px',
-                  bgcolor: tab === key ? '#d4fa81' : 'transparent',
+                  bgcolor: tab === key ? 'secondary.main' : 'transparent',
+                  color: tab === key ? 'secondary.contrastText' : 'inherit',
                   px: 2,
                   py: 0.35,
                   display: 'flex',

@@ -170,7 +170,7 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
       overflowAnchor: 'none' as const,
       opacity: selected ? 0.45 : 1,
       transform: selected ? 'scale(0.98)' : undefined,
-      boxShadow: destination ? `0 ${drag.from < index ? 6 : -6}px 0 #214f44` : undefined,
+      boxShadow: destination ? `0 ${drag.from < index ? 6 : -6}px 0 var(--drag-marker)` : undefined,
       '@media (prefers-reduced-motion: no-preference)': {
         transition: 'opacity 120ms, transform 120ms, box-shadow 120ms',
       },
@@ -190,7 +190,7 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
         transform: 'translateX(-50%)',
         zIndex: 1500,
         pointerEvents: 'none',
-        bgcolor: 'primary.main',
+        bgcolor: '#214f44',
         color: 'white',
         borderRadius: 2,
         display: 'flex',

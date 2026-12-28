@@ -240,7 +240,12 @@ export function WorkoutScreen({
             <Typography
               role="alert"
               variant="body2"
-              sx={{ color: '#82420c', bgcolor: '#fff2df', p: 1.5, borderRadius: 2 }}
+              sx={{
+                color: (theme) => (theme.palette.mode === 'dark' ? '#ffdaac' : '#82420c'),
+                bgcolor: (theme) => (theme.palette.mode === 'dark' ? '#4a3019' : '#fff2df'),
+                p: 1.5,
+                borderRadius: 2,
+              }}
             >
               入力済みの{pending}セットは未完了のため保存されません。
             </Typography>
@@ -281,8 +286,8 @@ export function WorkoutScreen({
       <Stack
         ref={content}
         gap={2}
-        // blurでボタンを消すと、タップ中に後続の行が移動してクリックが届かない。
-        onClickCapture={(event) => {
+        // 行の移動やスイッチの更新を妨げないよう、子要素のクリック処理後に閉じる。
+        onClick={(event) => {
           if (
             event.target instanceof Element &&
             !event.target.closest('.numeric, [data-adjust]') &&
@@ -603,7 +608,7 @@ export function WorkoutScreen({
                           minWidth: 0,
                           minHeight: 36,
                           p: 0,
-                          color: s.warmup ? '#b66b20' : 'text.primary',
+                          color: s.warmup ? 'warning.main' : 'text.primary',
                         }}
                       >
                         {s.warmup ? 'W' : label}
@@ -663,9 +668,9 @@ export function WorkoutScreen({
                         aria-label={`セット${label}${s.done ? ' 完了解除' : ' 完了'}`}
                         onClick={() => toggleSet(e.id, s, p)}
                         sx={{
-                          bgcolor: s.done ? '#214f44' : '#e8ede7',
-                          color: s.done ? 'white' : '#6b7e73',
-                          '&:hover': { bgcolor: s.done ? '#214f44' : '#dce8d9' },
+                          bgcolor: s.done ? 'primary.main' : 'action.selected',
+                          color: s.done ? 'primary.contrastText' : 'text.secondary',
+                          '&:hover': { bgcolor: s.done ? 'primary.main' : 'action.hover' },
                         }}
                       >
                         <Check fontSize="small" />
