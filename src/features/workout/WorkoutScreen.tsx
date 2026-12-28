@@ -38,6 +38,7 @@ import {
   type Workout,
 } from '../../models/model';
 import type { Confirmation, UpdateState } from '../types';
+import { SwipeableSetRow } from './SwipeableSetRow';
 
 const correctionErrors = {
   weight: '重量は0以上で入力してください（自重は0kg）',
@@ -449,6 +450,13 @@ export function WorkoutScreen({
                 const p = prev[i];
                 const label = setLabels(e.sets)[i];
                 const last = e.sets[i - 1];
+                const removeSet = () => {
+                  setRemoved({ exerciseId: e.id, index: i, entry: s, label });
+                  changeSetOrder(e.id, (x) => ({
+                    ...x,
+                    sets: x.sets.filter((y) => y.id !== s.id),
+                  }));
+                };
                 const error =
                   invalid?.exerciseId === e.id && invalid.setId === s.id ? invalid : null;
                 return (
@@ -472,14 +480,7 @@ export function WorkoutScreen({
                         <span />
                       </Box>
                     )}
-                    <Box
-                      className="setGrid"
-                      sx={{
-                        bgcolor: s.done ? '#edf5df' : 'transparent',
-                        borderRadius: '10px',
-                        py: 0.35,
-                      }}
-                    >
+                    <SwipeableSetRow done={s.done} onDelete={removeSet}>
                       <Button
                         size="small"
                         variant="text"
@@ -543,17 +544,11 @@ export function WorkoutScreen({
                         aria-label={`セット${label}を削除`}
                         size="small"
                         sx={{ ml: '6px', color: 'text.secondary' }}
-                        onClick={() => {
-                          setRemoved({ exerciseId: e.id, index: i, entry: s, label });
-                          changeSetOrder(e.id, (x) => ({
-                            ...x,
-                            sets: x.sets.filter((y) => y.id !== s.id),
-                          }));
-                        }}
+                        onClick={removeSet}
                       >
                         <Close sx={{ fontSize: 17 }} />
                       </IconButton>
-                    </Box>
+                    </SwipeableSetRow>
                     {error && (
                       <Typography id={`error-${s.id}`} role="alert" variant="caption" color="error">
                         {correctionErrors[error.key]}

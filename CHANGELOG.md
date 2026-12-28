@@ -4,6 +4,12 @@
 
 ## 未リリース
 
+## 0.17.0
+
+### 追加
+
+- トレーニング中にセット行を左にスワイプして削除できます。削除直後は「元に戻す」で復元できます（[#128](https://github.com/ossan-engineer/opentore/issues/128)、[#129](https://github.com/ossan-engineer/opentore/pull/129)）。
+
 ## 0.16.0
 
 ### 追加

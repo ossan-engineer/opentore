@@ -371,3 +371,70 @@ test('ドラッグ中は端に近づくとすぐスクロールし、中央に�
   await page.mouse.wheel(0, 80);
   await expect.poll(scrollY).toBeGreaterThan(position);
 });
+
+test('セットを左スワイプで削除し、完了状態を復元できる', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto('/');
+  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
+  const field = (index: number, label: string) =>
+    page.getByRole('textbox', { name: `バーベルベンチプレス セット${index} ${label}` });
+  await button('開始').tap();
+  await field(1, '重量').fill('40');
+  await field(2, '重量').fill('50');
+  await field(2, '回数').fill('8');
+  await field(3, '重量').fill('60');
+  await button('セット2 完了').tap();
+  await expect(button('セット2 完了解除')).toBeVisible();
+  const session = await page.context().newCDPSession(page);
+  const swipe = async (dx: number, dy = 0, finish: 'release' | 'return' | 'cancel' = 'release') => {
+    const input = field(2, 'RIR');
+    await input.evaluate((element) =>
+      element.scrollIntoView({ block: 'center', behavior: 'instant' }),
+    );
+    await input.tap({ trial: true });
+    const start = await input.evaluate((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return { x: x + width / 2, y: y + height / 2 };
+    });
+    const move = (x: number, y: number) =>
+      session.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: start.x + x, y: start.y + y }],
+      });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+    // 1フレームで終点へ飛ばさず、指で行を引く途中の移動も送る。
+    for (let step = 1; step <= 6; step++) await move((dx * step) / 6, (dy * step) / 6);
+    if (dx === -110 && !dy) await expect(page.getByText('削除', { exact: true })).toBeVisible();
+    if (finish === 'return') await move(-10, 0);
+    await session.send('Input.dispatchTouchEvent', {
+      type: finish === 'cancel' ? 'touchCancel' : 'touchEnd',
+      touchPoints: [],
+    });
+  };
+  await swipe(-40);
+  await swipe(95);
+  await swipe(-110, 0, 'return');
+  await swipe(-110, 0, 'cancel');
+  await expect(button('元に戻す')).toHaveCount(0);
+  await expect(button('セット2 完了解除')).toBeVisible();
+  await swipe(-110);
+  await expect(field(1, '重量')).toHaveValue('40');
+  await expect(field(2, '重量')).toHaveValue('60');
+  await expect(field(3, '重量')).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'セット2を削除' })).toBeVisible();
+  // フリック直後のタップ抑制期間を避け、案内を読んでからの独立したタップを再現する。
+  await page.waitForTimeout(500);
+  await button('元に戻す').tap();
+  await expect(button('元に戻す')).toHaveCount(0);
+  await expect(button('セット2 完了解除')).toBeVisible();
+  await expect(field(2, '重量')).toHaveValue('50');
+  await expect(field(2, '回数')).toHaveValue('8');
+  await swipe(-110);
+  await expect(button('元に戻す')).toBeVisible();
+  await page.reload();
+  await expect(field(2, '重量')).toHaveValue('60');
+  await expect(field(3, '重量')).toHaveCount(0);
+  await swipe(-100, -140);
+  await expect(button('元に戻す')).toHaveCount(0);
+  await expect(field(2, '重量')).toHaveValue('60');
+});
