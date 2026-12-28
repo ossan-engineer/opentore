@@ -194,7 +194,11 @@ test('OpenTore branding and compatibility with Repbase v1 data', async ({ page, 
     db.close();
   });
   await page.goto('/');
-  await expect(page.getByText('旧版ルーティン', { exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: 'ルーティンから開始' })
+      .getByText('旧版ルーティン', { exact: true }),
+  ).toBeVisible();
   await page.getByRole('button', { name: '履歴', exact: true }).click();
   await page.getByRole('button', { name: '旧版の胸の詳細' }).click();
   await expect(page.getByText('80 kg × 12')).toBeVisible();

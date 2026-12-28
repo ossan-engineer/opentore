@@ -6,7 +6,7 @@ import {
   currentWeek,
   dateLabel,
   type Routine,
-  recentRoutine,
+  recommendRoutine,
   type State,
   setCount,
   volume,
@@ -41,7 +41,7 @@ export function HomeScreen({
   setDetail: (detail: Workout | null) => void;
   setTab: (tab: 'routines') => void;
 }) {
-  const last = recentRoutine(state);
+  const recommendation = recommendRoutine(state);
   const recent = state.history[0];
   const days = currentWeek(state.history, now);
   const week = state.history.filter((w) => now - (w.finishedAt ?? 0) < 7 * 86400000);
@@ -49,16 +49,23 @@ export function HomeScreen({
     <Stack gap={3}>
       <Box sx={{ bgcolor: '#162f2b', color: '#fff', borderRadius: '22px', p: 2.5 }}>
         <Typography variant="body2" sx={{ color: '#d4fa81', fontWeight: 700 }}>
-          {last ? '最近使ったルーティン' : '今日のトレーニング'}
+          {recommendation ? '次のおすすめ' : '今日のトレーニング'}
         </Typography>
-        {last && (
+        {recommendation && (
           <>
             <Typography variant="h5" sx={{ overflowWrap: 'anywhere', mt: 0.5 }}>
-              {last.name}
+              {recommendation.routine.name}
             </Typography>
             <Typography variant="body2">
-              {last.exercises.length} 種目 · {last.exercises.reduce((n, e) => n + e.sets.length, 0)}
+              {recommendation.routine.exercises.length} 種目 ·{' '}
+              {recommendation.routine.exercises.reduce((n, e) => n + e.sets.length, 0)}
               セット
+            </Typography>
+            <Typography
+              variant="body2"
+              sx={{ mt: 0.5, color: '#d4fa81', overflowWrap: 'anywhere' }}
+            >
+              {recommendation.reason}
             </Typography>
             <Button
               sx={{ mt: 1.5 }}
@@ -66,9 +73,9 @@ export function HomeScreen({
               color="secondary"
               variant="contained"
               startIcon={<PlayArrow />}
-              onClick={() => begin(last)}
+              onClick={() => begin(recommendation.routine)}
             >
-              開始
+              おすすめを開始
             </Button>
           </>
         )}
@@ -76,7 +83,7 @@ export function HomeScreen({
           fullWidth
           sx={{ mt: 1 }}
           color="secondary"
-          variant={last ? 'text' : 'contained'}
+          variant={recommendation ? 'text' : 'contained'}
           startIcon={<PlayArrow />}
           onClick={() => begin()}
         >

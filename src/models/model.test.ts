@@ -10,13 +10,14 @@ import {
   initial,
   isState,
   matchPreviousSets,
+  matchRoutine,
   newExercise,
   newSet,
   pendingSetCount,
   prefillRir,
   previous,
   previousRecord,
-  recentRoutine,
+  recommendRoutine,
   type SetEntry,
   setCount,
   validSet,
@@ -244,16 +245,45 @@ it('旧記録の候補は一意な場合に限り、開始元IDは改名後も�
   const r = state.routines[1];
   const w = { ...r, startedAt: 1, finishedAt: 2 };
   state.history = [w];
-  expect(recentRoutine(state)).toBe(r);
+  expect(matchRoutine(state.history[0], state.routines)).toBe(r);
   state.routines.push({ ...r, id: 'other' });
-  expect(recentRoutine(state)).toBeUndefined();
+  expect(matchRoutine(state.history[0], state.routines)).toBeUndefined();
   state.history = [{ ...w, routineId: null }];
-  expect(recentRoutine(state)).toBeUndefined();
+  expect(matchRoutine(state.history[0], state.routines)).toBeUndefined();
   state.history = [{ ...w, routineId: r.id }];
   r.name = '変更後';
-  expect(recentRoutine(state)).toBe(r);
+  expect(matchRoutine(state.history[0], state.routines)).toBe(r);
   state.routines.splice(1, 1);
-  expect(recentRoutine(state)).toBeUndefined();
+  expect(matchRoutine(state.history[0], state.routines)).toBeUndefined();
+});
+
+describe('次のおすすめ', () => {
+  function recommend(...order: number[]) {
+    const state = initial();
+    state.history = order.map((index, i) => ({
+      ...workout([completed()], order.length - i),
+      routineId: state.routines[index]?.id ?? 'deleted',
+    }));
+    return recommendRoutine(state);
+  }
+
+  it('履歴なし、一覧の次、末尾から先頭、候補なしに対応する', () => {
+    expect(recommend()?.routine.name).toBe('胸');
+    expect(recommend(0)?.routine.name).toBe('肩・脚');
+    expect(recommend(2)?.routine.name).toBe('胸');
+    expect(recommend(0, 2, 0)?.routine.name).toBe('肩・脚');
+    expect(recommendRoutine({ ...initial(), routines: [] })).toBeUndefined();
+  });
+
+  it('削除済みの候補を除き、前回の次に繰り返したルーティンを優先する', () => {
+    expect(recommend(0, 1, 0, 2, 0, 9, 2, 0)?.routine.name).toBe('腕');
+    expect(recommend(0, 2, 0, 1, 0, 1, 0, 2, 0)?.routine.name).toBe('腕');
+  });
+
+  it('前回と同じルーティンに続く直近10回だけを使う', () => {
+    const pairs = (n: number, index: number) => Array(n).fill([index, 0]).flat();
+    expect(recommend(0, ...pairs(5, 2), ...pairs(6, 1))?.routine.name).toBe('腕');
+  });
 });
 
 it('コピーは未入力の値と未編集のRIRだけを補い、区分をまたがない', () => {
