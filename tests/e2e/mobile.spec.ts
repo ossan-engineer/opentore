@@ -569,3 +569,28 @@ test('キーボードで表示領域が縮むと入力欄と増減ボタンを�
   await resize(740);
   await expect(nav).toBeVisible();
 });
+
+test('今週の実施日を表示し、別タブから記録を再開できる', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.clock.setFixedTime(new Date('2026-12-30T12:00:00'));
+  await page.goto('/');
+  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  await tap('開始');
+  const weight = page.getByRole('textbox', { name: 'バーベルベンチプレス セット1 重量' });
+  await weight.fill('40');
+  await tap('設定');
+  await tap('記録を再開');
+  await expect(weight).toHaveValue('40');
+  await page.getByRole('textbox', { name: 'バーベルベンチプレス セット1 回数' }).fill('6');
+  for (const name of ['セット1 完了', '終了', '保存して終了', 'ホーム']) await tap(name);
+  const today = page.getByRole('listitem', { name: '水曜日 1回' });
+  await expect(today).toHaveAttribute('aria-current', 'date');
+  await expect(page.getByText('最近使ったルーティン').locator('..')).toContainText(
+    '3 種目 · 9セット',
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await tap('空のトレーニングを開始');
+  await expect(page.getByRole('textbox', { name: 'トレーニング名' })).toHaveValue(
+    'フリートレーニング',
+  );
+});

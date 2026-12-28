@@ -3,6 +3,7 @@ import PlayArrow from '@mui/icons-material/PlayArrow';
 import { Box, Button, Card, Divider, Stack, Typography } from '@mui/material';
 import { Metric } from '../../components/Metric';
 import {
+  currentWeek,
   dateLabel,
   type Routine,
   recentRoutine,
@@ -42,43 +43,46 @@ export function HomeScreen({
 }) {
   const last = recentRoutine(state);
   const recent = state.history[0];
+  const days = currentWeek(state.history, now);
   const week = state.history.filter((w) => now - (w.finishedAt ?? 0) < 7 * 86400000);
   return (
     <Stack gap={3}>
       <Box sx={{ bgcolor: '#162f2b', color: '#fff', borderRadius: '22px', p: 2.5 }}>
-        <Typography variant="h5" sx={{ fontSize: 27, mb: 2 }}>
-          今日のトレーニング
+        <Typography variant="body2" sx={{ color: '#d4fa81', fontWeight: 700 }}>
+          {last ? '最近使ったルーティン' : '今日のトレーニング'}
         </Typography>
+        {last && (
+          <>
+            <Typography variant="h5" sx={{ overflowWrap: 'anywhere', mt: 0.5 }}>
+              {last.name}
+            </Typography>
+            <Typography variant="body2">
+              {last.exercises.length} 種目 · {last.exercises.reduce((n, e) => n + e.sets.length, 0)}
+              セット
+            </Typography>
+            <Button
+              sx={{ mt: 1.5 }}
+              fullWidth
+              color="secondary"
+              variant="contained"
+              startIcon={<PlayArrow />}
+              onClick={() => begin(last)}
+            >
+              開始
+            </Button>
+          </>
+        )}
         <Button
           fullWidth
+          sx={{ mt: 1 }}
           color="secondary"
-          variant="contained"
+          variant={last ? 'text' : 'contained'}
           startIcon={<PlayArrow />}
           onClick={() => begin()}
         >
           空のトレーニングを開始
         </Button>
       </Box>
-      {last && (
-        <Box>
-          <SectionTitle>最近使ったルーティン</SectionTitle>
-          <RoutineCard r={last} begin={begin} />
-        </Box>
-      )}
-      <Card sx={{ p: 2 }}>
-        <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1.5 }}>
-          直近7日間
-        </Typography>
-        <Stack direction="row" divider={<Divider orientation="vertical" flexItem />} gap={1}>
-          <Metric label="実施回数" value={week.length} unit="回" />
-          <Metric label="完了セット" value={week.reduce((n, w) => n + setCount(w), 0)} unit="set" />
-          <Metric
-            label="総重量"
-            value={(week.reduce((n, w) => n + volume(w), 0) / 1000).toFixed(1)}
-            unit="t"
-          />
-        </Stack>
-      </Card>
       <Box component="section" aria-label="ルーティンから開始">
         <SectionTitle
           action={
@@ -95,6 +99,62 @@ export function HomeScreen({
           ))}
         </Stack>
       </Box>
+      <Card sx={{ p: 2 }}>
+        <Typography variant="subtitle2" fontWeight={800}>
+          今週の記録
+        </Typography>
+        <Stack
+          component="ul"
+          direction="row"
+          justifyContent="space-between"
+          sx={{ listStyle: 'none', my: 1.5, p: 0 }}
+        >
+          {days.map(({ day, count, today }) => (
+            <Box
+              key={day}
+              component="li"
+              aria-current={today ? 'date' : undefined}
+              aria-label={`${day}曜日 ${count}回`}
+              sx={{ textAlign: 'center' }}
+            >
+              <Typography variant="caption" fontWeight={today ? 900 : 500}>
+                {day}
+              </Typography>
+              <Box
+                sx={{
+                  width: 30,
+                  height: 30,
+                  lineHeight: '30px',
+                  borderRadius: '50%',
+                  fontWeight: 800,
+                  fontSize: 14,
+                  bgcolor: count ? 'primary.main' : 'action.hover',
+                  color: count ? 'primary.contrastText' : 'text.secondary',
+                  outline: today ? '2px solid' : 'none',
+                  outlineColor: 'primary.main',
+                  outlineOffset: 2,
+                }}
+              >
+                {count || '–'}
+              </Box>
+            </Box>
+          ))}
+        </Stack>
+        <Divider sx={{ mb: 1.5 }} />
+
+        <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1.5 }}>
+          直近7日間
+        </Typography>
+        <Stack direction="row" divider={<Divider orientation="vertical" flexItem />} gap={1}>
+          <Metric label="実施回数" value={week.length} unit="回" />
+          <Metric label="完了セット" value={week.reduce((n, w) => n + setCount(w), 0)} unit="set" />
+          <Metric
+            label="総重量"
+            value={(week.reduce((n, w) => n + volume(w), 0) / 1000).toFixed(1)}
+            unit="t"
+          />
+        </Stack>
+      </Card>
       <Box>
         <SectionTitle>前回の記録</SectionTitle>
         {recent ? (
