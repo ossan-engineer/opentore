@@ -296,6 +296,9 @@ test('ウォームアップを除いて番号を振り、履歴にも反映す�
   await expect(button('セット1 ウォームアップ切替')).toHaveText('1');
   await button('セット2 ウォームアップ切替').click();
   await expect(button('セットW2 ウォームアップ切替')).toHaveText('W');
+  await page.getByText('その他の操作').click();
+  await page.getByLabel('セットの削除ボタンを表示').check();
+  await page.getByText('その他の操作').click();
   await button('セットW2を削除').click();
   await button('元に戻す').click();
   await expect(button('セットW2 ウォームアップ切替')).toHaveText('W');

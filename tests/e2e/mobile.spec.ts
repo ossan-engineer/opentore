@@ -7,6 +7,9 @@ for (const width of [320, 375, 430]) {
     await page.getByRole('button', { name: '開始', exact: true }).first().tap();
     const complete = page.getByRole('button', { name: 'セット1 完了', exact: true }).first();
     await expect(complete).toBeVisible();
+    await expect(page.getByText(/セット行を左にスワイプして削除/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'セット1を削除' })).toHaveCount(0);
+    await expect(complete).toHaveCSS('width', '44px');
     for (const label of ['SET', 'Reps', 'RIR', '完了'])
       await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
     await expect(page.getByText(/RIRはあと何回できるか/).first()).toBeVisible();
@@ -48,6 +51,9 @@ test('削除した完了済みWを元の位置に戻し、他の訂正も再読�
   await field('W1', 'RIR').fill('2');
   await button('セットW1 完了').tap();
   await field(2, '重量').fill('60');
+  await page.getByText('その他の操作').click();
+  await page.getByLabel('セットの削除ボタンを表示').check();
+  await page.getByText('その他の操作').click();
   await button('セットW1を削除').tap();
   await expect(count).toContainText('0');
   await expect(field(2, '重量')).toHaveValue('60');
@@ -70,6 +76,9 @@ test('連続削除では最後に削除したセットだけを戻し、別の�
   await page.goto('/');
   const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
   await tap('開始');
+  await page.getByText('その他の操作').click();
+  await page.getByLabel('セットの削除ボタンを表示').check();
+  await page.getByText('その他の操作').click();
   await tap('セット3を削除');
   await tap('セット2を削除');
   await tap('セット1を削除');
