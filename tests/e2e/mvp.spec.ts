@@ -88,6 +88,11 @@ test('create and edit routine, custom exercise, export backup', async ({ page })
   await page.getByRole('button', { name: '保存', exact: true }).click();
   await expect(page.getByRole('heading', { name: '背中の日', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'ホーム', exact: true }).click();
+  await expect(page.getByRole('button', { name: '開始', exact: true })).toHaveCount(3);
+  await expect(page.getByText('背中の日', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'すべて', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '背中の日', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'ホーム', exact: true }).click();
   await page.getByRole('button', { name: '空のトレーニングを開始' }).click();
   await page.getByRole('button', { name: '種目を追加', exact: true }).click();
   await page.getByRole('textbox', { name: '種目を検索・入力' }).fill('Custom Row');

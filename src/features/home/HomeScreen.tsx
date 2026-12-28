@@ -92,7 +92,7 @@ export function HomeScreen({
         <Stack gap={1}>
           {state.routines
             .filter((r) => r.id !== last?.id)
-            .slice(0, 4)
+            .slice(0, 3)
             .map((r) => (
               <RoutineCard key={r.id} r={r} begin={begin} />
             ))}
