@@ -45,6 +45,7 @@ import {
   type Workout,
 } from '../../models/model';
 import type { Confirmation, UpdateState } from '../types';
+import { type KeypadTarget, SetKeypad } from './SetKeypad';
 import { SwipeableSetRow } from './SwipeableSetRow';
 
 const correctionErrors = {
@@ -77,6 +78,8 @@ export function WorkoutScreen({
   setToast: (message: string) => void;
   setTab: (tab: 'history') => void;
 }) {
+  const [usePad, setUsePad] = useState(false);
+  const [pad, setPad] = useState<KeypadTarget | null>(null);
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const total = active.exercises.reduce((count, e) => count + e.sets.length, 0);
   const completed = setCount(active);
@@ -403,10 +406,16 @@ export function WorkoutScreen({
           </Box>
         )}
         {active.exercises.length > 0 && (
-          <Typography variant="caption" color="text.secondary">
-            {active.exercises.length > 1 && '種目名をドラッグして今回の順番を変更。'}
-            セット行を左にスワイプして削除
-          </Typography>
+          <Stack>
+            <FormControlLabel
+              label="専用テンキー"
+              control={<Switch checked={usePad} onChange={(_, checked) => setUsePad(checked)} />}
+            />
+            <Typography variant="caption" color="text.secondary">
+              {active.exercises.length > 1 && '種目名をドラッグして今回の順番を変更。'}
+              セット行を左にスワイプして削除
+            </Typography>
+          </Stack>
         )}
         {active.exercises.map((e, i) => {
           const prior = previousRecord(state.history, e.exerciseId);
@@ -629,7 +638,23 @@ export function WorkoutScreen({
                           }}
                           inputProps={{
                             'aria-describedby': error?.key === key ? `error-${s.id}` : undefined,
-                            inputMode: k === 0 ? 'decimal' : 'numeric',
+                            inputMode: usePad ? 'none' : k === 0 ? 'decimal' : 'numeric',
+                            readOnly: usePad,
+                            'aria-haspopup': usePad ? 'dialog' : undefined,
+                            onClick: usePad
+                              ? () =>
+                                  setPad({
+                                    exerciseId: e.id,
+                                    name: e.name,
+                                    label,
+                                    entry: s,
+                                    prior: p,
+                                    initial: key,
+                                  })
+                              : undefined,
+                            onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => {
+                              if (usePad && event.key === 'Enter') event.currentTarget.click();
+                            },
                             'aria-label': `${e.name} セット${label} ${['重量', '回数', 'RIR'][k]}`,
                           }}
                         />
@@ -646,7 +671,7 @@ export function WorkoutScreen({
                         <Check fontSize="small" />
                       </IconButton>
                     </SwipeableSetRow>
-                    {adjustKey && adjustKey !== 'rir' && (
+                    {!usePad && adjustKey && adjustKey !== 'rir' && (
                       <Stack
                         direction="row"
                         gap={0.5}
@@ -772,6 +797,17 @@ export function WorkoutScreen({
           </Button>
         </details>
       </Stack>
+      {pad && (
+        <SetKeypad
+          target={pad}
+          onClose={() => setPad(null)}
+          onApply={(patch) => {
+            modifySet(pad.exerciseId, pad.entry.id, patch);
+            setInvalid(null);
+            setPad(null);
+          }}
+        />
+      )}
       <Dialog open={helpOpen} onClose={() => setHelpOpen(false)} aria-labelledby="set-help-title">
         <DialogTitle id="set-help-title">セット入力のヘルプ</DialogTitle>
         <DialogContent>
