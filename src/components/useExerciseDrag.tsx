@@ -19,6 +19,8 @@ export function moveExercise(items: Exercise[], from: number, to: number) {
 
 type Drag = { from: number; to: number };
 const dragThreshold = 5;
+const edgeDistance = 16;
+const edgeDelay = 450;
 // 指を動かす前から、ドラッグ面と追従表示だけで長押し選択を抑止する。
 const noSelection = {
   userSelect: 'none',
@@ -53,7 +55,11 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
     const nav = document.querySelector('nav');
     const inDialog = panel.closest('[role="dialog"]');
     let frame: number;
-    function animate() {
+    let edge: { direction: number; y: number; since: number } | undefined;
+    function preventScroll(event: Event) {
+      if (pointer.current && event.cancelable) event.preventDefault();
+    }
+    function animate(now: number) {
       if (!pointer.current || !panel || !cards.length) return;
       const { y } = pointer.current;
       // 休憩タイマーと固定ナビに隠れる手前でスクロールする。
@@ -63,14 +69,19 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
             top: timer.current?.getBoundingClientRect().bottom ?? 0,
             bottom: nav?.getBoundingClientRect().top ?? window.innerHeight,
           };
-      const scroller = inDialog ? panel : window;
-      if (y < top + 40 && cards[0].getBoundingClientRect().top < top) {
-        scroller.scrollBy(0, -8);
-      } else if (
-        y > bottom - 40 &&
-        cards[cards.length - 1].getBoundingClientRect().bottom > bottom
-      ) {
-        scroller.scrollBy(0, 8);
+      // 端を通過しただけでは動かさず、指を止めたときだけ画面外へ進む。
+      const direction = y <= top + edgeDistance ? -1 : y >= bottom - edgeDistance ? 1 : 0;
+      if (!direction) {
+        edge = undefined;
+      } else if (edge?.direction !== direction || Math.abs(edge.y - y) >= dragThreshold) {
+        edge = { direction, y, since: now };
+      } else if (now - edge.since >= edgeDelay) {
+        const remaining =
+          direction < 0
+            ? top - cards[0].getBoundingClientRect().top
+            : cards[cards.length - 1].getBoundingClientRect().bottom - bottom;
+        if (remaining > 0)
+          (inDialog ? panel : window).scrollBy(0, direction * Math.min(6, remaining));
       }
       if (preview.current) {
         preview.current.style.visibility = 'visible';
@@ -84,10 +95,14 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
       if (event.key === 'Escape') cancel();
     }
     frame = requestAnimationFrame(animate);
+    window.addEventListener('touchmove', preventScroll, { passive: false });
+    window.addEventListener('wheel', preventScroll, { passive: false });
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('blur', cancel);
     return () => {
       cancelAnimationFrame(frame);
+      window.removeEventListener('touchmove', preventScroll);
+      window.removeEventListener('wheel', preventScroll);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('blur', cancel);
     };
@@ -137,6 +152,8 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
     const selected = drag?.from === index;
     const destination = drag?.to === index && !selected;
     return {
+      // 並べ替え後にブラウザが元のカードを追って表示位置を変えないようにする。
+      overflowAnchor: 'none' as const,
       opacity: selected ? 0.45 : 1,
       transform: selected ? 'scale(0.98)' : undefined,
       boxShadow: destination ? `0 ${drag.from < index ? 6 : -6}px 0 #214f44` : undefined,
