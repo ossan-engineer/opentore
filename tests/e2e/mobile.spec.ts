@@ -216,6 +216,88 @@ test('画面の下端までドラッグすると画面外の種目までスク�
   );
 });
 
+test('トレーニングの種目を画面外へドラッグしても入力とタイマーを維持し、元のルーティンは変えない', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 760 });
+  await page.goto('/');
+  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
+  await button('開始').tap();
+  const bench = 'バーベルベンチプレス';
+  const fly = 'ケーブルフライ';
+  const titles = page.getByTitle(/をドラッグして並べ替え$/);
+  const field = (name: string) => page.getByRole('textbox', { name, exact: true });
+  await field(`${bench}のメモ`).fill('確認用メモ');
+  await field(`${bench} セット1 重量`).fill('45');
+  await field(`${bench} セット1 回数`).fill('8');
+  await button('セット1 完了').tap();
+  await field(`${bench} セット2 重量`).fill('40');
+  await expect(button('タイマー停止')).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await titles.first().hover();
+  await page.mouse.down();
+  await page.mouse.move(120, 685);
+  await expect(page.getByText('2番目', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(titles.first()).toHaveText(bench);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const start = await titles.first().evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return { x: rect.left + 40, y: rect.top + 20 };
+  });
+  const session = await page.context().newCDPSession(page);
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchMove',
+    touchPoints: [{ x: 120, y: 685 }],
+  });
+  await expect(page.getByText('3番目', { exact: true })).toBeVisible();
+  await expect(page.getByText('離して更新')).toBeHidden();
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(titles.last()).toHaveText(bench);
+  await expect(page.getByText('3番目', { exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(titles.last()).toHaveText(bench);
+  await expect(titles.nth(1)).toHaveText(fly);
+  await expect(field(`${bench}のメモ`)).toHaveValue('確認用メモ');
+  await expect(field(`${bench} セット1 重量`)).toHaveValue('45');
+  await expect(field(`${bench} セット2 重量`)).toHaveValue('40');
+  await expect(button('セット1 完了解除')).toBeVisible();
+  await expect(button('タイマー停止')).toBeVisible();
+  await button('ルーティン').tap();
+  await button('胸を編集').tap();
+  await expect(page.getByRole('textbox', { name: '種目名' }).first()).toHaveValue(bench);
+});
+
+test('長押しによる選択メニューをドラッグ面だけで抑え、入力欄では選択できる', async ({ page }) => {
+  await page.goto('/');
+  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  const name = 'バーベルベンチプレス';
+  const surface = page.getByTitle(`${name}をドラッグして並べ替え`);
+  const menuAllowed = (el: Element) =>
+    el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+  async function checkSelection(fieldName: string, value: string) {
+    await expect(surface).toHaveCSS('user-select', 'none');
+    expect(await surface.evaluate(menuAllowed)).toBe(false);
+    const field = page.getByRole('textbox', { name: fieldName }).first();
+    expect(await field.evaluate(menuAllowed)).toBe(true);
+    await field.selectText();
+    expect(
+      await field.evaluate((el: HTMLInputElement) =>
+        el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0),
+      ),
+    ).toBe(value);
+  }
+  await tap('開始');
+  const memo = `${name}のメモ`;
+  await page.getByRole('textbox', { name: memo }).fill('確認用メモ');
+  await checkSelection(memo, '確認用メモ');
+  await tap('ルーティン');
+  await tap('胸を編集');
+  await checkSelection('種目名', name);
+});
+
 test('画面上端で十分に引いて離したときだけ更新し、進行中の記録を復元する', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '開始', exact: true }).first().tap();
@@ -253,4 +335,39 @@ test('画面上端で十分に引いて離したときだけ更新し、進行�
     release(),
   ]);
   await expect(weight).toHaveValue('47');
+});
+
+test('ドラッグ中は端に近づくとすぐスクロールし、中央に戻すと止まって離した位置を維持する', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 760 });
+  await page.goto('/');
+  await page.getByRole('button', { name: '開始', exact: true }).first().tap();
+  const titles = page.getByTitle(/をドラッグして並べ替え$/);
+  const bottom = await page.locator('nav').evaluate((el) => el.getBoundingClientRect().top);
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  await titles.first().hover();
+  await page.mouse.down();
+  await page.mouse.move(110, bottom - 30);
+  await expect(page.getByText('1番目', { exact: true })).toBeVisible();
+  await page.mouse.wheel(0, 90);
+  // 中央ではホイール操作を含めて位置を維持する。
+  await page.waitForTimeout(550);
+  expect(await scrollY()).toBe(0);
+  await page.mouse.move(110, bottom - 4);
+  await expect.poll(scrollY, { timeout: 350, intervals: [25] }).toBeGreaterThan(0);
+  await expect(page.getByText('2番目', { exact: true })).toBeVisible();
+  await expect
+    .poll(() => titles.nth(1).evaluate((el) => el.getBoundingClientRect().top), { intervals: [50] })
+    .toBeLessThan(bottom - 60);
+  await page.mouse.move(110, bottom - 60);
+  await expect.poll(scrollY).toBeGreaterThan(0);
+  const position = await scrollY();
+  await page.waitForTimeout(200);
+  expect(await scrollY()).toBe(position);
+  await page.mouse.up();
+  await expect(titles.nth(1)).toHaveText('バーベルベンチプレス');
+  expect(await scrollY()).toBe(position);
+  await page.mouse.wheel(0, 80);
+  await expect.poll(scrollY).toBeGreaterThan(position);
 });

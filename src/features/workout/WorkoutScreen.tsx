@@ -20,6 +20,7 @@ import {
 import { useState } from 'react';
 import { ExercisePicker } from '../../components/ExercisePicker';
 import { Metric } from '../../components/Metric';
+import { moveExercise, useExerciseDrag } from '../../components/useExerciseDrag';
 import {
   clock,
   type Exercise,
@@ -89,6 +90,10 @@ export function WorkoutScreen({
     : 0;
   const changeActive = (fn: (w: Workout) => Workout) =>
     update((s) => (s.active ? { ...s, active: fn(s.active) } : s));
+  const { content, timer, surface, cardStyle, overlay } = useExerciseDrag(
+    active.exercises,
+    (from, to) => changeActive((w) => ({ ...w, exercises: moveExercise(w.exercises, from, to) })),
+  );
   const modifyExercise = (id: string, fn: (e: Exercise) => Exercise) =>
     changeActive((w) => ({ ...w, exercises: w.exercises.map((e) => (e.id === id ? fn(e) : e)) }));
   const changeSetOrder = (id: string, fn: (e: Exercise) => Exercise) =>
@@ -251,8 +256,8 @@ export function WorkoutScreen({
   };
   return (
     <>
-      {' '}
-      <Stack gap={2}>
+      {overlay}
+      <Stack ref={content} gap={2}>
         <Card sx={{ p: 2 }}>
           <TextField
             fullWidth
@@ -272,6 +277,7 @@ export function WorkoutScreen({
         </Card>
         {state.restEnabled !== false && (
           <Box
+            ref={timer}
             sx={{
               position: 'sticky',
               top: 'max(8px, env(safe-area-inset-top))',
@@ -348,13 +354,28 @@ export function WorkoutScreen({
             )}
           </Box>
         )}
-        {active.exercises.map((e) => {
+        {active.exercises.length > 1 && (
+          <Typography variant="caption" color="text.secondary">
+            種目名をドラッグして今回の順番を変更
+          </Typography>
+        )}
+        {active.exercises.map((e, i) => {
           const prior = previousRecord(state.history, e.exerciseId);
           const prev = matchPreviousSets(e.sets, prior.sets);
           return (
-            <Card key={e.id} sx={{ p: { xs: 1.25, sm: 2 } }}>
+            <Card key={e.id} data-exercise="" sx={{ p: { xs: 1.25, sm: 2 }, ...cardStyle(i) }}>
               <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1 }}>
-                <Typography sx={{ fontWeight: 800, flex: 1, overflowWrap: 'anywhere' }}>
+                <Typography
+                  {...surface(i)}
+                  sx={{
+                    fontWeight: 800,
+                    flex: 1,
+                    overflowWrap: 'anywhere',
+                    minHeight: 44,
+                    display: 'flex',
+                    alignItems: 'center',
+                  }}
+                >
                   {e.name}
                 </Typography>
                 <IconButton
