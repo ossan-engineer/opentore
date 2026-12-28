@@ -35,37 +35,52 @@ export const HomeScreen = ({
   setDetail,
   setTab,
 }: {
-  state: State;
+  state: State | null;
   now: number;
   begin: (routine?: Routine) => void;
   setDetail: (detail: Workout | null) => void;
   setTab: (tab: 'routines') => void;
 }) => {
-  const recommendation = recommendRoutine(state);
-  const recent = state.history[0];
-  const days = currentWeek(state.history, now);
-  const week = state.history.filter((w) => now - (w.finishedAt ?? 0) < 7 * 86400000);
+  const recommendation = state && recommendRoutine(state);
   return (
     <Stack gap={3}>
-      <Box sx={{ bgcolor: '#162f2b', color: '#fff', borderRadius: '22px', p: 2.5 }}>
-        <Typography variant="body2" sx={{ color: '#d4fa81', fontWeight: 700 }}>
-          {recommendation ? '次のおすすめ' : '今日のトレーニング'}
+      <Box
+        sx={{
+          bgcolor: '#162f2b',
+          color: '#fff',
+          '& .MuiButton-root.Mui-disabled': { color: '#bdcec9', backgroundColor: '#ffffff16' },
+          borderRadius: '22px',
+          p: 2.5,
+        }}
+      >
+        <Typography
+          role={!state ? 'status' : undefined}
+          variant="body2"
+          sx={{ color: '#d4fa81', fontWeight: 700 }}
+        >
+          {!state ? 'データを読み込み中…' : recommendation ? '次のおすすめ' : '今日のトレーニング'}
         </Typography>
-        {recommendation && (
+        {(!state || recommendation) && (
           <>
             <Typography variant="h5" sx={{ overflowWrap: 'anywhere', mt: 0.5 }}>
-              {recommendation.routine.name}
+              {recommendation?.routine.name ?? <LoadingLine width="45%" />}
             </Typography>
             <Typography variant="body2">
-              {recommendation.routine.exercises.length} 種目 ·{' '}
-              {recommendation.routine.exercises.reduce((n, e) => n + e.sets.length, 0)}
-              セット
+              {recommendation ? (
+                <>
+                  {recommendation.routine.exercises.length} 種目 ·{' '}
+                  {recommendation.routine.exercises.reduce((n, e) => n + e.sets.length, 0)}
+                  セット
+                </>
+              ) : (
+                <LoadingLine width="30%" />
+              )}
             </Typography>
             <Typography
               variant="body2"
               sx={{ mt: 0.5, color: '#d4fa81', overflowWrap: 'anywhere' }}
             >
-              {recommendation.reason}
+              {recommendation?.reason ?? <LoadingLine width="65%" />}
             </Typography>
             <Button
               sx={{ mt: 1.5 }}
@@ -73,7 +88,8 @@ export const HomeScreen = ({
               color="secondary"
               variant="contained"
               startIcon={<PlayArrow />}
-              onClick={() => begin(recommendation.routine)}
+              disabled={!recommendation}
+              onClick={() => recommendation && begin(recommendation.routine)}
             >
               おすすめを開始
             </Button>
@@ -83,8 +99,9 @@ export const HomeScreen = ({
           fullWidth
           sx={{ mt: 1 }}
           color="secondary"
-          variant={recommendation ? 'text' : 'contained'}
+          variant={!state || recommendation ? 'text' : 'contained'}
           startIcon={<PlayArrow />}
+          disabled={!state}
           onClick={() => begin()}
         >
           空のトレーニングを開始
@@ -93,7 +110,7 @@ export const HomeScreen = ({
       <Box component="section" aria-label="ルーティンから開始">
         <SectionTitle
           action={
-            <Button size="small" onClick={() => setTab('routines')}>
+            <Button disabled={!state} size="small" onClick={() => setTab('routines')}>
               すべて <ArrowForward fontSize="small" />
             </Button>
           }
@@ -101,11 +118,36 @@ export const HomeScreen = ({
           ルーティンから開始
         </SectionTitle>
         <Stack gap={1}>
-          {state.routines.slice(0, 3).map((r) => (
-            <RoutineCard key={r.id} r={r} begin={begin} />
-          ))}
+          {!state
+            ? [1, 2, 3].map((i) => (
+                <Box
+                  key={i}
+                  aria-hidden
+                  sx={{ height: 77, bgcolor: 'action.hover', borderRadius: '18px' }}
+                />
+              ))
+            : state.routines.slice(0, 3).map((r) => <RoutineCard key={r.id} r={r} begin={begin} />)}
         </Stack>
       </Box>
+      {state && <HistorySummary state={state} now={now} setDetail={setDetail} />}
+    </Stack>
+  );
+};
+
+const HistorySummary = ({
+  state,
+  now,
+  setDetail,
+}: {
+  state: State;
+  now: number;
+  setDetail: (detail: Workout) => void;
+}) => {
+  const recent = state.history[0];
+  const days = currentWeek(state.history, now);
+  const week = state.history.filter((w) => now - (w.finishedAt ?? 0) < 7 * 86400000);
+  return (
+    <>
       <Card sx={{ p: 2 }}>
         <Typography variant="subtitle2" fontWeight={800}>
           今週の記録
@@ -180,7 +222,7 @@ export const HomeScreen = ({
           </Typography>
         )}
       </Box>
-    </Stack>
+    </>
   );
 };
 
@@ -203,5 +245,22 @@ const RoutineCard = ({ r, begin }: { r: Routine; begin: (r: Routine) => void }) 
         </Button>
       </Stack>
     </Card>
+  );
+};
+
+const LoadingLine = ({ width }: { width: string }) => {
+  return (
+    <Box
+      component="span"
+      aria-hidden
+      sx={{
+        display: 'inline-block',
+        width,
+        height: '0.65em',
+        verticalAlign: 'middle',
+        borderRadius: 1,
+        bgcolor: '#ffffff26',
+      }}
+    />
   );
 };

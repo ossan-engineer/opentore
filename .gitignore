@@ -7,3 +7,4 @@ test-results/
 coverage/
 /vitest-results.xml
 .vercel/
+.ssg/

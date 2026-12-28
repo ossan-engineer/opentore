@@ -1,0 +1,44 @@
+import { expect, test } from '@playwright/test';
+
+test('JS の取得前にホームを表示し、復元後も同じ見出しとナビを使う', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (['warning', 'error'].includes(message.type())) errors.push(message.text());
+  });
+  const scripts = Promise.withResolvers<void>();
+  await page.route('**/assets/*.js', async (route) => {
+    await scripts.promise;
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  const heading = page.getByRole('heading', { name: 'ホーム', exact: true });
+  const nav = page.locator('nav');
+  const start = page.getByRole('button', { name: '空のトレーニングを開始' });
+  try {
+    await expect(heading).toBeVisible();
+    await expect(heading).toHaveCSS('font-size', '34px');
+    await expect(nav).toHaveCSS('position', 'fixed');
+    await expect(nav).toHaveAttribute('inert', '');
+    await expect(page.getByRole('status')).toHaveText('データを読み込み中…');
+    await expect(start).toBeDisabled();
+    await expect(page.locator('button:enabled')).toHaveCount(0);
+    const originalNav = await nav.elementHandle();
+    const originalHeading = await heading.elementHandle();
+    await page.screenshot({ path: 'test-results/prerender.png' });
+    scripts.resolve();
+    await expect(start).toBeEnabled();
+    await expect(nav).not.toHaveAttribute('inert', '');
+    await expect(heading).toHaveCSS('font-size', '34px');
+    expect(await nav.evaluate((el, original) => el === original, originalNav)).toBe(true);
+    expect(await heading.evaluate((el, original) => el === original, originalHeading)).toBe(true);
+  } finally {
+    scripts.resolve();
+  }
+  await start.tap();
+  const workout = page.getByRole('heading', { name: 'トレーニング', exact: true });
+  await expect(workout).toBeVisible();
+  await page.reload();
+  await expect(workout).toBeVisible();
+  expect(errors).toEqual([]);
+});
