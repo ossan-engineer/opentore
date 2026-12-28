@@ -502,3 +502,34 @@ test('幅320pxで休憩を調整し、終了通知と入力を維持する', asy
   await expect(timer).toHaveText('02:00');
   await expect(weight).toHaveValue('45');
 });
+
+test('種目を開閉し、次の未完了種目へ進んでから戻って訂正できる', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/');
+  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
+  await button('開始').tap();
+  const bench = 'バーベルベンチプレス';
+  const weight = page.getByRole('textbox', { name: `${bench} セット1 重量` });
+  await weight.fill('50');
+  await page.getByRole('textbox', { name: `${bench} セット1 回数` }).fill('8');
+  for (const i of [1, 2, 3]) {
+    if (i > 1) await button(`セット${i} 直前をコピー`).tap();
+    await button(`セット${i} 完了`).tap();
+  }
+  await expect(button(`${bench}を折りたたむ`)).toHaveText('3/3');
+  await expect(page.getByRole('progressbar', { name: '全体の進捗' })).toHaveAttribute(
+    'aria-valuenow',
+    '33',
+  );
+  await button('次の種目へ').tap();
+  await expect(weight).toHaveCount(0);
+  await expect(
+    page.locator('[data-exercise]').nth(1).getByRole('textbox').first(),
+  ).toBeInViewport();
+  await button(`${bench}を開く`).tap();
+  await weight.fill('55');
+  await button(`${bench}を折りたたむ`).tap();
+  await button(`${bench}を開く`).tap();
+  await expect(weight).toHaveValue('55');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
