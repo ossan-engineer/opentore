@@ -355,3 +355,18 @@ export function currentWeek(history: Workout[], now: number) {
   }
   return days;
 }
+
+export const weekDuration = 7 * 86400000;
+
+// 今日の切り替わり、今週の集計への追加、直近7日から外れる時刻だけ再集計する。
+export const nextSummaryChange = (history: Workout[], now: number) => {
+  const midnight = new Date(now);
+  let next = midnight.setHours(24, 0, 0, 0);
+  for (const w of history) {
+    const start = w.finishedAt ?? w.startedAt;
+    const expiry = (w.finishedAt ?? 0) + weekDuration;
+    if (start > now) next = Math.min(next, start);
+    if (expiry > now) next = Math.min(next, expiry);
+  }
+  return next;
+};

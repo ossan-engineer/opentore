@@ -26,7 +26,6 @@ import { useState } from 'react';
 import { ExercisePicker } from '../../components/ExercisePicker';
 import { moveExercise, useExerciseDrag } from '../../components/useExerciseDrag';
 import {
-  adjustRest,
   adjustSetValue,
   clock,
   copySetValues,
@@ -48,6 +47,7 @@ import {
 } from '../../models/model';
 import type { Confirmation, UpdateState } from '../types';
 import { SwipeableSetRow } from './SwipeableSetRow';
+import { ElapsedTime, RestTimer, WorkoutClock } from './WorkoutTimers';
 
 const correctionErrors = {
   weight: '重量は0以上で入力してください（自重は0kg）',
@@ -65,7 +65,6 @@ const labelStyle = {
 export const WorkoutScreen = ({
   state,
   active,
-  now,
   update,
   setConfirm,
   setToast,
@@ -73,7 +72,6 @@ export const WorkoutScreen = ({
 }: {
   state: State;
   active: Workout;
-  now: number;
   update: UpdateState;
   setConfirm: (confirmation: Confirmation) => void;
   setToast: (message: string) => void;
@@ -106,9 +104,6 @@ export const WorkoutScreen = ({
     value: string;
   } | null>(null);
 
-  const remain = state.rest
-    ? Math.max(0, Math.min(state.rest.duration, Math.ceil((state.rest.end - now) / 1000)))
-    : 0;
   const changeActive = (fn: (w: Workout) => Workout) =>
     update((s) => (s.active ? { ...s, active: fn(s.active) } : s));
   const { content, timer, dragging, surface, slot } = useExerciseDrag(
@@ -284,128 +279,85 @@ export const WorkoutScreen = ({
           if (event.key === 'Tab' || event.key === 'Escape') setFocused(null);
         }}
       >
-        <Card sx={{ px: 1.5, py: 1.25 }}>
-          <Stack direction="row" alignItems="center" gap={1.5}>
-            <TextField
-              fullWidth
-              variant="standard"
-              label="トレーニング名"
-              sx={{ minWidth: 0, '& input': { fontWeight: 700, fontSize: 18 } }}
-              value={active.name}
-              onChange={(e) => changeActive((w) => ({ ...w, name: e.target.value }))}
-              inputProps={{ maxLength: 100 }}
-            />
-            {state.restEnabled !== false && !state.rest && (
-              <IconButton
-                aria-label="休憩タイマーを開始"
-                title={`休憩タイマーを開始（${clock(state.restSeconds)}）`}
-                sx={{ width: 44, height: 44, color: 'primary.main' }}
-                onClick={() =>
-                  update((s) => ({
-                    ...s,
-                    rest: { end: Date.now() + s.restSeconds * 1000, duration: s.restSeconds },
-                  }))
-                }
-              >
-                <TimerOutlined />
-              </IconButton>
-            )}
-            <Button variant="contained" onClick={finish}>
-              終了
-            </Button>
-          </Stack>
-          <Stack
-            direction="row"
-            alignItems="center"
-            justifyContent="space-between"
-            flexWrap="wrap"
-            gap={0.5}
-            sx={{ mt: 1 }}
-          >
-            <Box className="mono" sx={{ fontWeight: 700 }}>
-              <Typography variant="caption" color="text.secondary" sx={{ mr: 0.75 }}>
-                経過時間
-              </Typography>
-              {clock((now - active.startedAt) / 1000)}
-            </Box>
-            <Box className="mono" sx={{ fontWeight: 700 }}>
-              <Typography variant="caption" color="text.secondary" sx={{ mr: 0.75 }}>
-                完了セット
-              </Typography>
-              {completed} / {total}
-            </Box>
-          </Stack>
-          <LinearProgress
-            aria-label="全体の進捗"
-            variant="determinate"
-            value={total ? (completed / total) * 100 : 0}
-            sx={{ mt: 0.75, borderRadius: 4 }}
-          />
-        </Card>
-        {state.restEnabled !== false && state.rest && (
-          <Box
-            ref={timer}
-            data-rest-timer=""
-            sx={{
-              position: 'sticky',
-              top: 'max(8px, env(safe-area-inset-top))',
-              zIndex: 3,
-              bgcolor: '#162f2b',
-              color: '#fff',
-              borderRadius: '16px',
-              px: 1,
-              py: 0.5,
-              boxShadow: '0 4px 12px #162f2b22',
-            }}
-          >
-            <Stack direction="row" alignItems="center" gap={0.5}>
-              <TimerOutlined fontSize="small" />
-              <Typography
-                role="timer"
-                aria-label="残り休憩時間"
-                className="mono"
-                sx={{ flex: 1, fontSize: 20, lineHeight: 1.15, fontWeight: 800 }}
-              >
-                {clock(remain)}
-              </Typography>
-              {([-15, 15] as const).map((seconds) => (
-                <Button
-                  key={seconds}
-                  size="small"
-                  disabled={seconds < 0 && !remain}
-                  sx={{
-                    minWidth: 48,
-                    px: 0.5,
-                    color: '#d4fa81',
-                    '&.Mui-disabled': { color: '#94a49e' },
-                  }}
+        <WorkoutClock>
+          <Card sx={{ px: 1.5, py: 1.25 }}>
+            <Stack direction="row" alignItems="center" gap={1.5}>
+              <TextField
+                fullWidth
+                variant="standard"
+                label="トレーニング名"
+                sx={{ minWidth: 0, '& input': { fontWeight: 700, fontSize: 18 } }}
+                value={active.name}
+                onChange={(e) => changeActive((w) => ({ ...w, name: e.target.value }))}
+                inputProps={{ maxLength: 100 }}
+              />
+              {state.restEnabled !== false && !state.rest && (
+                <IconButton
+                  aria-label="休憩タイマーを開始"
+                  title={`休憩タイマーを開始（${clock(state.restSeconds)}）`}
+                  sx={{ width: 44, height: 44, color: 'primary.main' }}
                   onClick={() =>
                     update((s) => ({
                       ...s,
-                      rest: s.rest ? adjustRest(s.rest, seconds, Date.now()) : null,
+                      rest: { end: Date.now() + s.restSeconds * 1000, duration: s.restSeconds },
                     }))
                   }
                 >
-                  {seconds > 0 ? '+15秒' : '−15秒'}
-                </Button>
-              ))}
-              <IconButton
-                aria-label="タイマー停止"
-                sx={{ color: '#fff', width: 44, height: 44 }}
-                onClick={() => update((s) => ({ ...s, rest: null }))}
-              >
-                <Close />
-              </IconButton>
+                  <TimerOutlined />
+                </IconButton>
+              )}
+              <Button variant="contained" onClick={finish}>
+                終了
+              </Button>
+            </Stack>
+            <Stack
+              direction="row"
+              alignItems="center"
+              justifyContent="space-between"
+              flexWrap="wrap"
+              gap={0.5}
+              sx={{ mt: 1 }}
+            >
+              <Box className="mono" sx={{ fontWeight: 700 }}>
+                <Typography variant="caption" color="text.secondary" sx={{ mr: 0.75 }}>
+                  経過時間
+                </Typography>
+                <ElapsedTime startedAt={active.startedAt} />
+              </Box>
+              <Box className="mono" sx={{ fontWeight: 700 }}>
+                <Typography variant="caption" color="text.secondary" sx={{ mr: 0.75 }}>
+                  完了セット
+                </Typography>
+                {completed} / {total}
+              </Box>
             </Stack>
             <LinearProgress
-              aria-label="休憩の残り割合"
+              aria-label="全体の進捗"
               variant="determinate"
-              value={Math.min(100, (remain / Math.max(1, state.rest.duration)) * 100)}
-              color="secondary"
-              sx={{ mb: 0.5, borderRadius: 4, bgcolor: '#45645b' }}
+              value={total ? (completed / total) * 100 : 0}
+              sx={{ mt: 0.75, borderRadius: 4 }}
             />
-          </Box>
-        )}
+          </Card>
+          {state.restEnabled !== false && state.rest && (
+            <Box
+              ref={timer}
+              data-rest-timer=""
+              sx={{
+                position: 'sticky',
+                top: 'max(8px, env(safe-area-inset-top))',
+                zIndex: 3,
+                bgcolor: '#162f2b',
+                color: '#fff',
+                borderRadius: '16px',
+                px: 1,
+                py: 0.5,
+                boxShadow: '0 4px 12px #162f2b22',
+              }}
+            >
+              <RestTimer rest={state.rest} update={update} />
+            </Box>
+          )}
+        </WorkoutClock>
         {active.exercises.map((e, i) => {
           const prior = previousRecord(state.history, e.exerciseId);
           const prev = matchPreviousSets(e.sets, prior.sets);

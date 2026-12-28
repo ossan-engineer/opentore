@@ -51,7 +51,6 @@ const App = () => {
   const keyboardInset = useKeyboardInset();
   const [state, setState] = useState<State | null>(null);
   const [tab, setTab] = useState<Tab>('home');
-  const [now, setNow] = useState(0);
   const [toast, setToast] = useState('');
   const [error, setError] = useState('');
   const [detail, setDetail] = useState<Workout | null>(null);
@@ -96,24 +95,40 @@ const App = () => {
         const restored = recoverPending(s);
         if (restored === s) setState(s);
         else update(() => restored);
-        setNow(Date.now());
       })
       .catch(() =>
         setError('データベースを開けません。ブラウザのストレージ設定を確認してください。'),
       );
   }, [update]);
+  const restEnd = state?.restEnabled === false ? undefined : state?.rest?.end;
+  // 記録画面を離れても休憩終了を通知する。
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(id);
-  }, []);
-  const restEnd = state?.restEnabled === false ? 0 : (state?.rest?.end ?? 0);
-  useEffect(() => {
-    if (restEnd && now >= restEnd && timerAlert.current !== restEnd) {
+    if (restEnd === undefined) {
+      timerAlert.current = null;
+      return;
+    }
+    let timeout: number;
+    const check = () => {
+      clearTimeout(timeout);
+      if (timerAlert.current === restEnd) return;
+      const delay = restEnd - Date.now();
+      if (delay > 0) {
+        timeout = window.setTimeout(check, Math.min(delay, 2_147_483_647));
+        return;
+      }
       timerAlert.current = restEnd;
       setToast('休憩終了！次のセットへ');
       if ('vibrate' in navigator) navigator.vibrate(200);
-    }
-  }, [now, restEnd]);
+    };
+    check();
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('pageshow', check);
+    return () => {
+      clearTimeout(timeout);
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('pageshow', check);
+    };
+  }, [restEnd]);
   const active = state?.active;
   const begin = (r?: Routine) => {
     if (!state) return;
@@ -235,13 +250,12 @@ const App = () => {
           </Typography>
         )}
         {(state || !error) && tab === 'home' && !active && (
-          <HomeScreen state={state} now={now} begin={begin} setDetail={setDetail} setTab={setTab} />
+          <HomeScreen state={state} begin={begin} setDetail={setDetail} setTab={setTab} />
         )}
         {state && tab === 'home' && active && (
           <WorkoutScreen
             state={state}
             active={active}
-            now={now}
             update={update}
             setConfirm={setConfirm}
             setToast={setToast}
