@@ -18,6 +18,12 @@ GitHub の既定ブランチ、PR の取り込み先、Vercel の Production Bra
 
 ビルド設定は [vercel.json](../vercel.json) で管理します。Corepack が package.json の packageManager を参照します。本番は [opentore.vercel.app](https://opentore.vercel.app/) です。GitHub Actions はテストを担当し、Vercel 用のトークンは使用しません。
 
+## 初期画面の配信
+
+Vercel でもセルフホストでも `pnpm build` を最後まで実行し、成功した場合だけ `dist/` を配信します。`vite build` 単体では初期 HTML の生成が完了しません。静的生成用の中間出力 `.ssg/` は公開しません。配信時の Node.js サーバーは不要です。
+
+プレビューでは JavaScript の読み込みを止めた状態でもホームの見出しと無効な開始ボタンが表示されることを確認します。読み込みを再開したら、記録の復元後に操作できることと、ブラウザのコンソールに Hydration エラーがないことを確認します。
+
 ## レビューと公開
 
 1. 作業ブランチに push して、GitHub の PR に表示される Vercel のチェックから Preview を開きます。対象のコミットを確認してください。

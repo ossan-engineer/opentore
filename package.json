@@ -1,6 +1,6 @@
 {
   "name": "opentore",
-  "version": "0.27.1",
+  "version": "0.27.2",
   "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     "verify:quick": "pnpm check && pnpm typecheck && pnpm test",
     "verify": "pnpm verify:quick && pnpm build && pnpm test:e2e",
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/build.mjs",
     "preview": "vite preview",
     "check": "biome check .",
     "check:fix": "biome check --write .",
@@ -32,6 +32,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
+    "@emotion/cache": "^11.14.0",
+    "@emotion/server": "^11.11.0",
     "@playwright/test": "^1.56.0",
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.0",

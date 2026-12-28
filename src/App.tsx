@@ -114,15 +114,9 @@ const App = () => {
       if ('vibrate' in navigator) navigator.vibrate(200);
     }
   }, [now, restEnd]);
-  if (!state)
-    return (
-      <main style={{ maxWidth: 520, margin: '0 auto', padding: 24 }}>
-        <h1 style={{ fontSize: 24 }}>OpenTore</h1>
-        <p role="status">{error || 'データを読み込み中…'}</p>
-      </main>
-    );
-  const active = state.active;
+  const active = state?.active;
   const begin = (r?: Routine) => {
+    if (!state) return;
     if (active) {
       setToast('進行中のトレーニングがあります');
       setTab('home');
@@ -149,7 +143,7 @@ const App = () => {
     <ThemeProvider theme={lightTheme}>
       <CssBaseline enableColorScheme />
       <PullToRefresh
-        onRefresh={refresh}
+        onRefresh={state ? refresh : undefined}
         sx={{
           maxWidth: 660,
           minHeight: '100dvh',
@@ -214,7 +208,7 @@ const App = () => {
           )}
         </Stack>
         {error && (
-          <Alert severity="error" sx={{ mb: 2 }}>
+          <Alert role={state ? 'alert' : 'status'} severity="error" sx={{ mb: 2 }}>
             {error}
           </Alert>
         )}
@@ -227,10 +221,10 @@ const App = () => {
         >
           {title}
         </Typography>
-        {tab === 'home' && !active && (
+        {(state || !error) && tab === 'home' && !active && (
           <HomeScreen state={state} now={now} begin={begin} setDetail={setDetail} setTab={setTab} />
         )}
-        {tab === 'home' && active && (
+        {state && tab === 'home' && active && (
           <WorkoutScreen
             state={state}
             active={active}
@@ -241,7 +235,7 @@ const App = () => {
             setTab={setTab}
           />
         )}
-        {tab === 'routines' && (
+        {state && tab === 'routines' && (
           <RoutinesScreen
             state={state}
             begin={begin}
@@ -250,13 +244,16 @@ const App = () => {
             setToast={setToast}
           />
         )}
-        {tab === 'history' && <HistoryScreen state={state} setDetail={setDetail} setTab={setTab} />}
-        {tab === 'settings' && (
+        {state && tab === 'history' && (
+          <HistoryScreen state={state} setDetail={setDetail} setTab={setTab} />
+        )}
+        {state && tab === 'settings' && (
           <SettingsScreen state={state} latest={latest} update={update} setToast={setToast} />
         )}
       </PullToRefresh>
       <Box
         component="nav"
+        inert={!state}
         aria-label="メインナビゲーション"
         sx={{
           display: keyboardInset ? 'none' : 'block',
@@ -275,6 +272,7 @@ const App = () => {
           {tabs.map(({ key, label, Icon }) => (
             <Button
               key={key}
+              disabled={!state}
               aria-current={tab === key ? 'page' : undefined}
               onClick={() => setTab(key)}
               sx={{

@@ -106,10 +106,38 @@ test('空の旧DBを初期化し、旧JSONの進行中記録とタイマーを�
   await expect(page.getByRole('button', { name: 'タイマー停止' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Row セット1 重量' })).toHaveValue('42');
 });
+test('ルーティンが空でも履歴を復元して空の記録を開始できる', async ({ page }) => {
+  await seed(page, { ...legacy, active: null, rest: null });
+  await expect(page.getByText('移行テスト', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'おすすめを開始' })).toHaveCount(0);
+  await page.getByRole('button', { name: '空のトレーニングを開始' }).tap();
+  await expect(page.getByRole('heading', { name: 'トレーニング', exact: true })).toBeVisible();
+});
+
+test('長いルーティン名と種目名を復元し、スマホ幅で開始できる', async ({ page }) => {
+  const name = '長いルーティン'.repeat(8);
+  const exercise = '長い種目名'.repeat(12);
+  await page.setViewportSize({ width: 320, height: 760 });
+  await seed(page, {
+    ...legacy,
+    active: null,
+    rest: null,
+    routines: [{ id: 'long', name, exercises: [{ ...workout.exercises[0], name: exercise }] }],
+  });
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  expect(await fits()).toBe(true);
+  await page.getByRole('button', { name: 'おすすめを開始' }).tap();
+  await expect(page.getByText(exercise, { exact: true })).toBeVisible();
+  expect(await fits()).toBe(true);
+});
+
 test('重複IDで移行に失敗しても旧スキーマと元の行を保持する', async ({ page }) => {
   const invalid = { ...legacy, history: [workout] };
   await seed(page, invalid);
   await expect(page.getByRole('status')).toContainText('データベースを開けません');
+  await expect(page.locator('button:enabled')).toHaveCount(0);
+  await expect(page.getByText('データを読み込み中…')).toHaveCount(0);
   const result = await page.evaluate(
     () =>
       new Promise((resolve, reject) => {

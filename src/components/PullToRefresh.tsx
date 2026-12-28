@@ -10,7 +10,7 @@ export const PullToRefresh = ({
 }: {
   children: ReactNode;
   sx: BoxProps['sx'];
-  onRefresh: () => Promise<void>;
+  onRefresh?: () => Promise<void>;
 }) => {
   const container = useRef<HTMLDivElement>(null);
   const [distance, setDistance] = useState(0);
@@ -18,7 +18,7 @@ export const PullToRefresh = ({
 
   useEffect(() => {
     const element = container.current;
-    if (!element || refreshing) return;
+    if (!element || refreshing || !onRefresh) return;
     let start: Touch | undefined;
     let pull = 0;
     function reset() {
@@ -50,7 +50,7 @@ export const PullToRefresh = ({
     function finish() {
       const ready = pull >= threshold;
       reset();
-      if (ready) {
+      if (ready && onRefresh) {
         setRefreshing(true);
         void onRefresh().finally(() => setRefreshing(false));
       }
