@@ -363,7 +363,7 @@ test('前回のWを通常セットに流用せず、区分ごとに前回値を�
 
   await button('開始').click();
   await expect(field(1, '重量')).toHaveAttribute('placeholder', '–');
-  await button('セット1 完了').click();
+  await expect(button('セット1 完了')).toBeDisabled();
   await expect(field(1, '重量')).toHaveValue('');
   await expect(button('セット1 完了解除')).toHaveCount(0);
   await button('セット1 ウォームアップ切替').click();

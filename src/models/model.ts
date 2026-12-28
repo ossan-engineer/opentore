@@ -98,14 +98,27 @@ export const initial = (): State => ({
 });
 export const cloneExercises = (items: Exercise[]): Exercise[] =>
   items.map((e) => ({ ...e, id: uid(), sets: e.sets.map((s) => newSet(s)) }));
+export const validSetField = {
+  weight: (value: string) => value.trim() !== '' && Number.isFinite(+value) && +value >= 0,
+  reps: (value: string) => value.trim() !== '' && Number.isInteger(+value) && +value > 0,
+  rir: (value: string) => value === '' || (Number.isInteger(+value) && +value >= 0 && +value <= 10),
+};
+
 export const validSet = (s: SetEntry) =>
-  s.weight.trim() !== '' &&
-  Number.isFinite(+s.weight) &&
-  +s.weight >= 0 &&
-  s.reps.trim() !== '' &&
-  Number.isInteger(+s.reps) &&
-  +s.reps > 0 &&
-  (s.rir === '' || (Number.isInteger(+s.rir) && +s.rir >= 0 && +s.rir <= 10));
+  validSetField.weight(s.weight) && validSetField.reps(s.reps) && validSetField.rir(s.rir);
+
+// ボタンの有効判定と実際に保存する値を一致させる。手動で消したRIRは補完しない。
+export function setForCompletion(entry: SetEntry, previous?: SetEntry): SetEntry | null {
+  const filled = {
+    ...entry,
+    done: true,
+    rirPrefilled: undefined,
+    weight: entry.weight || previous?.weight || '',
+    reps: entry.reps || previous?.reps || '',
+  };
+  return validSet(filled) ? filled : null;
+}
+
 export function pendingSetCount(workout: Workout) {
   const hasNumber = (value: string) => value.trim() !== '' && Number.isFinite(Number(value));
   return workout.exercises.reduce(
