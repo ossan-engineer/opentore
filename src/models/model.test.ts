@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  adjustRest,
   clock,
   cloneExercises,
   copySetValues,
@@ -264,4 +265,12 @@ it('コピーは未入力の値と未編集のRIRだけを補い、区分をま�
   expect(copySetValues(target, { ...source, warmup: true })).toBeNull();
   expect(copySetValues(target, { ...source, done: false })).toBeNull();
   expect(copySetValues(source, source)).toBeNull();
+});
+
+it('休憩は残り0秒まで短縮し、終了後の延長は現在から15秒にする', () => {
+  const rest = { end: 60000, duration: 60 };
+  expect(adjustRest(rest, -15, 10000)).toEqual({ end: 45000, duration: 45 });
+  expect(adjustRest(rest, 15, 10000)).toEqual({ end: 75000, duration: 75 });
+  expect(adjustRest(rest, -15, 55000)).toEqual({ end: 55000, duration: 55 });
+  expect(adjustRest(rest, 15, 65000)).toEqual({ end: 80000, duration: 15 });
 });

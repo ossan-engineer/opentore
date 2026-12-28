@@ -25,6 +25,7 @@ import { ExercisePicker } from '../../components/ExercisePicker';
 import { Metric } from '../../components/Metric';
 import { moveExercise, useExerciseDrag } from '../../components/useExerciseDrag';
 import {
+  adjustRest,
   clock,
   copySetValues,
   type Exercise,
@@ -295,45 +296,52 @@ export function WorkoutScreen({
               bgcolor: '#162f2b',
               color: '#fff',
               borderRadius: '16px',
-              p: 1.5,
+              px: 1,
+              py: 0.5,
               boxShadow: '0 4px 12px #162f2b22',
             }}
           >
-            <Stack direction="row" alignItems="center" gap={1}>
-              <TimerOutlined />
-              <Box sx={{ flex: 1 }}>
+            <Stack direction="row" alignItems="center" gap={0.5}>
+              <TimerOutlined fontSize="small" />
+              {!state.rest && (
                 <Typography variant="caption" sx={{ color: '#b7c9c0' }}>
                   休憩タイマー
                 </Typography>
-                <Typography
-                  className="mono"
-                  sx={{ fontSize: 24, lineHeight: 1.15, fontWeight: 800 }}
-                >
-                  {clock(state.rest ? remain : state.restSeconds)}
-                </Typography>
-              </Box>
+              )}
+              <Typography
+                role="timer"
+                aria-label="残り休憩時間"
+                className="mono"
+                sx={{ flex: 1, fontSize: 20, lineHeight: 1.15, fontWeight: 800 }}
+              >
+                {clock(state.rest ? remain : state.restSeconds)}
+              </Typography>
               {state.rest ? (
                 <>
-                  <Button
-                    size="small"
-                    sx={{ color: '#d4fa81' }}
-                    onClick={() =>
-                      update((s) => ({
-                        ...s,
-                        rest: s.rest
-                          ? {
-                              end: Math.max(Date.now(), s.rest.end) + 15000,
-                              duration: s.rest.duration + 15,
-                            }
-                          : null,
-                      }))
-                    }
-                  >
-                    +15秒
-                  </Button>
+                  {([-15, 15] as const).map((seconds) => (
+                    <Button
+                      key={seconds}
+                      size="small"
+                      disabled={seconds < 0 && !remain}
+                      sx={{
+                        minWidth: 48,
+                        px: 0.5,
+                        color: '#d4fa81',
+                        '&.Mui-disabled': { color: '#94a49e' },
+                      }}
+                      onClick={() =>
+                        update((s) => ({
+                          ...s,
+                          rest: s.rest ? adjustRest(s.rest, seconds, Date.now()) : null,
+                        }))
+                      }
+                    >
+                      {seconds > 0 ? '+15秒' : '−15秒'}
+                    </Button>
+                  ))}
                   <IconButton
                     aria-label="タイマー停止"
-                    sx={{ color: '#fff' }}
+                    sx={{ color: '#fff', width: 44, height: 44 }}
                     onClick={() => update((s) => ({ ...s, rest: null }))}
                   >
                     <Close />
@@ -356,10 +364,11 @@ export function WorkoutScreen({
             </Stack>
             {state.rest && (
               <LinearProgress
+                aria-label="休憩の残り割合"
                 variant="determinate"
-                value={Math.min(100, (remain / state.rest.duration) * 100)}
+                value={Math.min(100, (remain / Math.max(1, state.rest.duration)) * 100)}
                 color="secondary"
-                sx={{ mt: 1, borderRadius: 4, bgcolor: '#45645b' }}
+                sx={{ mb: 0.5, borderRadius: 4, bgcolor: '#45645b' }}
               />
             )}
           </Box>

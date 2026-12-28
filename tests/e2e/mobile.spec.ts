@@ -460,3 +460,45 @@ test('セットを左スワイプで削除し、完了状態を復元できる',
   await expect(button('元に戻す')).toHaveCount(0);
   await expect(field(2, '重量')).toHaveValue('60');
 });
+
+test('幅320pxで休憩を調整し、終了通知と入力を維持する', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  const start = Date.UTC(2026, 0, 1);
+  await page.clock.setFixedTime(start);
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'vibrate', {
+      value: (ms: number) => {
+        document.body.dataset.vibration = String(ms);
+        return true;
+      },
+    }),
+  );
+  await page.goto('/');
+  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  await tap('開始');
+  const timer = page.getByRole('timer');
+  await expect(timer).toHaveText('02:00');
+  expect(
+    await timer.evaluate((el) => el.parentElement?.parentElement?.clientHeight),
+  ).toBeLessThanOrEqual(56);
+  await tap('開始');
+  await tap('−15秒');
+  await expect(timer).toHaveText('01:45');
+  await tap('+15秒');
+  await expect(timer).toHaveText('02:00');
+  const weight = page.getByRole('textbox', { name: 'バーベルベンチプレス セット1 重量' });
+  await weight.fill('45');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.clock.setFixedTime(start + 110000);
+  await expect(timer).toHaveText('00:10');
+  await tap('−15秒');
+  await expect(timer).toHaveText('00:00');
+  await expect(page.locator('body')).toHaveAttribute('data-vibration', '200');
+  await expect(page.getByRole('progressbar', { name: '休憩の残り割合' })).toHaveAttribute(
+    'aria-valuenow',
+    '0',
+  );
+  await tap('タイマー停止');
+  await expect(timer).toHaveText('02:00');
+  await expect(weight).toHaveValue('45');
+});
