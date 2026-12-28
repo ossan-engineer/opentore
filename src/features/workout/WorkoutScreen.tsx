@@ -31,6 +31,7 @@ import {
   type SetEntry,
   type State,
   setCount,
+  setLabels,
   validSet,
   volume,
   type Workout,
@@ -72,6 +73,7 @@ export function WorkoutScreen({
     exerciseId: string;
     index: number;
     entry: SetEntry;
+    label: string;
   } | null>(null);
 
   // 完了済みセットの入力途中の値は、検証を通るまで保存済みの記録と分ける。
@@ -113,7 +115,7 @@ export function WorkoutScreen({
         sx={{ bgcolor: 'background.default', borderRadius: 2, pl: 1, mb: 0.65 }}
       >
         <Typography role="status" variant="body2" sx={{ flex: 1 }}>
-          セット{index + 1}を削除
+          セット{removed.label}を削除
         </Typography>
         <Button onClick={restore}>元に戻す</Button>
         <IconButton aria-label="取り消しの案内を閉じる" onClick={() => setRemoved(null)}>
@@ -416,6 +418,7 @@ export function WorkoutScreen({
               </Box>
               {e.sets.map((s, i) => {
                 const p = prev[i];
+                const label = setLabels(e.sets)[i];
                 const last = e.sets[i - 1];
                 const error =
                   invalid?.exerciseId === e.id && invalid.setId === s.id ? invalid : null;
@@ -451,7 +454,7 @@ export function WorkoutScreen({
                       <Button
                         size="small"
                         variant="text"
-                        aria-label={`セット${i + 1} ウォームアップ切替`}
+                        aria-label={`セット${label} ウォームアップ切替`}
                         onClick={() => modifySet(e.id, s.id, { warmup: !s.warmup, done: false })}
                         sx={{
                           minWidth: 0,
@@ -460,7 +463,7 @@ export function WorkoutScreen({
                           color: s.warmup ? '#b66b20' : 'text.primary',
                         }}
                       >
-                        {s.warmup ? 'W' : i + 1}
+                        {s.warmup ? 'W' : label}
                       </Button>
                       {(['weight', 'reps', 'rir'] as const).map((key, k) => (
                         <TextField
@@ -492,12 +495,12 @@ export function WorkoutScreen({
                           inputProps={{
                             'aria-describedby': error?.key === key ? `error-${s.id}` : undefined,
                             inputMode: k === 0 ? 'decimal' : 'numeric',
-                            'aria-label': `${e.name} セット${i + 1} ${['重量', '回数', 'RIR'][k]}`,
+                            'aria-label': `${e.name} セット${label} ${['重量', '回数', 'RIR'][k]}`,
                           }}
                         />
                       ))}
                       <IconButton
-                        aria-label={`セット${i + 1}${s.done ? ' 完了解除' : ' 完了'}`}
+                        aria-label={`セット${label}${s.done ? ' 完了解除' : ' 完了'}`}
                         onClick={() => toggleSet(e.id, s, p)}
                         sx={{
                           bgcolor: s.done ? '#214f44' : '#e8ede7',
@@ -508,11 +511,11 @@ export function WorkoutScreen({
                         <Check fontSize="small" />
                       </IconButton>
                       <IconButton
-                        aria-label={`セット${i + 1}を削除`}
+                        aria-label={`セット${label}を削除`}
                         size="small"
                         sx={{ ml: '6px', color: 'text.secondary' }}
                         onClick={() => {
-                          setRemoved({ exerciseId: e.id, index: i, entry: s });
+                          setRemoved({ exerciseId: e.id, index: i, entry: s, label });
                           changeSetOrder(e.id, (x) => ({
                             ...x,
                             sets: x.sets.filter((y) => y.id !== s.id),

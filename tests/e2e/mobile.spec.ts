@@ -37,18 +37,18 @@ test('削除した完了済みWを元の位置に戻し、他の訂正も再読�
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto('/');
   const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
-  const field = (index: number, label: string) =>
+  const field = (index: number | string, label: string) =>
     page.getByRole('textbox', { name: `バーベルベンチプレス セット${index} ${label}` });
   const count = page.getByText('完了セット', { exact: true }).locator('..');
   await button('開始').tap();
   await field(1, '重量').fill('20');
   await button('セット2 ウォームアップ切替').tap();
-  await field(2, '重量').fill('40');
-  await field(2, '回数').fill('8');
-  await field(2, 'RIR').fill('2');
-  await button('セット2 完了').tap();
-  await field(3, '重量').fill('60');
-  await button('セット2を削除').tap();
+  await field('W1', '重量').fill('40');
+  await field('W1', '回数').fill('8');
+  await field('W1', 'RIR').fill('2');
+  await button('セットW1 完了').tap();
+  await field(2, '重量').fill('60');
+  await button('セットW1を削除').tap();
   await expect(count).toContainText('0');
   await expect(field(2, '重量')).toHaveValue('60');
   await field(2, '重量').fill('65');
@@ -58,12 +58,12 @@ test('削除した完了済みWを元の位置に戻し、他の訂正も再読�
   await page.reload();
   await expect(count).toContainText('1');
   await expect(field(1, '重量')).toHaveValue('20');
-  await expect(field(2, '重量')).toHaveValue('40');
-  await expect(field(2, '回数')).toHaveValue('8');
-  await expect(field(2, 'RIR')).toHaveValue('2');
-  await expect(button('セット2 ウォームアップ切替')).toHaveText('W');
-  await expect(button('セット2 完了解除')).toBeVisible();
-  await expect(field(3, '重量')).toHaveValue('65');
+  await expect(field('W1', '重量')).toHaveValue('40');
+  await expect(field('W1', '回数')).toHaveValue('8');
+  await expect(field('W1', 'RIR')).toHaveValue('2');
+  await expect(button('セットW1 ウォームアップ切替')).toHaveText('W');
+  await expect(button('セットW1 完了解除')).toBeVisible();
+  await expect(field(2, '重量')).toHaveValue('65');
 });
 
 test('連続削除では最後に削除したセットだけを戻し、別の記録には持ち越さない', async ({ page }) => {

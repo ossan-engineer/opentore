@@ -8,6 +8,11 @@ export type SetEntry = {
   done: boolean;
   warmup: boolean;
 };
+export function setLabels(sets: SetEntry[]): string[] {
+  let warmup = 0;
+  let regular = 0;
+  return sets.map((set) => (set.warmup ? `W${++warmup}` : `${++regular}`));
+}
 export type Exercise = {
   id: string;
   exerciseId?: string;

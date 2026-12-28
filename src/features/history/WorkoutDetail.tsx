@@ -8,7 +8,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { dateLabel, type Workout } from '../../models/model';
+import { dateLabel, setLabels, type Workout } from '../../models/model';
 import type { Confirmation, UpdateState } from '../types';
 
 export function WorkoutDetail({
@@ -51,7 +51,7 @@ export function WorkoutDetail({
                       sx={{ py: 0.75, borderBottom: '1px solid #e6eae5' }}
                     >
                       <Typography variant="caption" sx={{ width: 28 }}>
-                        {s.warmup ? 'W' : i + 1}
+                        {s.warmup ? 'W' : setLabels(e.sets)[i]}
                       </Typography>
                       <Typography sx={{ flex: 1, fontWeight: 700 }}>
                         {s.weight} kg × {s.reps}
