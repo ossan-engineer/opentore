@@ -382,8 +382,9 @@ test('セットを左スワイプで削除し、完了状態を復元できる',
   await field(1, '重量').fill('40');
   await field(2, '重量').fill('50');
   await field(2, '回数').fill('8');
-  await button('セット2 完了').tap();
   await field(3, '重量').fill('60');
+  await button('セット2 完了').tap();
+  await expect(button('セット2 完了解除')).toBeVisible();
   const session = await page.context().newCDPSession(page);
   const swipe = async (dx: number, dy = 0, finish: 'release' | 'return' | 'cancel' = 'release') => {
     const input = field(2, 'RIR');
@@ -401,7 +402,8 @@ test('セットを左スワイプで削除し、完了状態を復元できる',
         touchPoints: [{ x: start.x + x, y: start.y + y }],
       });
     await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
-    await move(dx, dy);
+    // 1フレームで終点へ飛ばさず、指で行を引く途中の移動も送る。
+    for (let step = 1; step <= 6; step++) await move((dx * step) / 6, (dy * step) / 6);
     if (dx === -110 && !dy) await expect(page.getByText('削除', { exact: true })).toBeVisible();
     if (finish === 'return') await move(-10, 0);
     await session.send('Input.dispatchTouchEvent', {
