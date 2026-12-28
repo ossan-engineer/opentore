@@ -211,6 +211,13 @@ test('ルーティンの種目をドラッグして移動し、キャンセル�
   await page.goto('/');
   const tap = (name: string) => page.getByRole('button', { name, exact: true }).tap();
   await tap('ルーティン');
+  const editButtons = page.getByRole('button', { name: /を編集$/ });
+  const routineOrder = () =>
+    editButtons.evaluateAll((buttons) =>
+      buttons.map((button) => button.getAttribute('aria-label')),
+    );
+  await expect(editButtons.first()).toBeVisible();
+  const before = await routineOrder();
   await tap('胸を編集');
   const bench = 'バーベルベンチプレス';
   const fly = 'ケーブルフライ';
@@ -248,6 +255,7 @@ test('ルーティンの種目をドラッグして移動し、キャンセル�
   await expect(page.getByText('ルーティンを保存しました')).toBeVisible();
   await page.reload();
   await tap('ルーティン');
+  await expect.poll(routineOrder).toEqual(before);
   await tap('胸を編集');
   await expect(names.first()).toHaveValue(fly);
   await expect(names.nth(1)).toHaveValue(bench);

@@ -3,7 +3,7 @@ import { type ReactNode, type Touch, useRef, useState } from 'react';
 
 const threshold = 88;
 
-export function SwipeableSetRow({
+export const SwipeableSetRow = ({
   children,
   current,
   done,
@@ -13,7 +13,7 @@ export function SwipeableSetRow({
   current: boolean;
   done: boolean;
   onDelete: () => void;
-}) {
+}) => {
   const start = useRef<Touch | null>(null);
   const [distance, setDistance] = useState(0);
 
@@ -107,4 +107,4 @@ export function SwipeableSetRow({
       </Box>
     </Box>
   );
-}
+};

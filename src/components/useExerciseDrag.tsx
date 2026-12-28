@@ -12,10 +12,8 @@ import type { Exercise } from '../models/model';
 
 export function moveExercise(items: Exercise[], from: number, to: number) {
   if (from === to || !items[from] || !items[to]) return items;
-  const result = [...items];
-  const [item] = result.splice(from, 1);
-  result.splice(to, 0, item);
-  return result;
+  const remaining = items.filter((_, index) => index !== from);
+  return [...remaining.slice(0, to), items[from], ...remaining.slice(to)];
 }
 
 type Drag = { from: number; to: number };
@@ -176,8 +174,8 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
       onPointerMove(event: PointerEvent) {
         const p = pointer.current;
         if (p?.id !== event.pointerId) return;
-        p.y = event.clientY;
-        if (!dragging && Math.abs(p.y - p.start) >= dragThreshold) {
+        pointer.current = { ...p, y: event.clientY };
+        if (!dragging && Math.abs(event.clientY - p.start) >= dragThreshold) {
           const panel = content.current;
           restore.current = {
             scroll: panel?.closest('[role="dialog"]') ? panel.scrollTop : window.scrollY,
@@ -194,7 +192,7 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
         if (!cards?.length || (!drag && Math.abs(event.clientY - p.start) < dragThreshold)) return;
         const to = target(cards, event.clientY);
         if (to !== from) {
-          if (restore.current) restore.current.drop = to;
+          if (restore.current) restore.current = { ...restore.current, drop: to };
           move(from, to);
         }
       },

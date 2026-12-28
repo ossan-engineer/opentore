@@ -13,22 +13,22 @@ import {
   type Workout,
 } from '../../models/model';
 
-function SectionTitle({
+const SectionTitle = ({
   children,
   action,
 }: {
   children: React.ReactNode;
   action?: React.ReactNode;
-}) {
+}) => {
   return (
     <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1.4 }}>
       <Typography variant="h6">{children}</Typography>
       {action}
     </Stack>
   );
-}
+};
 
-export function HomeScreen({
+export const HomeScreen = ({
   state,
   now,
   begin,
@@ -40,7 +40,7 @@ export function HomeScreen({
   begin: (routine?: Routine) => void;
   setDetail: (detail: Workout | null) => void;
   setTab: (tab: 'routines') => void;
-}) {
+}) => {
   const recommendation = recommendRoutine(state);
   const recent = state.history[0];
   const days = currentWeek(state.history, now);
@@ -182,9 +182,9 @@ export function HomeScreen({
       </Box>
     </Stack>
   );
-}
+};
 
-function RoutineCard({ r, begin }: { r: Routine; begin: (r: Routine) => void }) {
+const RoutineCard = ({ r, begin }: { r: Routine; begin: (r: Routine) => void }) => {
   return (
     <Card key={r.id} sx={{ p: 1.7 }}>
       <Stack direction="row" alignItems="center" gap={1}>
@@ -204,4 +204,4 @@ function RoutineCard({ r, begin }: { r: Routine; begin: (r: Routine) => void }) 
       </Stack>
     </Card>
   );
-}
+};

@@ -2,8 +2,18 @@ import { expect, it } from 'vitest';
 import { initial, newExercise } from './model';
 import { readBackup, toBackup } from './storage';
 
-const active = { id: 'z', name: '入力中', startedAt: 123, exercises: [newExercise('スクワット')] };
-active.exercises[0].sets[0].weight = '42.';
+const exercise = newExercise('スクワット');
+const active = {
+  id: 'z',
+  name: '入力中',
+  startedAt: 123,
+  exercises: [
+    {
+      ...exercise,
+      sets: [{ ...exercise.sets[0], weight: '42.' }, ...exercise.sets.slice(1)],
+    },
+  ],
+};
 const state = {
   ...initial(),
   active,

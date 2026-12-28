@@ -31,10 +31,11 @@ it('旧英語名から固定IDを引き継ぎ、ルーティンの改名とJSON�
   });
   const e = legacy.routines[0].exercises[0];
   expect(e.name).toBe('バーベルベンチプレス');
-  e.name = '胸の日のベンチ';
-  const restored = readBackup(JSON.parse(JSON.stringify(toBackup(legacy))));
+  const renamed = { ...e, name: '胸の日のベンチ' };
+  const updated = { ...legacy, routines: [{ ...legacy.routines[0], exercises: [renamed] }] };
+  const restored = readBackup(JSON.parse(JSON.stringify(toBackup(updated))));
   const [copy] = cloneExercises(restored.routines[0].exercises);
-  expect(copy.name).toBe(e.name);
+  expect(copy.name).toBe(renamed.name);
   expect(copy.id).not.toBe(e.id);
   expect(previous(restored.history, copy.exerciseId)).toEqual([set]);
 });

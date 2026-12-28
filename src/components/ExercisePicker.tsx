@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { type Choice, choices, searchExercises } from '../models/catalog';
 import { type Exercise, newExercise, type State } from '../models/model';
 
-export function ExercisePicker({
+export const ExercisePicker = ({
   state,
   onAdd,
   current,
@@ -13,7 +13,7 @@ export function ExercisePicker({
   onAdd: (exercise: Exercise) => void;
   current: Pick<Exercise, 'name' | 'exerciseId'>[];
   compact?: boolean;
-}) {
+}) => {
   const [query, setQuery] = useState('');
   const options = useMemo(() => choices(state, current), [state, current]);
   const matches = searchExercises(options, query);
@@ -70,4 +70,4 @@ export function ExercisePicker({
       )}
     </>
   );
-}
+};

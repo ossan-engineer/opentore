@@ -1,4 +1,4 @@
-import { clock, setLabels, type Workout } from '../../models/model';
+import { clock, type Exercise, setLabels, type Workout } from '../../models/model';
 
 export type HistoryFormat = 'txt' | 'md';
 
@@ -7,14 +7,29 @@ const timestamp = new Intl.DateTimeFormat('ja-JP', {
   timeStyle: 'short',
 });
 
-export function historyText(workouts: Workout[], format: HistoryFormat) {
+export function historyText(workouts: readonly Workout[], format: HistoryFormat) {
   const markdown = format === 'md';
   const literal = (value: string) =>
     markdown ? value.replace(/[!#&()*+<=>[\]\\_`{|}~^-]/g, '\\$&') : value;
-  const lines: string[] = [];
-  for (const workout of workouts) {
+  const exerciseLines = (exercise: Exercise) => {
+    const notes = exercise.note
+      ? [
+          ...exercise.note
+            .split(/\r\n?|\n/)
+            .map((line) => (markdown ? '> ' : 'メモ：') + literal(line)),
+          '',
+        ]
+      : [];
+    const labels = setLabels(exercise.sets);
+    const sets = exercise.sets.map((set, index) => {
+      const label = set.warmup ? `ウォームアップ ${labels[index]}` : `セット ${labels[index]}`;
+      return `- ${label}：${set.weight || '—'} kg × ${set.reps || '—'} 回（RIR ${set.rir || '—'}）${set.done ? '' : '（未完了）'}`;
+    });
+    return [(markdown ? '### ' : '') + literal(exercise.name), '', ...notes, ...sets, ''];
+  };
+  const lines = workouts.flatMap((workout) => {
     const end = workout.finishedAt ?? workout.startedAt;
-    lines.push(
+    return [
       (markdown ? '## ' : '') + literal(workout.name),
       '',
       timestamp.format(workout.startedAt) +
@@ -22,24 +37,8 @@ export function historyText(workouts: Workout[], format: HistoryFormat) {
           ? ''
           : ` ～ ${timestamp.format(end)}（所要時間 ${clock((end - workout.startedAt) / 1000)}）`),
       '',
-    );
-    for (const exercise of workout.exercises) {
-      lines.push((markdown ? '### ' : '') + literal(exercise.name), '');
-      if (exercise.note) {
-        for (const line of exercise.note.split(/\r\n?|\n/)) {
-          lines.push((markdown ? '> ' : 'メモ：') + literal(line));
-        }
-        lines.push('');
-      }
-      const labels = setLabels(exercise.sets);
-      exercise.sets.forEach((set, index) => {
-        const label = set.warmup ? `ウォームアップ ${labels[index]}` : `セット ${labels[index]}`;
-        lines.push(
-          `- ${label}：${set.weight || '—'} kg × ${set.reps || '—'} 回（RIR ${set.rir || '—'}）${set.done ? '' : '（未完了）'}`,
-        );
-      });
-      lines.push('');
-    }
-  }
+      ...workout.exercises.flatMap(exerciseLines),
+    ];
+  });
   return lines.join('\n');
 }

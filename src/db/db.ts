@@ -2,7 +2,7 @@ import Dexie, { type Table, type Transaction } from 'dexie';
 import { initial, type Routine, type State, type Workout } from '../models/model';
 import { sessionOf, validateState, workoutsOf } from '../models/storage';
 
-// Preserve array order independently of IDs and optional finish timestamps.
+// ID や終了時刻の有無にかかわらず、配列の順序を保持する。
 type Ordered<T> = { id: string; position: number; value: T };
 type Session = ReturnType<typeof sessionOf>;
 type Settings = { id: 'preferences'; restSeconds: number; restEnabled?: boolean };
@@ -38,14 +38,14 @@ class OpenToreDB extends Dexie {
         if (rows.length !== 1 || rows[0].id !== 'local') throw Error('Unexpected snapshot keys');
         await populate(tx, validateState(rows[0].state));
       });
-    // Both steps run in the same IndexedDB versionchange transaction.
+    // 両方の処理を IndexedDB の同じ versionchange トランザクションで実行する。
     this.version(3).stores({ snapshots: null });
   }
 }
 const db = new OpenToreDB();
 
-function orderedValues<T extends { id: string }>(rows: Ordered<T>[]) {
-  return rows
+function orderedValues<T extends { id: string }>(rows: readonly Ordered<T>[]) {
+  return [...rows]
     .sort((a, b) => a.position - b.position)
     .map((row) => {
       if (row.id !== row.value.id || !Number.isSafeInteger(row.position))
@@ -86,7 +86,7 @@ export async function loadState(): Promise<State> {
   });
 }
 
-// The UI prepends workouts and appends routines. A backup can replace both arrays.
+// 画面では履歴を先頭、ルーティンを末尾に追加する。復元時は両方の配列を置き換える。
 async function syncRows<T extends { id: string }>(
   table: Table<Ordered<T>, string>,
   before: T[],
@@ -105,12 +105,10 @@ async function syncRows<T extends { id: string }>(
     let position = i;
     if (!replacing) {
       if (old.has(value.id)) {
-        if (
-          !(await table.update(value.id, (row) => {
-            row.value = value;
-          }))
-        )
-          throw Error('Missing stored record');
+        const updated = await table.update(value.id, (row, context) => {
+          context.value = { ...row, value };
+        });
+        if (!updated) throw Error('Missing stored record');
         continue;
       }
       if (prepend) position = ((await table.orderBy('position').first())?.position ?? 0) - 1;

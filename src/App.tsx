@@ -48,7 +48,7 @@ const tabs = [
   { key: 'history', label: '履歴', Icon: History },
   { key: 'settings', label: '設定', Icon: SettingsOutlined },
 ] as const;
-export default function App() {
+const App = () => {
   const theme = useMediaQuery('(prefers-color-scheme: dark)') ? darkTheme : lightTheme;
   useEffect(() => {
     document
@@ -343,4 +343,6 @@ export default function App() {
       />
     </ThemeProvider>
   );
-}
+};
+
+export default App;

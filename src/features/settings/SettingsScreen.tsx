@@ -22,7 +22,7 @@ import type { UpdateState } from '../types';
 const repository = `https://github.com/${import.meta.env.SOURCE_REPOSITORY}`;
 const revision = import.meta.env.SOURCE_REVISION;
 
-export function SettingsScreen({
+export const SettingsScreen = ({
   state,
   latest,
   update,
@@ -32,7 +32,7 @@ export function SettingsScreen({
   latest: React.RefObject<State | null>;
   update: UpdateState;
   setToast: (message: string) => void;
-}) {
+}) => {
   const [backup, setBackup] = useState<State | null>(null);
   const upload = useRef<HTMLInputElement>(null);
   const download = () => {
@@ -165,4 +165,4 @@ export function SettingsScreen({
       </Dialog>
     </>
   );
-}
+};

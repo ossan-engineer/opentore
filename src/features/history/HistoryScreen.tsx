@@ -5,7 +5,7 @@ import { clock, dateLabel, type State, setCount, type Workout } from '../../mode
 
 import { HistoryExport } from './HistoryExport';
 
-export function HistoryScreen({
+export const HistoryScreen = ({
   state,
   setDetail,
   setTab,
@@ -13,7 +13,7 @@ export function HistoryScreen({
   state: State;
   setDetail: (detail: Workout | null) => void;
   setTab: (tab: 'home') => void;
-}) {
+}) => {
   const history = [...state.history].sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0));
   return (
     <Stack gap={1.5}>
@@ -47,4 +47,4 @@ export function HistoryScreen({
       ))}
     </Stack>
   );
-}
+};

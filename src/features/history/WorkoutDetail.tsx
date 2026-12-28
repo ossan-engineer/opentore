@@ -13,7 +13,7 @@ import type { Confirmation, UpdateState } from '../types';
 
 import { HistoryExport } from './HistoryExport';
 
-export function WorkoutDetail({
+export const WorkoutDetail = ({
   detail,
   setDetail,
   setConfirm,
@@ -23,7 +23,7 @@ export function WorkoutDetail({
   setDetail: (detail: Workout | null) => void;
   setConfirm: (confirmation: Confirmation) => void;
   update: UpdateState;
-}) {
+}) => {
   return (
     <Dialog open={!!detail} onClose={() => setDetail(null)} fullWidth maxWidth="sm">
       {detail && (
@@ -91,4 +91,4 @@ export function WorkoutDetail({
       )}
     </Dialog>
   );
-}
+};

@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 const threshold = 96;
 
-export function PullToRefresh({
+export const PullToRefresh = ({
   children,
   sx,
   onRefresh,
@@ -11,7 +11,7 @@ export function PullToRefresh({
   children: ReactNode;
   sx: BoxProps['sx'];
   onRefresh: () => Promise<void>;
-}) {
+}) => {
   const container = useRef<HTMLDivElement>(null);
   const [distance, setDistance] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -102,4 +102,4 @@ export function PullToRefresh({
       {children}
     </Box>
   );
-}
+};
