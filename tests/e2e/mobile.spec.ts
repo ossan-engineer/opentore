@@ -1,4 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
+
+const waitForCards = (page: Page) =>
+  page.locator('[data-exercise] > *').evaluateAll(async (cards) => {
+    await Promise.allSettled(
+      cards.flatMap((card) => card.getAnimations().map((effect) => effect.finished)),
+    );
+  });
 
 for (const width of [320, 375, 430]) {
   test(`幅${width}pxで横スクロールせずセットを記録できる`, async ({ page }) => {
@@ -240,13 +247,15 @@ test('ルーティンの種目をドラッグして移動し、キャンセル�
   const start = await center(fly);
   const end = await center(bench);
   for (const type of ['touchCancel', 'touchEnd'] as const) {
+    await waitForCards(page);
     await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
     await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [end] });
     await expect(names).toHaveCount(0);
     await expect(page.getByRole('combobox')).toHaveCount(0);
     await expect(page.locator('[data-drag-heading]')).toHaveText([bench, '編集途中の種目', fly]);
     await expect(handle(fly)).toHaveCSS('touch-action', 'none');
-    await expect(page.getByText('1番目', { exact: true })).toBeVisible();
+    await expect(page.locator('[data-drag-position="1"]')).toBeVisible();
+    await waitForCards(page);
     if (type === 'touchCancel') await page.screenshot({ path: 'test-results/routine-drag.png' });
     await session.send('Input.dispatchTouchEvent', { type, touchPoints: [] });
     await expect(names.first()).toHaveValue(type === 'touchCancel' ? bench : fly);
@@ -307,17 +316,27 @@ test('トレーニングの種目を画面外へドラッグしても入力と�
   const before = await page.evaluate(() => window.scrollY);
   await page.mouse.down();
   await page.mouse.move(120, y + 10);
-  await expect(page.getByText('1番目', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-drag-position="1"]')).toBeVisible();
   const cards = page.locator('[data-exercise]');
   await expect(cards.locator('input:visible,button:visible')).toHaveCount(0);
+  await waitForCards(page);
   await expect(cards.nth(1)).toHaveCSS('height', '52px');
   await expect(titles.last()).toBeInViewport();
   await page.mouse.move(
     120,
     await titles.nth(1).evaluate((el) => el.getBoundingClientRect().top + 20),
   );
-  await expect(page.getByText('2番目', { exact: true })).toBeVisible();
-  await expect(cards.nth(1)).not.toHaveCSS('box-shadow', 'none');
+  await expect(page.locator('[data-drag-position="2"]')).toBeVisible();
+  await expect(cards.first().locator(':scope > *')).not.toHaveCSS('box-shadow', 'none');
+  await expect
+    .poll(async () =>
+      titles.evaluateAll(
+        (rows) => rows[1].getBoundingClientRect().top < rows[0].getBoundingClientRect().top,
+      ),
+    )
+    .toBe(true);
+  await expect(page.getByText('2番目', { exact: true })).toHaveCount(0);
+  await waitForCards(page);
   await page.screenshot({ path: 'test-results/workout-drag.png' });
   await page.keyboard.press('Escape');
   await page.mouse.up();
@@ -325,6 +344,7 @@ test('トレーニングの種目を画面外へドラッグしても入力と�
   await expect(button(`${fly}を開く`)).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(before);
   await page.evaluate(() => window.scrollTo(0, 0));
+  await waitForCards(page);
   const start = await titles.first().evaluate((el) => {
     const rect = el.getBoundingClientRect();
     return { x: rect.left + 40, y: rect.top + 20 };
@@ -335,14 +355,14 @@ test('トレーニングの種目を画面外へドラッグしても入力と�
     type: 'touchMove',
     touchPoints: [{ x: 120, y: 685 }],
   });
-  await expect(page.getByText('3番目', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-drag-position="3"]')).toBeVisible();
   await expect(page.getByText('離して更新')).toBeHidden();
   await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await expect(titles.last()).toHaveText(bench);
   await expect(titles.last()).toBeInViewport({ ratio: 1 });
   await expect(button(`${fly}を開く`)).toBeVisible();
   await expect(field(`${bench} セット2 重量`)).toHaveValue('40');
-  await expect(page.getByText('3番目', { exact: true })).toHaveCount(0);
+  await expect(page.locator('[data-drag-position="3"]')).toHaveCount(0);
   await page.reload();
   await expect(titles.last()).toHaveText(bench);
   await expect(titles.nth(1)).toHaveText(fly);
@@ -459,9 +479,12 @@ test('ドラッグ中は長い一覧の端でスクロールし、中央で止�
   await expect(titles.last()).toBeInViewport({ ratio: 1 });
   await page.mouse.move(
     110,
-    await titles.nth(10).evaluate((el) => el.getBoundingClientRect().top + 22),
+    await page
+      .locator('[data-exercise]')
+      .nth(10)
+      .evaluate((el) => el.getBoundingClientRect().top + 22),
   );
-  await expect(page.getByText('11番目', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-drag-position="11"]')).toBeVisible();
   const stopped = await scrollY();
   await page.waitForTimeout(200);
   expect(await scrollY()).toBe(stopped);
@@ -470,6 +493,8 @@ test('ドラッグ中は長い一覧の端でスクロールし、中央で止�
   await expect(titles.nth(10)).toHaveText('バーベルベンチプレス');
   await expect(titles.nth(10)).toBeInViewport({ ratio: 1 });
   // 長い一覧の途中から持ち上げても、つかんだ行が指から離れない。
+  await waitForCards(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const moved = titles.nth(10);
   await moved.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const position = await scrollY();
@@ -480,11 +505,20 @@ test('ドラッグ中は長い一覧の端でスクロールし、中央で止�
   await page.mouse.move(95, center);
   await page.mouse.down();
   await page.mouse.move(95, center - 10);
-  await expect(page.getByText('11番目', { exact: true })).toBeVisible();
-  const row = await moved.boundingBox();
-  expect(Math.abs((row?.y ?? 0) + (row?.height ?? 0) / 2 - center)).toBeLessThan(2);
+  await expect(page.locator('[data-drag-position="11"]')).toBeVisible();
+  await expect
+    .poll(async () => {
+      const row = await moved.boundingBox();
+      return Math.abs((row?.y ?? 0) + (row?.height ?? 0) / 2 - (center - 10));
+    })
+    .toBeLessThan(2);
+  expect(
+    await moved.evaluate(
+      (el) => el.closest('[data-exercise]')?.getAnimations({ subtree: true }).length,
+    ),
+  ).toBe(0);
   await page.mouse.move(95, 50);
-  await expect(page.getByText('1番目', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-drag-position="1"]')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.mouse.up();
   await expect(moved).toHaveText('バーベルベンチプレス');

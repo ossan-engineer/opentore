@@ -1,5 +1,4 @@
 html {
-  --drag-marker: #214f44;
   overscroll-behavior-y: contain;
 }
 * {

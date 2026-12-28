@@ -1,4 +1,3 @@
-import { Box, Typography } from '@mui/material';
 import {
   type MouseEvent,
   type PointerEvent,
@@ -27,7 +26,7 @@ export function edgeScrollSpeed(y: number, top: number, bottom: number) {
   return y < (top + bottom) / 2 ? -speed : speed;
 }
 
-// 指を動かす前から、ドラッグ面と追従表示だけで長押し選択を抑止する。
+// 指を動かす前から、ドラッグ面だけで長押し選択を抑止する。
 const noSelection = {
   userSelect: 'none',
   WebkitUserSelect: 'none',
@@ -45,14 +44,45 @@ function target(cards: NodeListOf<Element>, y: number) {
 export function useExerciseDrag(items: Exercise[], move: (from: number, to: number) => void) {
   const content = useRef<HTMLDivElement>(null);
   const timer = useRef<HTMLDivElement>(null);
-  const preview = useRef<HTMLDivElement>(null);
+  const positions = useRef(new Map<Element, DOMRect>());
+  const rememberPositions = useCallback(() => {
+    positions.current.clear();
+    content.current?.querySelectorAll('[data-exercise] > *').forEach((card) => {
+      positions.current.set(card, card.getBoundingClientRect());
+      for (const effect of card.getAnimations()) effect.cancel();
+    });
+  }, []);
+  const animateCards = useCallback((opening = false) => {
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (const [card, before] of positions.current) {
+        const rect = card.getBoundingClientRect();
+        card.animate(
+          [
+            {
+              translate: `0 ${before.top - rect.top}px`,
+              ...(opening
+                ? { clipPath: `inset(0 0 ${Math.max(0, rect.height - before.height)}px 0)` }
+                : { height: `${before.height}px` }),
+            },
+            {
+              translate: '0 0',
+              ...(opening ? { clipPath: 'inset(0)' } : { height: `${rect.height}px` }),
+            },
+          ],
+          { duration: 180, easing: 'ease-out' },
+        );
+      }
+    }
+    positions.current.clear();
+  }, []);
   const pointer = useRef<Pointer | null>(null);
   const restore = useRef<{ scroll: number; drop?: number } | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const cancel = useCallback(() => {
+    if (restore.current && pointer.current) rememberPositions();
     pointer.current = null;
     setDrag(null);
-  }, []);
+  }, [rememberPositions]);
 
   const dragging = drag !== null;
   const source = drag?.from;
@@ -67,6 +97,7 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
       const dropped = origin.drop === undefined ? undefined : cards[origin.drop];
       if (!dropped) scroller.scrollTo(0, origin.scroll);
       else dropped.scrollIntoView({ block: 'start' });
+      animateCards(true);
       return;
     }
     if (!pointer.current || !cards[source]) return;
@@ -81,11 +112,15 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
     scroller.scrollBy(0, offset);
     const gap = start - cards[source].getBoundingClientRect().top - rect.height / 2;
     if (gap > 1) first.style.marginTop = `${gap}px`;
+    const lifted = cards[source];
+    lifted.style.setProperty('--lift', `${pointer.current.y - start}px`);
+    animateCards();
     return () => {
+      lifted.style.removeProperty('--lift');
       first.style.marginTop = '';
       last.style.marginBottom = '';
     };
-  }, [source]);
+  }, [source, animateCards]);
   useEffect(() => {
     const panel = content.current;
     if (!dragging || !panel) return;
@@ -128,9 +163,11 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
           );
         }
       }
-      if (preview.current) {
-        preview.current.style.visibility = 'visible';
-        preview.current.style.top = `${Math.max(8, Math.min(y - 66, window.innerHeight - 60))}px`;
+      if (source !== undefined) {
+        const lifted = cards[source] as HTMLElement;
+        const rect = lifted.getBoundingClientRect();
+        const center = Math.max(top + rect.height / 2, Math.min(y, bottom - rect.height / 2));
+        lifted.style.setProperty('--lift', `${center - rect.top - rect.height / 2}px`);
       }
       const to = target(cards, y);
       setDrag((prev) => (prev && prev.to !== to ? { ...prev, to } : prev));
@@ -151,7 +188,7 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('blur', cancel);
     };
-  }, [dragging, cancel]);
+  }, [dragging, cancel, source]);
 
   function surface(from: number) {
     if (items.length < 2) return {};
@@ -177,6 +214,7 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
         pointer.current = { ...p, y: event.clientY };
         if (!dragging && Math.abs(event.clientY - p.start) >= dragThreshold) {
           const panel = content.current;
+          rememberPositions();
           restore.current = {
             scroll: panel?.closest('[role="dialog"]') ? panel.scrollTop : window.scrollY,
           };
@@ -205,61 +243,44 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
     };
   }
 
-  function cardStyle(index: number) {
+  // 外枠は当たり判定用に固定し、内側のカードだけを動かす。
+  function slot(index: number) {
     const selected = drag?.from === index;
-    const destination = drag?.to === index && !selected;
+    const shift = !drag
+      ? 0
+      : index > drag.from && index <= drag.to
+        ? -1
+        : index < drag.from && index >= drag.to
+          ? 1
+          : 0;
     return {
-      // 並べ替え後にブラウザが元のカードを追って表示位置を変えないようにする。
-      overflowAnchor: 'none' as const,
-      ...(dragging && {
-        height: 52,
-        flexShrink: 0,
-        p: '3px 12px',
-        '& > :not([data-drag-heading])': { display: 'none' },
-        '& [data-drag-heading] button': { display: 'none' },
-        '& + [data-exercise]': { mt: -1 },
-      }),
-      opacity: selected ? 0.55 : 1,
-      transform: selected ? 'scale(0.98)' : undefined,
-      boxShadow: destination ? `0 ${drag.from < index ? 6 : -6}px 0 var(--drag-marker)` : undefined,
-      '@media (prefers-reduced-motion: no-preference)': {
-        transition: 'opacity 120ms, transform 120ms',
+      'data-exercise': '',
+      'data-drag-position': selected ? drag.to + 1 : undefined,
+      sx: {
+        overflowAnchor: 'none',
+        scrollMarginTop: 'calc(84px + env(safe-area-inset-top))',
+        ...(dragging && {
+          height: 52,
+          flexShrink: 0,
+          '& + [data-exercise]': { mt: -1 },
+          '& > *': {
+            height: 52,
+            p: '3px 12px',
+            position: 'relative',
+            transform: selected ? 'translateY(var(--lift, 0px))' : `translateY(${shift * 60}px)`,
+            ...(selected
+              ? { transition: 'none', zIndex: 2, boxShadow: '0 8px 24px #162f2b44' }
+              : {
+                  '@media (prefers-reduced-motion: no-preference)': {
+                    transition: 'transform 140ms ease-out',
+                  },
+                }),
+            '& > :not([data-drag-heading])': { display: 'none' },
+            '& [data-drag-heading] button': { display: 'none' },
+          },
+        }),
       },
     };
   }
-
-  const overlay = drag && (
-    <Box
-      ref={preview}
-      style={noSelection}
-      aria-hidden="true"
-      sx={{
-        position: 'fixed',
-        visibility: 'hidden',
-        width: 'max-content',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        zIndex: 1500,
-        pointerEvents: 'none',
-        bgcolor: 'secondary.main',
-        color: 'secondary.contrastText',
-        borderRadius: 2,
-        display: 'flex',
-        alignItems: 'center',
-        gap: 1.5,
-        px: 2,
-        py: 1,
-        maxWidth: '90vw',
-        boxShadow: '0 8px 24px #162f2b44',
-      }}
-    >
-      <Typography noWrap fontWeight={700}>
-        {items[drag.from]?.name || '種目'}
-      </Typography>
-      <Typography noWrap sx={{ flexShrink: 0, fontWeight: 700 }}>
-        {drag.to + 1}番目
-      </Typography>
-    </Box>
-  );
-  return { content, timer, dragging, surface, cardStyle, overlay, cancel };
+  return { content, timer, dragging, surface, slot, cancel };
 }
