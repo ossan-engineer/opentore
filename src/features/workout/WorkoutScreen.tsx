@@ -23,7 +23,6 @@ import {
 } from '@mui/material';
 import { useState } from 'react';
 import { ExercisePicker } from '../../components/ExercisePicker';
-import { Metric } from '../../components/Metric';
 import { moveExercise, useExerciseDrag } from '../../components/useExerciseDrag';
 import {
   adjustRest,
@@ -296,27 +295,47 @@ export const WorkoutScreen = ({
           if (event.key === 'Tab' || event.key === 'Escape') setFocused(null);
         }}
       >
-        <Card sx={{ p: 2 }}>
-          <TextField
-            fullWidth
-            variant="standard"
-            label="トレーニング名"
-            value={active.name}
-            onChange={(e) => changeActive((w) => ({ ...w, name: e.target.value }))}
-            inputProps={{ maxLength: 100 }}
-          />
-          <Stack direction="row" alignItems="center" gap={2} sx={{ mt: 2 }}>
-            <Metric label="経過時間" value={clock((now - active.startedAt) / 1000)} />
-            <Metric label="完了セット" value={completed} unit={`/ ${total}`} />
+        <Card sx={{ px: 1.5, py: 1.25 }}>
+          <Stack direction="row" alignItems="center" gap={1.5}>
+            <TextField
+              fullWidth
+              variant="standard"
+              label="トレーニング名"
+              sx={{ minWidth: 0, '& input': { fontWeight: 700, fontSize: 18 } }}
+              value={active.name}
+              onChange={(e) => changeActive((w) => ({ ...w, name: e.target.value }))}
+              inputProps={{ maxLength: 100 }}
+            />
             <Button variant="contained" onClick={finish}>
               終了
             </Button>
+          </Stack>
+          <Stack
+            direction="row"
+            alignItems="center"
+            justifyContent="space-between"
+            flexWrap="wrap"
+            gap={0.5}
+            sx={{ mt: 1 }}
+          >
+            <Box className="mono" sx={{ fontWeight: 700 }}>
+              <Typography variant="caption" color="text.secondary" sx={{ mr: 0.75 }}>
+                経過時間
+              </Typography>
+              {clock((now - active.startedAt) / 1000)}
+            </Box>
+            <Box className="mono" sx={{ fontWeight: 700 }}>
+              <Typography variant="caption" color="text.secondary" sx={{ mr: 0.75 }}>
+                完了セット
+              </Typography>
+              {completed} / {total}
+            </Box>
           </Stack>
           <LinearProgress
             aria-label="全体の進捗"
             variant="determinate"
             value={total ? (completed / total) * 100 : 0}
-            sx={{ mt: 1.5, borderRadius: 4 }}
+            sx={{ mt: 0.75, borderRadius: 4 }}
           />
         </Card>
         {state.restEnabled !== false && (

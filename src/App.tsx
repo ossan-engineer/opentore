@@ -135,10 +135,8 @@ const App = () => {
     }));
     setTab('home');
   };
-  const title =
-    active && tab === 'home'
-      ? 'トレーニング'
-      : { home: 'ホーム', routines: 'ルーティン', history: '履歴', settings: '設定' }[tab];
+  const recording = active && tab === 'home';
+  const title = { home: 'ホーム', routines: 'ルーティン', history: '履歴', settings: '設定' }[tab];
   return (
     <ThemeProvider theme={lightTheme}>
       <CssBaseline enableColorScheme />
@@ -159,31 +157,32 @@ const App = () => {
           justifyContent="space-between"
           flexWrap="wrap"
           gap={1}
-          sx={{ mb: active && tab === 'home' ? 1.5 : 3 }}
+          sx={{ mb: recording ? 1.5 : 3 }}
         >
-          <Stack direction="row" alignItems="center" gap={1}>
-            <Box
-              sx={{
-                width: 36,
-                height: 36,
-                borderRadius: '11px',
-                bgcolor: '#162f2b',
-                color: '#d4fa81',
-                display: 'grid',
-                placeItems: 'center',
-              }}
-            >
-              <FitnessCenter fontSize="small" />
-            </Box>
-            <Stack direction="row" alignItems="baseline" gap={1}>
+          {recording ? (
+            <Typography variant="h4" sx={{ fontSize: 22 }}>
+              トレーニング
+            </Typography>
+          ) : (
+            <Stack direction="row" alignItems="center" gap={1}>
+              <Box
+                sx={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: '11px',
+                  bgcolor: '#162f2b',
+                  color: '#d4fa81',
+                  display: 'grid',
+                  placeItems: 'center',
+                }}
+              >
+                <FitnessCenter fontSize="small" />
+              </Box>
               <Typography sx={{ fontWeight: 900, fontSize: 22, letterSpacing: '-.05em' }}>
                 OpenTore
               </Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500 }}>
-                v{import.meta.env.APP_VERSION}
-              </Typography>
             </Stack>
-          </Stack>
+          )}
           {active && tab !== 'home' ? (
             <Button
               variant="contained"
@@ -212,15 +211,11 @@ const App = () => {
             {error}
           </Alert>
         )}
-        <Typography
-          variant="h4"
-          sx={{
-            mb: active && tab === 'home' ? 1.5 : 2.5,
-            fontSize: active && tab === 'home' ? 24 : 34,
-          }}
-        >
-          {title}
-        </Typography>
+        {!recording && (
+          <Typography variant="h4" sx={{ mb: 2.5, fontSize: 34 }}>
+            {title}
+          </Typography>
+        )}
         {(state || !error) && tab === 'home' && !active && (
           <HomeScreen state={state} now={now} begin={begin} setDetail={setDetail} setTab={setTab} />
         )}

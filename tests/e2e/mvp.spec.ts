@@ -128,7 +128,7 @@ test('OpenTore branding and compatibility with Repbase v1 data', async ({ page, 
   await expect(page.getByRole('heading', { name: 'ホーム', exact: true })).toBeVisible();
   await expect(page).toHaveTitle('OpenTore（オープントレ） | 筋トレ記録');
   await expect(page.getByText('OpenTore', { exact: true })).toBeVisible();
-  await expect(page.getByText(`v${pkg.version}`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`v${pkg.version}`, { exact: true })).toHaveCount(0);
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#f6f7f5');
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute(
@@ -231,6 +231,7 @@ test('OpenTore branding and compatibility with Repbase v1 data', async ({ page, 
 test('設定のソースコードとライセンスは同じ配布コミットを参照する', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '設定', exact: true }).click();
+  await expect(page.getByText(`v${pkg.version}`, { exact: true })).toBeVisible();
   const source = page.getByRole('link', { name: 'ソースコード' });
   await expect(source).toHaveAttribute(
     'href',
