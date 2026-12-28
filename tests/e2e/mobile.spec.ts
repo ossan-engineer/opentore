@@ -646,7 +646,7 @@ test('種目を開閉し、次の未完了種目へ進んでから戻って訂�
   await weight.fill('50');
   await page.getByRole('textbox', { name: `${bench} セット1 回数` }).fill('8');
   for (const i of [1, 2, 3]) {
-    if (i > 1) await button(`セット${i} 直前をコピー`).tap();
+    if (i > 1) await button(`セット${i} 直前と同じ`).tap();
     await button(`セット${i} 完了`).tap();
   }
   await expect(button(`${bench}を折りたたむ`)).toHaveText('3/3');
