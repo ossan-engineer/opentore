@@ -268,3 +268,31 @@ test('トレーニングの種目を画面外へドラッグしても入力と�
   await button('胸を編集').tap();
   await expect(page.getByRole('textbox', { name: '種目名' }).first()).toHaveValue(bench);
 });
+
+test('長押しによる選択メニューをドラッグ面だけで抑え、入力欄では選択できる', async ({ page }) => {
+  await page.goto('/');
+  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  const name = 'バーベルベンチプレス';
+  const surface = page.getByTitle(`${name}をドラッグして並べ替え`);
+  const menuAllowed = (el: Element) =>
+    el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+  async function checkSelection(fieldName: string, value: string) {
+    await expect(surface).toHaveCSS('user-select', 'none');
+    expect(await surface.evaluate(menuAllowed)).toBe(false);
+    const field = page.getByRole('textbox', { name: fieldName }).first();
+    expect(await field.evaluate(menuAllowed)).toBe(true);
+    await field.selectText();
+    expect(
+      await field.evaluate((el: HTMLInputElement) =>
+        el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0),
+      ),
+    ).toBe(value);
+  }
+  await tap('開始');
+  const memo = `${name}のメモ`;
+  await page.getByRole('textbox', { name: memo }).fill('確認用メモ');
+  await checkSelection(memo, '確認用メモ');
+  await tap('ルーティン');
+  await tap('胸を編集');
+  await checkSelection('種目名', name);
+});

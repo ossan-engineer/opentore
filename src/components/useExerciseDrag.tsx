@@ -1,5 +1,12 @@
 import { Box, Typography } from '@mui/material';
-import { type PointerEvent, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type MouseEvent,
+  type PointerEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { Exercise } from '../models/model';
 
 export function moveExercise(items: Exercise[], from: number, to: number) {
@@ -12,6 +19,12 @@ export function moveExercise(items: Exercise[], from: number, to: number) {
 
 type Drag = { from: number; to: number };
 const dragThreshold = 5;
+// 指を動かす前から、ドラッグ面と追従表示だけで長押し選択を抑止する。
+const noSelection = {
+  userSelect: 'none',
+  WebkitUserSelect: 'none',
+  WebkitTouchCallout: 'none',
+} as const;
 type Pointer = { id: number; start: number; y: number };
 
 function target(cards: NodeListOf<Element>, y: number) {
@@ -86,11 +99,15 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
       title: `${items[from].name}をドラッグして並べ替え`,
       style: {
         touchAction: 'none',
-        userSelect: 'none',
+        ...noSelection,
         cursor: dragging ? 'grabbing' : 'grab',
       } as const,
+      onContextMenu(event: MouseEvent) {
+        event.preventDefault();
+      },
       onPointerDown(event: PointerEvent) {
         if (!event.isPrimary || event.button !== 0 || pointer.current) return;
+        event.preventDefault();
         event.currentTarget.setPointerCapture(event.pointerId);
         pointer.current = { id: event.pointerId, start: event.clientY, y: event.clientY };
       },
@@ -132,6 +149,7 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
   const overlay = drag && (
     <Box
       ref={preview}
+      style={noSelection}
       aria-hidden="true"
       sx={{
         position: 'fixed',
