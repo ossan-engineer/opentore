@@ -280,7 +280,11 @@ export function WorkoutScreen({
         gap={2}
         // blurでボタンを消すと、タップ中に後続の行が移動してクリックが届かない。
         onClickCapture={(event) => {
-          if (event.target instanceof Element && !event.target.closest('.numeric, [data-adjust]'))
+          if (
+            event.target instanceof Element &&
+            !event.target.closest('.numeric, [data-adjust]') &&
+            !document.activeElement?.closest('.numeric')
+          )
             setFocused(null);
         }}
         onKeyDownCapture={(event) => {
@@ -313,6 +317,7 @@ export function WorkoutScreen({
         {state.restEnabled !== false && (
           <Box
             ref={timer}
+            data-rest-timer=""
             sx={{
               position: 'sticky',
               top: 'max(8px, env(safe-area-inset-top))',
@@ -552,7 +557,7 @@ export function WorkoutScreen({
                 const error =
                   invalid?.exerciseId === e.id && invalid.setId === s.id ? invalid : null;
                 return (
-                  <Box key={s.id} sx={{ mb: 0.65 }}>
+                  <Box key={s.id} data-set="" sx={{ mb: 0.65 }}>
                     {undoAt(e.id, i)}
                     <Stack direction="row" flexWrap="wrap">
                       {copyButton(p, '前回をコピー')}

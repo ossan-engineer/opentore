@@ -533,3 +533,36 @@ test('種目を開閉し、次の未完了種目へ進んでから戻って訂�
   await expect(weight).toHaveValue('55');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('キーボードで表示領域が縮むと入力欄と増減ボタンを表示し、閉じるとナビが戻る', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/');
+  await page.getByRole('button', { name: '開始', exact: true }).first().tap();
+  const field = page.getByRole('textbox', { name: 'ケーブルフライ セット3 重量' });
+  await field.tap();
+  const nav = page.getByRole('navigation');
+  await expect(nav).toBeVisible();
+  const resize = (height: number) =>
+    page.evaluate((h) => {
+      const viewport = window.visualViewport;
+      if (!viewport) throw new Error('VisualViewport がありません');
+      Object.defineProperty(viewport, 'height', { value: h, configurable: true });
+      viewport.dispatchEvent(new Event('resize'));
+    }, height);
+  await resize(340);
+  await expect(nav).toBeHidden();
+  await expect
+    .poll(() =>
+      page
+        .getByRole('group', { name: '重量を調整' })
+        .evaluate((el) => el.getBoundingClientRect().bottom),
+    )
+    .toBeLessThanOrEqual(340);
+  expect(await field.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(60);
+  await page.getByRole('button', { name: '+2.5kg', exact: true }).tap();
+  await expect(field).toHaveValue('2.5');
+  await resize(740);
+  await expect(nav).toBeVisible();
+});
