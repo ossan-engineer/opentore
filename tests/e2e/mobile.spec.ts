@@ -154,3 +154,64 @@ test('ルーティンを先頭・末尾に並べ替えても進行中の記録�
   await expect(fields.nth(1)).toHaveAttribute('placeholder', '70');
   await expect(page.getByRole('textbox', { name: /ケーブルフライ セット\d 重量/ })).toHaveCount(3);
 });
+
+test('ルーティンの種目をドラッグして移動し、キャンセルと保存ができる', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/');
+  const tap = (name: string) => page.getByRole('button', { name, exact: true }).tap();
+  await tap('ルーティン');
+  await tap('胸を編集');
+  const bench = 'バーベルベンチプレス';
+  const fly = 'ケーブルフライ';
+  const handle = (name: string) => page.getByTitle(`${name}をドラッグして並べ替え`);
+  const names = page.getByRole('textbox', { name: '種目名' });
+  await expect(handle(fly)).toBeInViewport();
+  await handle(bench).dragTo(handle(fly));
+  await expect(names.last()).toHaveValue(bench);
+  await tap('キャンセル');
+  await tap('胸を編集');
+  await expect(names.first()).toHaveValue(bench);
+  await expect(handle(fly)).toBeInViewport();
+  const center = (name: string) =>
+    handle(name).evaluate((el) => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return { x: x + width / 2, y: y + height / 2 };
+    });
+  const session = await page.context().newCDPSession(page);
+  const start = await center(fly);
+  const end = await center(bench);
+  for (const type of ['touchCancel', 'touchEnd'] as const) {
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [end] });
+    await session.send('Input.dispatchTouchEvent', { type, touchPoints: [] });
+    await expect(names.first()).toHaveValue(type === 'touchCancel' ? bench : fly);
+  }
+  await tap('保存');
+  await expect(page.getByText('ルーティンを保存しました')).toBeVisible();
+  await page.reload();
+  await tap('ルーティン');
+  await tap('胸を編集');
+  await expect(names.first()).toHaveValue(fly);
+  await expect(names.nth(1)).toHaveValue(bench);
+});
+
+test('画面の下端までドラッグすると画面外の種目までスクロールして移動できる', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 540 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'ルーティン', exact: true }).tap();
+  await page.getByRole('button', { name: '胸を編集' }).tap();
+  const first = page.getByTitle('バーベルベンチプレスをドラッグして並べ替え');
+  const last = page.getByTitle('ケーブルフライをドラッグして並べ替え');
+  await first.hover();
+  await expect(last).not.toBeInViewport();
+  const bottom = await page
+    .getByRole('button', { name: 'キャンセル' })
+    .evaluate((el) => el.getBoundingClientRect().top);
+  await page.mouse.down();
+  await page.mouse.move(60, bottom - 16);
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await page.mouse.up();
+  await expect(page.getByRole('textbox', { name: '種目名' }).last()).toHaveValue(
+    'バーベルベンチプレス',
+  );
+});
