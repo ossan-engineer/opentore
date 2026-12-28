@@ -207,6 +207,7 @@ describe('バックアップの検証', () => {
     { version: 2 },
     { restSeconds: 14 },
     { restSeconds: 601 },
+    { restEnabled: 'false' },
     { rest: { end: 'invalid', duration: 60 } },
     { active: {} },
     { history: null },

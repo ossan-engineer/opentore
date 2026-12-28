@@ -5,7 +5,7 @@ import { sessionOf, validateState, workoutsOf } from '../models/storage';
 // Preserve array order independently of IDs and optional finish timestamps.
 type Ordered<T> = { id: string; position: number; value: T };
 type Session = ReturnType<typeof sessionOf>;
-type Settings = { id: 'preferences'; restSeconds: number };
+type Settings = { id: 'preferences'; restSeconds: number; restEnabled?: boolean };
 const stores = { workouts: 'id,position', routines: 'id,position', session: 'id', settings: 'id' };
 
 async function populate(tx: Transaction, state: State) {
@@ -17,7 +17,9 @@ async function populate(tx: Transaction, state: State) {
   await tx.table('workouts').bulkAdd(workoutsOf(state).map(ordered));
   await tx.table('routines').bulkAdd(state.routines.map(ordered));
   await tx.table('session').add(sessionOf(state));
-  await tx.table('settings').add({ id: 'preferences', restSeconds: state.restSeconds });
+  await tx
+    .table('settings')
+    .add({ id: 'preferences', restSeconds: state.restSeconds, restEnabled: state.restEnabled });
 }
 
 class OpenToreDB extends Dexie {
@@ -79,6 +81,7 @@ export async function loadState(): Promise<State> {
       routines,
       rest: session.rest,
       restSeconds: settings.restSeconds,
+      restEnabled: settings.restEnabled,
     });
   });
 }
@@ -139,7 +142,11 @@ export async function saveState(before: State, next: State) {
       await syncRows(db.routines, before.routines, next.routines, false);
     if (before.active?.id !== next.active?.id || before.rest !== next.rest)
       await db.session.put(sessionOf(next));
-    if (before.restSeconds !== next.restSeconds)
-      await db.settings.put({ id: 'preferences', restSeconds: next.restSeconds });
+    if (before.restSeconds !== next.restSeconds || before.restEnabled !== next.restEnabled)
+      await db.settings.put({
+        id: 'preferences',
+        restSeconds: next.restSeconds,
+        restEnabled: next.restEnabled,
+      });
   });
 }

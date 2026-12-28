@@ -98,7 +98,7 @@ export default function App() {
     const id = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(id);
   }, []);
-  const restEnd = state?.rest?.end ?? 0;
+  const restEnd = state?.restEnabled === false ? 0 : (state?.rest?.end ?? 0);
   useEffect(() => {
     if (restEnd && now >= restEnd && timerAlert.current !== restEnd) {
       timerAlert.current = restEnd;

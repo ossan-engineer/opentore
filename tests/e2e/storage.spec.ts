@@ -1,5 +1,52 @@
 import { expect, type Page, test } from '@playwright/test';
 
+test('休憩タイマーのオフを保持し、バックアップから復元して再びオンにできる', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+  await page.goto('/');
+  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
+  await button('開始').click();
+  await page.getByRole('textbox', { name: 'バーベルベンチプレス セット1 重量' }).fill('40');
+  await page.getByRole('textbox', { name: 'バーベルベンチプレス セット1 回数' }).fill('8');
+  await button('セット1 完了').click();
+  await expect(button('タイマー停止')).toBeVisible();
+  await button('設定').click();
+  const enabled = page.getByRole('switch', { name: '休憩タイマーを使う' });
+  await enabled.uncheck();
+  await expect(enabled).not.toBeChecked();
+  const download = page.waitForEvent('download');
+  await button('バックアップを書き出す').click();
+  const stream = await (await download).createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const backup = Buffer.concat(chunks);
+  expect(JSON.parse(backup.toString()).settings.restEnabled).toBe(false);
+  expect(JSON.parse(backup.toString()).session.rest).toBeNull();
+  await enabled.check();
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: backup });
+  await button('復元する').click();
+  await expect(enabled).not.toBeChecked();
+  await page.reload();
+  await button('設定').click();
+  await expect(enabled).not.toBeChecked();
+  await button('ホーム').click();
+  await expect(page.getByText('休憩タイマー', { exact: true })).toHaveCount(0);
+  await page.getByRole('textbox', { name: 'バーベルベンチプレス セット2 重量' }).fill('40');
+  await page.getByRole('textbox', { name: 'バーベルベンチプレス セット2 回数' }).fill('8');
+  await button('セット2 完了').click();
+  await expect(button('タイマー停止')).toHaveCount(0);
+  await page.clock.fastForward('02:01');
+  await expect(page.getByText('休憩終了！次のセットへ')).toHaveCount(0);
+  await button('設定').click();
+  await enabled.check();
+  await button('ホーム').click();
+  await page.getByRole('textbox', { name: 'バーベルベンチプレス セット3 重量' }).fill('40');
+  await page.getByRole('textbox', { name: 'バーベルベンチプレス セット3 回数' }).fill('8');
+  await button('セット3 完了').click();
+  await expect(button('タイマー停止')).toBeVisible();
+});
+
 const workout = {
   id: 'active',
   name: '移行テスト',

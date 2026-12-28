@@ -11,7 +11,7 @@ DB 名は `repbase-v1`、Dexie のバージョンは 3 です。各ストアの�
 | workouts | ワークアウト ID | position と value（Workout）。進行中も履歴も1件ずつ保存 |
 | routines | ルーティン ID   | position と value（Routine）                            |
 | session  | current         | activeId（進行中の ID または null）と rest              |
-| settings | preferences     | restSeconds                                             |
+| settings | preferences     | restSeconds、任意の restEnabled                         |
 
 position の昇順で元の配列を復元します。新規ワークアウトは先頭、ルーティンは末尾に追加し、削除時は欠番を詰めません。終了時刻が同じ場合も順序を保持します。進行中かどうかは activeId で判定します。
 
@@ -52,6 +52,7 @@ flowchart TD
 | State    | version                     | 数値の 1。JSON の形式を識別する                                                       |
 | State    | active / history / routines | Workout または null、Workout の配列、Routine の配列                                   |
 | State    | rest / restSeconds          | タイマーまたは null、既定の休憩秒数。初期値120、復元時は有限数で15以上600以下         |
+| State    | restEnabled?                | 休憩タイマーの有効・無効。省略された旧データは有効として扱う                          |
 | タイマー | end / duration              | 終了時刻と設定した長さ。どちらも有限数。延長時は15秒加算                              |
 | Routine  | id / name / exercises       | 文字列 ID、文字列名、Exercise の配列                                                  |
 | Workout  | id / name / exercises       | Routine と同じ形。独立した記録として保存                                              |
@@ -84,11 +85,11 @@ RIR は新しいセットの初期値に前回値を使い、該当する値が�
   "workouts": [],
   "routines": [],
   "session": { "id": "current", "activeId": null, "rest": null },
-  "settings": { "id": "preferences", "restSeconds": 120 }
+  "settings": { "id": "preferences", "restSeconds": 120, "restEnabled": true }
 }
 ```
 
-旧版の version 1（State 本体）も読み込めます。以下は通常セットを1件終えて2件目を入力中の架空の例です。
+旧版の version 1（State 本体）も読み込めます。restEnabled のない旧データはタイマーを有効にします。旧版のアプリはこの設定を扱わないため、旧版で開いた場合はタイマーが有効になります。以下は通常セットを1件終えて2件目を入力中の架空の例です。
 
 ```json
 {

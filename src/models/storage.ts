@@ -13,7 +13,7 @@ export function toBackup(state: State) {
     workouts: workoutsOf(state),
     routines: state.routines,
     session: sessionOf(state),
-    settings: { id: 'preferences', restSeconds: state.restSeconds },
+    settings: { id: 'preferences', restSeconds: state.restSeconds, restEnabled: state.restEnabled },
   };
 }
 function unique(rows: { id: string }[]) {
@@ -59,5 +59,6 @@ export function readBackup(value: unknown): State {
     routines,
     rest,
     restSeconds: settings.restSeconds,
+    restEnabled: settings.restEnabled,
   });
 }
