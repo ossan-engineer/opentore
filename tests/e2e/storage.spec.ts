@@ -1,9 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
+import { firstButton } from './actions';
 
 test('休憩タイマーのオフを保持し、バックアップから復元して再びオンにできる', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
   await page.goto('/');
-  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
+  const button = firstButton(page);
   await button('開始').click();
   await page.getByRole('textbox', { name: 'バーベルベンチプレス セット1 重量' }).fill('40');
   await page.getByRole('textbox', { name: 'バーベルベンチプレス セット1 回数' }).fill('8');

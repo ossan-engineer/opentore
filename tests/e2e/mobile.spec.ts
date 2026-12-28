@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { firstButton, setField, tapFirstButton } from './actions';
 
 const waitForCards = (page: Page) =>
   page.locator('[data-exercise] > *').evaluateAll(async (cards) => {
@@ -65,7 +66,7 @@ for (const width of [320, 375, 430]) {
 test('小さい画面でも記録名を編集でき、最初のセットがナビに隠れない', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/');
-  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  const tap = tapFirstButton(page);
   await tap('開始');
   await expect(page.getByText('OpenTore', { exact: true })).toHaveCount(0);
   await expect(page.getByText('記録中')).toBeVisible();
@@ -90,9 +91,8 @@ test('小さい画面でも記録名を編集でき、最初のセットがナ�
 test('削除した完了済みWを元の位置に戻し、他の訂正も再読み込み後に残す', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto('/');
-  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
-  const field = (index: number | string, label: string) =>
-    page.getByRole('textbox', { name: `バーベルベンチプレス セット${index} ${label}` });
+  const button = firstButton(page);
+  const field = setField(page, 'バーベルベンチプレス');
   const count = page.getByText('完了セット', { exact: true }).locator('..');
   await button('開始').tap();
   await field(1, '重量').fill('20');
@@ -123,7 +123,7 @@ test('削除した完了済みWを元の位置に戻し、他の訂正も再読�
 
 test('折りたたんだ種目のセット削除も取り消せ、種目全体の削除には確認が必要', async ({ page }) => {
   await page.goto('/');
-  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  const tap = tapFirstButton(page);
   await tap('開始');
   const name = 'ケーブルフライ';
   const menu = `${name}の削除メニュー`;
@@ -147,7 +147,7 @@ test('折りたたんだ種目のセット削除も取り消せ、種目全体�
 
 test('連続削除では最後に削除したセットだけを戻し、別の記録には持ち越さない', async ({ page }) => {
   await page.goto('/');
-  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  const tap = tapFirstButton(page);
   await tap('開始');
   const remove = async (index: number) => {
     await tap('バーベルベンチプレスの削除メニュー');
@@ -178,7 +178,7 @@ test('連続削除では最後に削除したセットだけを戻し、別の�
 test('次のおすすめから開始でき、一覧の先頭3件も残る', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto('/');
-  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  const tap = tapFirstButton(page);
   await page.getByRole('button', { name: '開始', exact: true }).nth(1).tap();
   await page
     .getByRole('textbox', { name: /セット1 重量$/ })
@@ -201,7 +201,7 @@ test('次のおすすめから開始でき、一覧の先頭3件も残る', asyn
 
 test('一覧順と違う胸から腕への繰り返しを再読み込み後もおすすめする', async ({ page }) => {
   await page.goto('/');
-  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  const tap = tapFirstButton(page);
   await expect(page.getByText('一覧の先頭のルーティンです')).toBeVisible();
   const starts = page
     .getByRole('region', { name: 'ルーティンから開始' })
@@ -227,7 +227,7 @@ test('一覧順と違う胸から腕への繰り返しを再読み込み後も�
 test('ルーティンを先頭・末尾に並べ替えても進行中の記録と履歴を維持する', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto('/');
-  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  const tap = tapFirstButton(page);
   const move = async (name: string, to: number) => {
     await page.getByRole('combobox', { name: `${name}の順番` }).tap();
     await page.getByRole('option', { name: String(to), exact: true }).tap();
@@ -372,7 +372,7 @@ test('トレーニングの種目を画面外へドラッグしても入力と�
 }) => {
   await page.setViewportSize({ width: 375, height: 760 });
   await page.goto('/');
-  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
+  const button = firstButton(page);
   await button('開始').tap();
   const bench = 'バーベルベンチプレス';
   const fly = 'ケーブルフライ';
@@ -454,7 +454,7 @@ test('トレーニングの種目を画面外へドラッグしても入力と�
 
 test('長押しによる選択メニューをドラッグ面だけで抑え、入力欄では選択できる', async ({ page }) => {
   await page.goto('/');
-  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  const tap = tapFirstButton(page);
   const name = 'バーベルベンチプレス';
   const surface = page.getByTitle(`${name}をドラッグして並べ替え`);
   const menuAllowed = (el: Element) =>
@@ -526,7 +526,7 @@ test('ドラッグ中は長い一覧の端でスクロールし、中央で止�
   await page.setViewportSize({ width: 375, height: 760 });
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
-  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  const tap = tapFirstButton(page);
   await tap('開始');
   // 名前だけに縮めても画面外まで続く一覧にする。
   for (let i = 1; i <= 9; i++) {
@@ -610,9 +610,8 @@ test('ドラッグ中は長い一覧の端でスクロールし、中央で止�
 test('セットを左スワイプで削除し、完了状態を復元できる', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto('/');
-  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
-  const field = (index: number, label: string) =>
-    page.getByRole('textbox', { name: `バーベルベンチプレス セット${index} ${label}` });
+  const button = firstButton(page);
+  const field = setField(page, 'バーベルベンチプレス');
   await button('開始').tap();
   await field(1, '重量').fill('40');
   await field(2, '重量').fill('50');
@@ -687,7 +686,7 @@ test('幅320pxで休憩を調整し、終了通知と入力を維持する', asy
     }),
   );
   await page.goto('/');
-  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  const tap = tapFirstButton(page);
   await tap('開始');
   const timer = page.getByRole('timer');
   const manual = page.getByRole('button', { name: '休憩タイマーを開始' });
@@ -727,7 +726,7 @@ test('幅320pxで休憩を調整し、終了通知と入力を維持する', asy
 test('種目を開閉し、次の未完了種目へ進んでから戻って訂正できる', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/');
-  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
+  const button = firstButton(page);
   await button('開始').tap();
   const bench = 'バーベルベンチプレス';
   const weight = page.getByRole('textbox', { name: `${bench} セット1 重量` });
@@ -792,7 +791,7 @@ test('今週の実施日を表示し、別タブから記録を再開できる',
   await page.setViewportSize({ width: 320, height: 740 });
   await page.clock.setFixedTime(new Date('2026-12-30T12:00:00'));
   await page.goto('/');
-  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  const tap = tapFirstButton(page);
   await tap('開始');
   const weight = page.getByRole('textbox', { name: 'バーベルベンチプレス セット1 重量' });
   await weight.fill('40');
@@ -815,7 +814,7 @@ test('明暗設定を切り替えてもセット入力、増減、履歴とナ�
   await page.setViewportSize({ width: 375, height: 760 });
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
-  const btn = (name: string) => page.getByRole('button', { name, exact: true }).first();
+  const btn = firstButton(page);
   const expectLight = async () => {
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(246, 247, 245)');
     await expect(page.getByRole('navigation')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
