@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { firstButton, setField, tapFirstButton } from './actions';
 import { waitForFirstSetSaved } from './persistence';
 
 test('直前と同じは現在の行だけに表示し、自重の0kgと手入力のRIRを保持する', async ({ page }) => {
-  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
-  const field = (i: number, n: string) =>
-    page.getByRole('textbox', { name: `バーベルベンチプレス セット${i} ${n}` });
+  const button = firstButton(page);
+  const field = setField(page, 'バーベルベンチプレス');
   await page.goto('/');
   await button('開始').click();
 
@@ -27,9 +27,8 @@ test('直前と同じは現在の行だけに表示し、自重の0kgと手入�
 });
 
 test('前回メモは明示的にコピーしたときだけ入力する', async ({ page }) => {
-  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
-  const field = (i: number, n: string) =>
-    page.getByRole('textbox', { name: `バーベルベンチプレス セット${i} ${n}` });
+  const button = firstButton(page);
+  const field = setField(page, 'バーベルベンチプレス');
   await page.goto('/');
   await button('開始').click();
 
@@ -60,7 +59,7 @@ test('前回メモは明示的にコピーしたときだけ入力する', async
 });
 test('自重の重量欄を案内し、0kgで完了した懸垂を保持する', async ({ page: p }) => {
   await p.goto('/');
-  const tap = (name: string) => p.getByRole('button', { name, exact: true }).first().tap();
+  const tap = tapFirstButton(p);
   await tap('空のトレーニングを開始');
   await tap('種目を追加');
   await p.getByRole('textbox', { name: '種目を検索・入力' }).fill('懸垂');
@@ -125,9 +124,8 @@ test('直前のコピーと前回値での完了は入力値と休憩状態を�
 }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/');
-  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
-  const field = (i: number, n: string) =>
-    page.getByRole('textbox', { name: `バーベルベンチプレス セット${i} ${n}` });
+  const tap = tapFirstButton(page);
+  const field = setField(page, 'バーベルベンチプレス');
   await tap('開始');
   await field(1, '重量').fill('60');
   await field(1, '回数').fill('8');
@@ -159,7 +157,7 @@ for (const width of [320, 375, 430]) {
   test(`幅${width}pxで重量と回数を増減して再読み込みできる`, async ({ page }) => {
     await page.setViewportSize({ width, height: 740 });
     await page.goto('/');
-    const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
+    const button = firstButton(page);
     const field = (name: string) =>
       page.getByRole('textbox', { name: `バーベルベンチプレス セット1 ${name}` });
     await button('開始').tap();

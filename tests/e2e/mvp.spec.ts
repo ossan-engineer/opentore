@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import pkg from '../../package.json' with { type: 'json' };
+import { firstButton, setField, tapFirstButton } from './actions';
 import { waitForFirstSetSaved } from './persistence';
 
 test('routine, training, timer, persistence, prior sets', async ({ page }) => {
@@ -261,7 +262,7 @@ test('和名と英語で同じ標準種目を検索し、部位を確認して�
 test('完了したセットを訂正しても休憩と完了状態を維持し、履歴に訂正値を残す', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-01-01T00:00:00Z'));
   await page.goto('/');
-  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
+  const button = firstButton(page);
   const field = (name: string) =>
     page.getByRole('textbox', { name: `バーベルベンチプレス セット1 ${name}`, exact: true });
   await button('開始').click();
@@ -313,9 +314,8 @@ test('完了したセットを訂正しても休憩と完了状態を維持し�
 
 test('ウォームアップを除いて番号を振り、履歴にも反映する', async ({ page }) => {
   await page.goto('/');
-  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
-  const field = (label: string, name: string) =>
-    page.getByRole('textbox', { name: `バーベルベンチプレス セット${label} ${name}` });
+  const button = firstButton(page);
+  const field = setField(page, 'バーベルベンチプレス');
   await button('開始').click();
   await button('セット1 ウォームアップ切替').click();
   await expect(button('セットW1 ウォームアップ切替')).toHaveText('W');
@@ -341,9 +341,8 @@ test('ウォームアップを除いて番号を振り、履歴にも反映す�
 
 test('前回のWを通常セットに流用せず、区分ごとに前回値を引き継ぐ', async ({ page }) => {
   await page.goto('/');
-  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
-  const field = (index: number | string, label: string) =>
-    page.getByRole('textbox', { name: `バーベルベンチプレス セット${index} ${label}` });
+  const button = firstButton(page);
+  const field = setField(page, 'バーベルベンチプレス');
   const finish = async () => {
     await button('終了').click();
     await button('保存して終了').click();
@@ -385,9 +384,8 @@ test('前回のWを通常セットに流用せず、区分ごとに前回値を�
 
 test('前回のRIRを初期入力し、削除した空欄・明示した0・初期値を区別する', async ({ page }) => {
   await page.goto('/');
-  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
-  const field = (index: number, label: string) =>
-    page.getByRole('textbox', { name: `バーベルベンチプレス セット${index} ${label}` });
+  const button = firstButton(page);
+  const field = setField(page, 'バーベルベンチプレス');
   const finish = async () => {
     await button('終了').click();
     await button('保存して終了').click();
@@ -442,9 +440,8 @@ test('終了前に保存対象を確認し、入力に戻ってから完了分�
   await page.setViewportSize({ width: 320, height: 760 });
   await page.clock.setFixedTime(new Date('2026-01-01T00:00:00Z'));
   await page.goto('/');
-  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
-  const field = (i: number | string, name: string) =>
-    page.getByRole('textbox', { name: `バーベルベンチプレス セット${i} ${name}` });
+  const tap = tapFirstButton(page);
+  const field = setField(page, 'バーベルベンチプレス');
   await tap('開始');
   await tap('セット1 ウォームアップ切替');
   for (const [i, weight] of ['40', '72.5'].entries()) {
