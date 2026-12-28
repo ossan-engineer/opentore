@@ -264,3 +264,16 @@ export function copySetValues(target: SetEntry, source: SetEntry): Partial<SetEn
   }
   return Object.keys(patch).length ? patch : null;
 }
+
+export function adjustRest(rest: NonNullable<State['rest']>, seconds: -15 | 15, now: number) {
+  // 終了後の延長はその時点から数え直し、短縮は残り0秒で止める。
+  const remaining = Math.max(0, rest.end - now);
+  const next = Math.max(0, remaining + seconds * 1000);
+  return {
+    end: now + next,
+    duration:
+      remaining === 0
+        ? Math.max(1, seconds)
+        : Math.max(1, rest.duration + (next - remaining) / 1000),
+  };
+}
