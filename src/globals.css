@@ -1,3 +1,6 @@
+html {
+  overscroll-behavior-y: contain;
+}
 * {
   box-sizing: border-box;
 }
