@@ -71,7 +71,23 @@ function RoutineEditor({
               sx={{ p: 1.5, position: 'relative', ...cardStyle(i) }}
             >
               {draft.exercises.length > 1 && (
-                <Box {...surface(i)} sx={{ position: 'absolute', inset: 0 }} />
+                <Box
+                  data-drag-heading=""
+                  {...surface(i)}
+                  sx={{
+                    position: 'absolute',
+                    inset: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    px: 1.5,
+                  }}
+                >
+                  {dragging && (
+                    <Typography noWrap fontWeight={800}>
+                      {e.name || '種目'}
+                    </Typography>
+                  )}
+                </Box>
               )}
               <Stack direction="row" alignItems="center" gap={1}>
                 <TextField
