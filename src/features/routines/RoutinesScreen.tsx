@@ -1,8 +1,10 @@
 import Add from '@mui/icons-material/Add';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
+import DragIndicator from '@mui/icons-material/DragIndicator';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import PlayArrow from '@mui/icons-material/PlayArrow';
 import {
+  Box,
   Button,
   Card,
   Dialog,
@@ -19,6 +21,7 @@ import { useState } from 'react';
 import { ExercisePicker } from '../../components/ExercisePicker';
 import { newSet, type Routine, type State, uid } from '../../models/model';
 import type { Confirmation, UpdateState } from '../types';
+import { useExerciseDrag } from './useExerciseDrag';
 
 const setCounts = Array.from({ length: 12 }, (_, index) => index + 1);
 function RoutineEditor({
@@ -33,10 +36,26 @@ function RoutineEditor({
   onSave: (r: Routine) => void;
 }) {
   const [draft, setDraft] = useState(routine);
+  function move(from: number, to: number) {
+    if (from === to) return;
+    setDraft((r) => {
+      const exercises = [...r.exercises];
+      const [moved] = exercises.splice(from, 1);
+      exercises.splice(to, 0, moved);
+      return { ...r, exercises };
+    });
+  }
+  const { content, drag, handle, cancel } = useExerciseDrag(move);
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="sm">
+    <Dialog
+      open
+      onClose={drag ? cancel : onClose}
+      fullWidth
+      maxWidth="sm"
+      sx={{ '& .MuiDialog-paper': { mx: 1.5, width: 'calc(100% - 24px)' } }}
+    >
       <DialogTitle>ルーティンを編集</DialogTitle>
-      <DialogContent>
+      <DialogContent ref={content} sx={{ px: 2, userSelect: drag ? 'none' : undefined }}>
         <Stack gap={2} sx={{ pt: 1 }}>
           <TextField
             label="ルーティン名"
@@ -45,7 +64,18 @@ function RoutineEditor({
             fullWidth
           />
           {draft.exercises.map((e, i) => (
-            <Card key={e.id} sx={{ p: 1.5 }}>
+            <Card
+              key={e.id}
+              data-exercise=""
+              sx={{
+                p: 1.5,
+                opacity: drag?.from === i ? 0.55 : 1,
+                boxShadow:
+                  drag?.to === i && drag.from !== i
+                    ? (theme) => `0 ${drag.from < i ? 5 : -5}px 0 ${theme.palette.primary.main}`
+                    : undefined,
+              }}
+            >
               <Stack direction="row" alignItems="center" gap={1}>
                 <TextField
                   fullWidth
@@ -75,21 +105,32 @@ function RoutineEditor({
                 justifyContent="space-between"
                 sx={{ mt: 2, flexWrap: 'wrap', gap: 1 }}
               >
+                {draft.exercises.length > 1 && (
+                  <Box
+                    component="span"
+                    title={`${e.name}をドラッグして並べ替え`}
+                    {...handle(i)}
+                    sx={{
+                      display: 'grid',
+                      placeItems: 'center',
+                      width: 44,
+                      height: 44,
+                      color: 'text.secondary',
+                      touchAction: 'none',
+                      userSelect: 'none',
+                      cursor: drag ? 'grabbing' : 'grab',
+                    }}
+                  >
+                    <DragIndicator />
+                  </Box>
+                )}
                 <TextField
                   select
                   label="順番"
                   value={i}
                   sx={{ minWidth: 82 }}
                   SelectProps={{ SelectDisplayProps: { 'aria-label': `${e.name}の順番` } }}
-                  onChange={(ev) => {
-                    const target = Number(ev.target.value);
-                    setDraft((r) => {
-                      const exercises = [...r.exercises];
-                      const [moved] = exercises.splice(i, 1);
-                      exercises.splice(target, 0, moved);
-                      return { ...r, exercises };
-                    });
-                  }}
+                  onChange={(ev) => move(i, Number(ev.target.value))}
                 >
                   {draft.exercises.map((item, index) => (
                     <MenuItem key={item.id} value={index}>

@@ -4,6 +4,12 @@
 
 ## 未リリース
 
+## 0.13.0
+
+### 追加
+
+- ルーティンの作成・編集で、種目のハンドルをドラッグして順番を変更できます（[#120](https://github.com/ossan-engineer/opentore/issues/120)、[#121](https://github.com/ossan-engineer/opentore/pull/121)）。従来の「順番」欄も引き続き使えます。
+
 ## 0.12.0
 
 ### 追加
