@@ -102,10 +102,8 @@ test('削除した完了済みWを元の位置に戻し、他の訂正も再読�
   await field('W1', 'RIR').fill('2');
   await button('セットW1 完了').tap();
   await field(2, '重量').fill('60');
-  await page.getByText('その他の操作').click();
-  await page.getByLabel('セットの削除ボタンを表示').check();
-  await page.getByText('その他の操作').click();
-  await button('セットW1を削除').tap();
+  await button('バーベルベンチプレスの削除メニュー').tap();
+  await page.getByRole('menuitem', { name: 'セットW1を削除' }).tap();
   await expect(count).toContainText('0');
   await expect(field(2, '重量')).toHaveValue('60');
   await field(2, '重量').fill('65');
@@ -123,22 +121,54 @@ test('削除した完了済みWを元の位置に戻し、他の訂正も再読�
   await expect(field(2, '重量')).toHaveValue('65');
 });
 
+test('折りたたんだ種目のセット削除も取り消せ、種目全体の削除には確認が必要', async ({ page }) => {
+  await page.goto('/');
+  const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  await tap('開始');
+  const name = 'ケーブルフライ';
+  const menu = `${name}の削除メニュー`;
+  await tap(`${name}を折りたたむ`);
+  await tap(menu);
+  await page.getByRole('menuitem', { name: 'セット2を削除' }).tap();
+  await expect(page.getByRole('button', { name: `${name}を折りたたむ` })).toHaveText('0/2');
+  await tap('元に戻す');
+  await expect(page.getByRole('button', { name: `${name}を折りたたむ` })).toHaveText('0/3');
+  for (const action of ['キャンセル', '削除する']) {
+    await tap(menu);
+    await page.getByRole('menuitem', { name: '種目を削除' }).tap();
+    await expect(page.getByRole('dialog')).toContainText(name);
+    await tap(action);
+  }
+  await expect(page.getByRole('button', { name: menu })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'バーベルベンチプレスの削除メニュー' }),
+  ).toBeVisible();
+});
+
 test('連続削除では最後に削除したセットだけを戻し、別の記録には持ち越さない', async ({ page }) => {
   await page.goto('/');
   const tap = (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
   await tap('開始');
-  await page.getByText('その他の操作').click();
-  await page.getByLabel('セットの削除ボタンを表示').check();
-  await page.getByText('その他の操作').click();
-  await tap('セット3を削除');
-  await tap('セット2を削除');
-  await tap('セット1を削除');
+  const remove = async (index: number) => {
+    await tap('バーベルベンチプレスの削除メニュー');
+    await page.getByRole('menuitem', { name: `セット${index}を削除` }).tap();
+  };
+  await remove(3);
+  await remove(2);
+  await remove(1);
   await tap('元に戻す');
   await expect(
     page.getByRole('textbox', { name: /バーベルベンチプレス セット\d 重量/ }),
   ).toHaveCount(1);
-  await tap('セット1を削除');
-  await page.getByText('その他の操作').click();
+  await remove(1);
+  await expect(page.getByText('その他の操作')).toHaveCount(0);
+  await expect(page.getByLabel('セットの削除ボタンを表示')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'トレーニングを終了' }).locator('+ button'),
+  ).toHaveText('トレーニングを破棄');
+  await tap('トレーニングを破棄');
+  await tap('キャンセル');
+  await expect(page.getByRole('button', { name: '元に戻す' })).toBeVisible();
   await tap('トレーニングを破棄');
   await tap('破棄する');
   await tap('開始');
