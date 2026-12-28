@@ -855,3 +855,36 @@ test('明暗設定を切り替えてもセット入力、増減、履歴とナ�
   await btn('胸の詳細').tap();
   await expect(page.getByRole('dialog')).toContainText('42.5 kg × 8');
 });
+
+test('休憩を延長して別タブに移っても復帰時の終了通知は一度だけ届く', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'vibrate', {
+      value: () => {
+        document.body.dataset.alerts = String(Number(document.body.dataset.alerts ?? 0) + 1);
+        return true;
+      },
+    }),
+  );
+  await page.goto('/');
+  const tap = tapFirstButton(page);
+  await tap('開始');
+  await tap('休憩タイマーを開始');
+  await tap('+15秒');
+  await tap('履歴');
+  await page.clock.fastForward('02:01');
+  const body = page.locator('body');
+  await expect(body).not.toHaveAttribute('data-alerts', '1');
+  await page.clock.fastForward('00:15');
+  await expect(body).toHaveAttribute('data-alerts', '1');
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('pageshow'));
+  });
+  await tap('記録を再開');
+  await expect(page.getByRole('timer')).toHaveText('00:00');
+  await tap('+15秒');
+  await tap('タイマー停止');
+  await page.clock.fastForward('00:16');
+  await expect(body).toHaveAttribute('data-alerts', '1');
+});

@@ -13,6 +13,7 @@ import {
   matchRoutine,
   newExercise,
   newSet,
+  nextSummaryChange,
   pendingSetCount,
   prefillRir,
   previous,
@@ -371,4 +372,14 @@ it('今週は端末の月曜0時から現在までを曜日別に集計し、年
   );
   expect(days.map((d) => d.count)).toEqual([2, 0, 0, 0, 0, 0, 1]);
   expect(days.find((d) => d.today)?.day).toBe('日');
+});
+
+it('ホームは日付が変わるか、記録が直近7日から外れるときに更新する', () => {
+  const now = new Date(2026, 0, 4, 23, 59).getTime();
+  const monday = new Date(2026, 0, 5).getTime();
+  const week = 7 * 86400000;
+  expect(nextSummaryChange([], now)).toBe(monday);
+  expect(nextSummaryChange([workout([], now - week + 1000)], now)).toBe(now + 1000);
+  expect(nextSummaryChange([workout([], now - week)], now)).toBe(monday);
+  expect(nextSummaryChange([workout([], now + 2000)], now)).toBe(now + 2000);
 });

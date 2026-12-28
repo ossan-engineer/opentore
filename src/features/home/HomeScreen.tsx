@@ -1,16 +1,19 @@
 import ArrowForward from '@mui/icons-material/ArrowForward';
 import PlayArrow from '@mui/icons-material/PlayArrow';
 import { Box, Button, Card, Divider, Stack, Typography } from '@mui/material';
+import { useEffect, useState } from 'react';
 import { Metric } from '../../components/Metric';
 import {
   currentWeek,
   dateLabel,
+  nextSummaryChange,
   type Routine,
   recommendRoutine,
   type State,
   setCount,
   volume,
   type Workout,
+  weekDuration,
 } from '../../models/model';
 
 const SectionTitle = ({
@@ -30,13 +33,11 @@ const SectionTitle = ({
 
 export const HomeScreen = ({
   state,
-  now,
   begin,
   setDetail,
   setTab,
 }: {
   state: State | null;
-  now: number;
   begin: (routine?: Routine) => void;
   setDetail: (detail: Workout | null) => void;
   setTab: (tab: 'routines') => void;
@@ -129,23 +130,36 @@ export const HomeScreen = ({
             : state.routines.slice(0, 3).map((r) => <RoutineCard key={r.id} r={r} begin={begin} />)}
         </Stack>
       </Box>
-      {state && <HistorySummary state={state} now={now} setDetail={setDetail} />}
+      {state && <HistorySummary state={state} setDetail={setDetail} />}
     </Stack>
   );
 };
 
 const HistorySummary = ({
   state,
-  now,
   setDetail,
 }: {
   state: State;
-  now: number;
   setDetail: (detail: Workout) => void;
 }) => {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const refresh = () => setNow(Date.now());
+    const id = window.setTimeout(
+      refresh,
+      Math.max(0, nextSummaryChange(state.history, now) - Date.now()),
+    );
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('pageshow', refresh);
+    return () => {
+      clearTimeout(id);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('pageshow', refresh);
+    };
+  }, [state.history, now]);
   const recent = state.history[0];
   const days = currentWeek(state.history, now);
-  const week = state.history.filter((w) => now - (w.finishedAt ?? 0) < 7 * 86400000);
+  const week = state.history.filter((w) => now - (w.finishedAt ?? 0) < weekDuration);
   return (
     <>
       <Card sx={{ p: 2 }}>
