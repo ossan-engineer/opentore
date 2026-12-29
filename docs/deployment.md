@@ -16,7 +16,7 @@ Vercel の New Project で GitHub の `ossan-engineer/opentore` をインポー�
 
 GitHub の既定ブランチ、PR の取り込み先、Vercel の Production Branch はすべて `main` です。Git 連携の再設定時にも確認してください。
 
-ビルド設定は [vercel.json](../vercel.json) で管理します。Corepack が package.json の packageManager を参照します。本番は [opentore.vercel.app](https://opentore.vercel.app/) です。GitHub Actions はテストを担当し、Vercel 用のトークンは使用しません。
+ビルド設定は [vercel.json](../vercel.json) で管理します。Corepack が package.json の packageManager を参照します。本番は [opentore.vercel.app](https://opentore.vercel.app/) です。GitHub Actions はテストと並行して版更新時の本番配信を確認し、[自動公開](release.md#自動公開)に使う SHA を記録します。Vercel 用のトークンは使用しません。
 
 ## 初期画面の配信
 

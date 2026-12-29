@@ -1,5 +1,6 @@
 """main の配信コミットに対応する版だけを公開する。"""
 import json
+import os
 import re
 import subprocess
 import sys
@@ -31,21 +32,55 @@ def plan(before, current, changes, repo):
     return tag, re.sub(r"\]\((?![a-zA-Z]+:|#|/)(?:\./)?", f"](https://github.com/{repo}/blob/{tag}/", notes)
 
 
+def previously_observed(repo, sha, run_id, attempt):
+    if attempt <= 1:
+        return False
+    # 同じ main 実行の過去の試行に限定する。版据え置きで省略されたステップは証拠にならない。
+    path = f"repos/{repo}/actions/runs/{run_id}/jobs?filter=all&per_page=100"
+    try:
+        pages = json.loads(run("gh", "api", "--paginate", "--slurp", path))
+    except (subprocess.CalledProcessError, json.JSONDecodeError):
+        print("履歴を取得できないため本番を直接確認します", file=sys.stderr)
+        return False
+    return any(
+        job.get("run_id") == run_id and job.get("head_branch") == "main"
+        and job.get("head_sha") == sha and job.get("name") == "本番配信の確認"
+        and job.get("run_attempt") in range(1, attempt)
+        and job.get("conclusion") == "success"
+        and any(step.get("name") == "本番 JS の SHA を確認" and step.get("conclusion") == "success"
+                for step in job.get("steps", []))
+        for page in pages for job in page["jobs"]
+    )
+
+
 def deployed(sha):
-    for _ in range(30):
+    for index in range(40):
         try:
-            html = run("curl", "-fsS", "--max-time", "10", "https://opentore.vercel.app/")
+            html = run("curl", "-fsS", "--max-time", "7", "https://opentore.vercel.app/")
             asset = re.search(r'src="(/assets/index-[\w-]+\.js)"', html)
-            if asset and sha in run("curl", "-fsS", "--max-time", "10",
-                                    "https://opentore.vercel.app" + asset[1]):
-                return
+            if asset:
+                script = run("curl", "-fsS", "--max-time", "7",
+                             "https://opentore.vercel.app" + asset[1])
+                if any(f"{quote}{sha}{quote}" in script for quote in ('"', "'", '`')):
+                    return
         except subprocess.CalledProcessError:
             pass
-        time.sleep(10)
+        # 配信直後の短い切り替わりも拾えるよう、最初の1分は間隔を短くする。
+        if index < 39:
+            time.sleep(3 if index < 20 else 10)
     raise RuntimeError("本番 JS と対象 SHA が一致しません")
 
 
-def publish(repo, sha, tag, notes):
+def observe(repo, sha, run_id, attempt):
+    if previously_observed(repo, sha, run_id, attempt):
+        print(f"過去の試行で本番配信を確認済み {sha}", file=sys.stderr)
+    else:
+        deployed(sha)
+        print(f"本番 JS で配信を確認 {sha}", file=sys.stderr)
+    print(f"sha={sha}")
+
+
+def publish(repo, sha, tag, notes, deployed_sha=None):
     base = f"repos/{repo}"
     ref = f"refs/tags/{tag}"
     refs = run("git", "ls-remote", "origin", ref, ref + "^{}")
@@ -62,7 +97,10 @@ def publish(repo, sha, tag, notes):
                 raise RuntimeError("既存リリースを確認してください")
             print(tag, "公開済み")
             return
-    deployed(sha)
+    if deployed_sha is None:
+        deployed(sha)
+    elif deployed_sha != sha:
+        raise RuntimeError("本番配信の確認結果が対象 SHA と一致しません")
     title = "OpenTore " + tag
     if not refs:
         obj = run("gh", "api", base + "/git/tags", "-f", "tag=" + tag,
@@ -82,7 +120,9 @@ if __name__ == "__main__":
     previous = json.loads(read("HEAD^", "package.json"))["version"]
     current = json.loads(read("HEAD", "package.json"))["version"]
     result = plan(previous, current, read("HEAD", "CHANGELOG.md"), repo)
-    if result and mode == "publish":
-        publish(repo, sha, *result)
+    if result and mode == "observe":
+        observe(repo, sha, int(os.environ["GITHUB_RUN_ID"]), int(os.environ["GITHUB_RUN_ATTEMPT"]))
+    elif result and mode == "publish":
+        publish(repo, sha, *result, deployed_sha=os.environ.get("DEPLOYED_SHA"))
     else:
         print("changed=true" if result else "changed=false")
