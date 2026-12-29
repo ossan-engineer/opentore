@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { catalog, choices, identify, searchExercises } from './catalog';
+import { canRegisterExercise, catalog, choices, identify, searchExercises } from './catalog';
 import { cloneExercises, createPreviousLookup, initial, newExercise } from './model';
 import { readBackup, toBackup } from './storage';
 
@@ -59,4 +59,21 @@ it('曖昧な旧名や同名の別種目は統合せず、選択したカスタ�
     createPreviousLookup(restored.history)(restored.routines[0].exercises[0].exerciseId).sets,
   ).toEqual([set]);
   expect(choices(restored).filter((x) => x.exerciseId.startsWith('custom:'))).toHaveLength(2);
+});
+
+it('空欄と完全一致の登録を防ぎ、部分一致と部位の一致は許可する', () => {
+  const options = choices(initial());
+  for (const query of ['', '　 ', ' 逆手懸垂 ', ' CHIN up ']) {
+    expect(canRegisterExercise(query, searchExercises(options, query), [])).toBe(false);
+  }
+  for (const query of ['懸垂', '背中']) {
+    expect(canRegisterExercise(query, searchExercises(options, query), [])).toBe(true);
+  }
+});
+
+it('候補や編集中の名前に空白があっても同名の種目は新規登録できない', () => {
+  const current = [{ name: '　片手懸垂 ', exerciseId: 'custom:1' }];
+  const options = choices(initial(), current);
+  expect(canRegisterExercise('片手懸垂', options, [])).toBe(false);
+  expect(canRegisterExercise(' 片手懸垂', [], current)).toBe(false);
 });
