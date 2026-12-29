@@ -15,7 +15,7 @@ for (const width of [320, 375, 430]) {
     await page.getByRole('button', { name: '開始', exact: true }).first().tap();
     const complete = page.getByRole('button', { name: 'セット1 完了', exact: true }).first();
     await expect(complete).toBeVisible();
-    await expect(page.getByText(/セット行を左にスワイプ|種目名をドラッグ/)).toHaveCount(0);
+    await expect(page.getByText(/セット行を左にスワイプ|種目名を長押し/)).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'セット1を削除' })).toHaveCount(0);
     await expect(complete).toHaveCSS('width', '44px');
     for (const label of ['SET', 'Reps', 'RIR', '完了'])
@@ -28,7 +28,7 @@ for (const width of [320, 375, 430]) {
       'あと何回できるか',
       '自重の場合は重量に0kg',
       'セット行を左にスワイプ',
-      '種目名をドラッグ',
+      '種目名を長押し',
     ])
       await expect(help).toContainText(text);
     await help.getByRole('button', { name: '閉じる' }).tap();
@@ -287,7 +287,7 @@ test('ルーティンの種目をドラッグして移動し、キャンセル�
   await expect(editButtons.first()).toBeVisible();
   const before = await routineOrder();
   await tap('胸を編集');
-  const hint = page.getByText(/カードの余白をドラッグ/);
+  const hint = page.getByText(/カードの余白を長押し/);
   await expect(hint).toBeHidden();
   await tap('種目の並べ替えヘルプ');
   await expect(hint).toBeVisible();
@@ -296,10 +296,15 @@ test('ルーティンの種目をドラッグして移動し、キャンセル�
   await expect(hint).toBeHidden();
   const bench = 'バーベルベンチプレス';
   const fly = 'ケーブルフライ';
-  const handle = (name: string) => page.getByTitle(`${name}をドラッグして並べ替え`);
+  const handle = (name: string) => page.getByTitle(`${name}を長押しして並べ替え`);
   const names = page.getByRole('textbox', { name: '種目名' });
   await expect(handle(fly)).toBeInViewport();
-  await handle(bench).dragTo(handle(fly));
+  await handle(bench).hover();
+  await page.mouse.down();
+  await expect(page.locator('[data-drag-position="1"]')).toBeVisible();
+  await waitForCards(page);
+  await handle(fly).hover();
+  await page.mouse.up();
   await expect(names.last()).toHaveValue(bench);
   await tap('キャンセル');
   await tap('胸を編集');
@@ -317,6 +322,7 @@ test('ルーティンの種目をドラッグして移動し、キャンセル�
   for (const type of ['touchCancel', 'touchEnd'] as const) {
     await waitForCards(page);
     await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+    await expect(page.locator('[data-drag-position]')).toBeVisible();
     await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [end] });
     await expect(names).toHaveCount(0);
     await expect(page.getByRole('combobox')).toHaveCount(0);
@@ -344,14 +350,14 @@ test('画面の下端までドラッグすると画面外の種目までスク�
   await page.goto('/');
   await page.getByRole('button', { name: 'ルーティン', exact: true }).tap();
   await page.getByRole('button', { name: '胸を編集' }).tap();
-  const first = page.getByTitle('バーベルベンチプレスをドラッグして並べ替え');
-  const last = page.getByTitle('ケーブルフライをドラッグして並べ替え');
+  const first = page.getByTitle('バーベルベンチプレスを長押しして並べ替え');
+  const last = page.getByTitle('ケーブルフライを長押しして並べ替え');
   await first.hover();
   await expect(last).not.toBeInViewport();
   await last.scrollIntoViewIfNeeded();
   const help = page.getByRole('button', { name: '種目の並べ替えヘルプ' });
   await help.tap();
-  await expect(page.getByText(/カードの余白をドラッグ/)).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText(/カードの余白を長押し/)).toBeInViewport({ ratio: 1 });
   await help.tap();
   await first.hover();
   await expect(last).not.toBeInViewport();
@@ -359,12 +365,42 @@ test('画面の下端までドラッグすると画面外の種目までスク�
     .getByRole('button', { name: 'キャンセル' })
     .evaluate((el) => el.getBoundingClientRect().top);
   await page.mouse.down();
+  await expect(page.locator('[data-drag-position]')).toBeVisible();
   await page.mouse.move(60, bottom - 16);
   await expect(last).toBeInViewport({ ratio: 1 });
   await page.mouse.up();
   await expect(page.getByRole('textbox', { name: '種目名' }).last()).toHaveValue(
     'バーベルベンチプレス',
   );
+});
+
+test('種目名のタップや長押し前のスワイプでは並べ替えず、縦にスクロールできる', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 600 });
+  await page.goto('/');
+  await firstButton(page)('開始').tap();
+  const first = page.getByTitle(/を長押しして並べ替え$/).first();
+  const lifted = page.locator('[data-drag-position]');
+  await first.tap();
+  await page.waitForTimeout(450);
+  await expect(lifted).toHaveCount(0);
+  const start = await first.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return { x: rect.left + 20, y: rect.top + 12 };
+  });
+  const session = await page.context().newCDPSession(page);
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+  await expect(lifted).toHaveCount(0);
+  for (const dy of [30, 70]) {
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: start.x, y: start.y - dy }],
+    });
+  }
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.waitForTimeout(450);
+  await expect(lifted).toHaveCount(0);
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(first).toHaveText('バーベルベンチプレス');
 });
 
 test('トレーニングの種目を画面外へドラッグしても入力とタイマーを維持し、元のルーティンは変えない', async ({
@@ -377,7 +413,7 @@ test('トレーニングの種目を画面外へドラッグしても入力と�
   const bench = 'バーベルベンチプレス';
   const fly = 'ケーブルフライ';
   await button(`${fly}を折りたたむ`).tap();
-  const titles = page.getByTitle(/をドラッグして並べ替え$/);
+  const titles = page.getByTitle(/を長押しして並べ替え$/);
   const field = (name: string) => page.getByRole('textbox', { name, exact: true });
   await button(`${bench}のメモを追加`).tap();
   await field(`${bench}のメモ`).fill('確認用メモ');
@@ -391,6 +427,7 @@ test('トレーニングの種目を画面外へドラッグしても入力と�
   const y = await titles.first().evaluate((el) => el.getBoundingClientRect().top + 20);
   const before = await page.evaluate(() => window.scrollY);
   await page.mouse.down();
+  await expect(page.locator('[data-drag-position]')).toBeVisible();
   await page.mouse.move(120, y + 10);
   await expect(page.locator('[data-drag-position="1"]')).toBeVisible();
   const cards = page.locator('[data-exercise]');
@@ -427,6 +464,7 @@ test('トレーニングの種目を画面外へドラッグしても入力と�
   });
   const session = await page.context().newCDPSession(page);
   await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+  await expect(page.locator('[data-drag-position]')).toBeVisible();
   await session.send('Input.dispatchTouchEvent', {
     type: 'touchMove',
     touchPoints: [{ x: 120, y: 685 }],
@@ -463,7 +501,7 @@ test('長押しによる選択メニューをドラッグ面だけで抑え、�
   await page.goto('/');
   const tap = tapFirstButton(page);
   const name = 'バーベルベンチプレス';
-  const surface = page.getByTitle(`${name}をドラッグして並べ替え`);
+  const surface = page.getByTitle(`${name}を長押しして並べ替え`);
   const menuAllowed = (el: Element) =>
     el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
   async function checkSelection(fieldName: string, value: string) {
@@ -536,18 +574,19 @@ test('ドラッグ中は長い一覧の端でスクロールし、中央で止�
   const tap = tapFirstButton(page);
   await tap('開始');
   // 名前だけに縮めても画面外まで続く一覧にする。
-  for (let i = 1; i <= 9; i++) {
+  for (let i = 1; i <= 11; i++) {
     await tap('種目を追加');
     const name = `追加種目${i}`;
     await page.getByRole('textbox', { name: '種目を検索・入力' }).fill(name);
     await tap(`「${name}」をカスタム種目として新規登録`);
   }
-  const titles = page.getByTitle(/をドラッグして並べ替え$/);
+  const titles = page.getByTitle(/を長押しして並べ替え$/);
   const bottom = await page.locator('nav').evaluate((el) => el.getBoundingClientRect().top);
   const scrollY = () => page.evaluate(() => window.scrollY);
   await page.evaluate(() => window.scrollTo(0, 0));
   await titles.first().hover();
   await page.mouse.down();
+  await expect(page.locator('[data-drag-position]')).toBeVisible();
   await page.mouse.move(110, bottom - 30);
   await expect(titles.last()).not.toBeInViewport();
   await expect(page.locator('[data-exercise]').last()).toHaveCSS('height', '52px');
@@ -588,6 +627,7 @@ test('ドラッグ中は長い一覧の端でスクロールし、中央で止�
   });
   await page.mouse.move(95, center);
   await page.mouse.down();
+  await expect(page.locator('[data-drag-position]')).toBeVisible();
   await page.mouse.move(95, center - 10);
   await expect(page.locator('[data-drag-position="11"]')).toBeVisible();
   await expect

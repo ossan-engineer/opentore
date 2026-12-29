@@ -64,7 +64,7 @@ const RoutineEditor = ({
       </Stack>
       {helpOpen && draft.exercises.length > 1 && (
         <Typography variant="body2" color="text.secondary" sx={{ px: 2, pb: 1 }}>
-          カードの余白をドラッグするか、「順番」で移動先を選んでください。
+          カードの余白を長押しし、浮いてからドラッグするか、「順番」で移動先を選んでください。
         </Typography>
       )}
       <DialogContent ref={content} sx={{ px: 2, userSelect: dragging ? 'none' : undefined }}>

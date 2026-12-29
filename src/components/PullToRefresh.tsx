@@ -31,7 +31,9 @@ export const PullToRefresh = ({
       if (window.scrollY > 0 || event.touches.length !== 1) return;
       if (
         !(event.target instanceof Element) ||
-        event.target.closest('input, textarea, select, [contenteditable], [draggable=true]') ||
+        event.target.closest(
+          'input, textarea, select, [contenteditable], [draggable=true], [data-drag-surface]',
+        ) ||
         getComputedStyle(event.target).touchAction === 'none'
       )
         return;
