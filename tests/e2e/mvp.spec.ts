@@ -40,14 +40,14 @@ test('routine, training, timer, persistence, prior sets', async ({ page }) => {
   const txtDownload = page.waitForEvent('download');
   await page.getByRole('menuitem', { name: '.txt' }).click();
   const txt = await txtDownload;
-  expect(txt.suggestedFilename()).toMatch(/\.txt$/);
+  expect(txt.suggestedFilename()).toMatch(/^opentore-history-\d{4}-\d{2}-\d{2}\.txt$/);
   expect(await readFile(await txt.path(), 'utf8')).toContain('80 kg × 12 回（RIR 1）');
   await page.getByRole('button', { name: '胸の詳細' }).click();
   await page.getByRole('button', { name: 'この記録を書き出す' }).click();
   const mdDownload = page.waitForEvent('download');
   await page.getByRole('menuitem', { name: '.md' }).click();
   const md = await mdDownload;
-  expect(md.suggestedFilename()).toMatch(/\.md$/);
+  expect(md.suggestedFilename()).toMatch(/^opentore-history-\d{4}-\d{2}-\d{2}\.md$/);
   const markdown = await readFile(await md.path(), 'utf8');
   expect(markdown).toContain('### バーベルベンチプレス');
   await page.evaluate(() => {
