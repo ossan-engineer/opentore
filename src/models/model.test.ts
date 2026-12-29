@@ -15,6 +15,7 @@ import {
   matchRoutine,
   newExercise,
   newSet,
+  nextIncompleteExercise,
   pendingSetCount,
   prefillRir,
   prepareRoutine,
@@ -43,6 +44,29 @@ function workout(sets: SetEntry[], finishedAt?: number): Workout {
     exercises: [{ ...newExercise('Bench Press', 0, 'barbell-bench-press'), sets }],
   };
 }
+
+describe('次の未完了種目', () => {
+  const done = { ...newExercise('完了', 0), sets: [completed()] };
+  const empty = newExercise('空', 0);
+  const partial = { ...newExercise('途中', 0), sets: [completed(), newSet()] };
+  const other = newExercise('未着手');
+
+  it('現在の種目が未完了または空なら移動しない', () => {
+    expect(nextIncompleteExercise([partial, other], 0)).toBeUndefined();
+    expect(nextIncompleteExercise([empty, other], 0)).toBeUndefined();
+  });
+
+  it('完了済みと空の種目を飛ばし、表示順に選んで先頭へ折り返す', () => {
+    const items = [other, done, empty, { ...done, id: 'second' }, partial];
+    expect(nextIncompleteExercise(items, 1)).toBe(partial);
+    expect(nextIncompleteExercise([partial, other, done], 2)).toBe(partial);
+  });
+
+  it('単一種目や全完了なら移動先がない', () => {
+    expect(nextIncompleteExercise([done], 0)).toBeUndefined();
+    expect(nextIncompleteExercise([done, { ...done, id: 'second' }], 0)).toBeUndefined();
+  });
+});
 
 describe('ルーティンの保存', () => {
   const row = { ...newExercise(' Row ', 2), note: ' メモ ' };
