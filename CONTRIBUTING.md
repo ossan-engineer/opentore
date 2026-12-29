@@ -56,6 +56,8 @@ PR の Checks から「品質チェック」を開き、最初に失敗したス
 - `pnpm test:coverage` はモデル層のカバレッジを集計します。端末の出力と `coverage/index.html` で結果を確認できます。
 - `pnpm test:e2e` は tests 内の Playwright テストを実行します。画面操作や IndexedDB、JSON 復元はこちらで検証します。コードを変更したら先に `pnpm build` を実行してください。
 
+Playwright のモバイル設定は Chromium で画面幅やタッチ操作を再現します。iOS Safari、ホーム画面への追加、画面ロック時の通知に関わる変更では、実機で確認した範囲と未確認の項目を PR に記載してください。
+
 ## Biome でコードを確認する
 
 Lint、整形、import の整理をプロジェクトで固定した Biome に統一します。TypeScript の型チェックは `pnpm typecheck` で別途実行します。
