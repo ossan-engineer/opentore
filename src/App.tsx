@@ -169,6 +169,7 @@ const App = () => {
         }}
       >
         <Stack
+          component="header"
           direction="row"
           alignItems="center"
           justifyContent="space-between"
@@ -196,20 +197,23 @@ const App = () => {
                   fontWeight: 900,
                   fontSize: 22,
                   letterSpacing: '-.05em',
-                  '@media (max-width: 340px)': { fontSize: tab === 'home' ? 19 : 22 },
+                  '@media (max-width: 340px)': { fontSize: 19 },
                 }}
               >
                 OpenTore
               </Typography>
-              {tab === 'home' && (
-                <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
-                  v{import.meta.env.APP_VERSION}
-                </Typography>
-              )}
+              <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+                v{import.meta.env.APP_VERSION}
+              </Typography>
             </Stack>
           </Stack>
           {active && tab !== 'home' ? (
-            <Button variant="contained" color="secondary" onClick={() => setTab('home')}>
+            <Button
+              variant="contained"
+              color="secondary"
+              sx={{ '@media (max-width: 340px)': { px: 1 } }}
+              onClick={() => setTab('home')}
+            >
               記録を再開
             </Button>
           ) : (

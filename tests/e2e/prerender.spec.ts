@@ -64,6 +64,29 @@ test('JS の取得前にホームを表示し、復元後も同じ見出しと�
   await expect(workout).toBeVisible();
   await expect(version).toBeVisible();
   await page.getByRole('button', { name: '履歴', exact: true }).tap();
-  await expect(version).toHaveCount(0);
+  await expect(version).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('幅320pxで全タブのヘッダーにバージョンと操作を一行で表示する', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/');
+  const header = page.getByRole('banner');
+  const version = header.getByText(`v${pkg.version}`, { exact: true });
+  const tap = async (name: string) => page.getByRole('button', { name, exact: true }).first().tap();
+  for (const recording of [false, true]) {
+    if (recording) await tap('開始');
+    for (const tab of ['ホーム', 'ルーティン', '履歴', '設定']) {
+      await tap(tab);
+      const label = recording ? (tab === 'ホーム' ? '記録中' : '記録を再開') : 'ローカル保存';
+      const action = header.getByText(label, { exact: true });
+      await expect(version).toBeInViewport({ ratio: 1 });
+      await expect(action).toBeInViewport({ ratio: 1 });
+      const bottom = await version.evaluate((el) => el.getBoundingClientRect().bottom);
+      expect(await action.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(bottom);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    }
+    await tap(recording ? '記録を再開' : 'ホーム');
+  }
+  await expect(header.getByText('記録中')).toBeVisible();
 });
