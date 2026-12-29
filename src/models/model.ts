@@ -326,8 +326,7 @@ export function recommendRoutine({ history, routines }: State) {
   let newer: Routine | undefined;
   const counts = new Map<Routine, number>();
   let samples = 0;
-  // 履歴は新しい順。特定できたルーティン同士の順序を見る。
-  for (const workout of history) {
+  for (const workout of historyByFinish(history)) {
     const current = matchRoutine(workout, routines);
     if (!current) continue;
     last ??= current;
