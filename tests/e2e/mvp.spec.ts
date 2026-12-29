@@ -4,6 +4,18 @@ import pkg from '../../package.json' with { type: 'json' };
 import { firstButton, setField, tapFirstButton } from './actions';
 import { waitForFirstSetSaved } from './persistence';
 
+test('タブの並び順と選択した画面の見出しが一致する', async ({ page }) => {
+  await page.goto('/');
+  const tabs = page.getByRole('navigation').getByRole('button');
+  const labels = ['ホーム', 'ルーティン', '履歴', '設定'];
+  await expect(tabs).toHaveText(labels);
+  for (const [index, name] of labels.entries()) {
+    await tabs.nth(index).tap();
+    await expect(tabs.nth(index)).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  }
+});
+
 test('routine, training, timer, persistence, prior sets', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
