@@ -92,7 +92,7 @@ pnpm preview
 - [設計方針と移行計画](docs/architecture.md)
 - [開発・テスト・プルリクエストの手順](CONTRIBUTING.md)
 - [変更履歴と更新時の注意](CHANGELOG.md)
-- [検証結果](VALIDATION.md)
+- [main の最新の検証結果](https://github.com/ossan-engineer/opentore/actions/workflows/ci.yml?query=branch%3Amain)
 
 ## ライセンス
 
