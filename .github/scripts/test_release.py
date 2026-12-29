@@ -1,9 +1,11 @@
 import io
 import json
+import os
 import subprocess
 import unittest
 from unittest.mock import patch
 
+import vercel_history
 from release import deployed, observe, plan, previously_observed, publish
 
 
@@ -67,6 +69,7 @@ class ReleaseTest(unittest.TestCase):
 
     @patch("release.time.sleep")
     @patch("release.run")
+    @patch.dict(os.environ, {"VERCEL_TOKEN": ""})
     def test_unconfirmed_production(self, run, sleep):
         sha = "a" * 40
         html = '<script src="/assets/index-12345678.js"></script>'
@@ -79,7 +82,7 @@ class ReleaseTest(unittest.TestCase):
     @patch("release.run")
     def test_history_is_limited_to_successful_production_in_same_run(self, run):
         sha = "a" * 40
-        step = {"name": "本番 JS の SHA を確認", "conclusion": "success"}
+        step = {"name": "本番配信の SHA を確認", "conclusion": "success"}
         job = {"name": "本番配信の確認", "head_sha": sha, "head_branch": "main",
                "run_id": 42, "run_attempt": 1, "conclusion": "success", "steps": [step]}
         for change in ({"head_sha": "b" * 40}, {"run_id": 41}, {"run_attempt": 2},
@@ -97,3 +100,63 @@ class ReleaseTest(unittest.TestCase):
         with patch("release.deployed") as live:
             observe("a/b", sha, 42, 2)
             live.assert_called_once_with(sha)
+
+    @patch.dict(os.environ, {"VERCEL_TOKEN": "test"})
+    @patch("release.time.sleep")
+    @patch("release.run")
+    @patch("vercel_history.request")
+    def test_superseded_before_monitoring(self, request, run, sleep):
+        sha = "a" * 40
+        source = {"type": "github", "repoId": vercel_history.REPOSITORY_ID, "ref": "main", "sha": sha}
+        item = {"projectId": vercel_history.PROJECT, "target": "production",
+                "readyState": "READY", "gitSource": source, "uid": "dpl_old"}
+        detail = {**item, "id": item["uid"], "alias": [vercel_history.DOMAIN],
+                  "aliasAssigned": True, "aliasAssignedAt": 123456789, "aliasError": None}
+        request.side_effect = [
+            {"deployments": [], "pagination": {"next": 100}},
+            {"deployments": [item]}, detail,
+        ]
+        html = '<script src="/assets/index-next.js"></script>'
+        run.side_effect = [html, 'const rev="' + "b" * 40 + '"'] * 4
+        with patch("sys.stdout", new_callable=io.StringIO) as output:
+            observe("ossan-engineer/opentore", sha, 42, 1)
+        self.assertEqual(output.getvalue(), f"sha={sha}\n")
+        self.assertIn(f"meta-githubCommitSha={sha}", request.call_args_list[0].args[0])
+        self.assertIn("until=100", request.call_args_list[1].args[0])
+        request.assert_called_with("/v13/deployments/dpl_old", "test")
+
+        for change in ({"id": "dpl_other"}, {"target": None}, {"readyState": "ERROR"},
+                       {"projectId": "other"}, {"gitSource": None},
+                       {"gitSource": {**source, "ref": "preview"}},
+                       {"gitSource": {**source, "repoId": 0}},
+                       {"gitSource": {**source, "sha": "b" * 40}},
+                       {"alias": ["preview.vercel.app"]}, {"alias": None},
+                       {"aliasAssigned": False}, {"aliasAssignedAt": None},
+                       {"aliasError": {"code": "error"}}):
+            with self.subTest(change=change):
+                request.side_effect = [{"deployments": [item]}, {**detail, **change}]
+                self.assertFalse(vercel_history.confirmed(sha, "test"))
+
+    @patch.dict(os.environ, {"VERCEL_TOKEN": "test"})
+    @patch("release.time.sleep")
+    @patch("release.run")
+    @patch("vercel_history.request")
+    def test_api_failure_keeps_live_check(self, request, run, sleep):
+        sha = "a" * 40
+        self.assertFalse(vercel_history.confirmed(sha, ""))
+        request.assert_not_called()
+        request.side_effect = TimeoutError()
+        run.side_effect = [""] * 4 + ['<script src="/assets/index-next.js"></script>', f'"{sha}"']
+        deployed(sha)
+        self.assertEqual(request.call_count, 1)
+
+    @patch("vercel_history.http.client.HTTPSConnection")
+    def test_api_rejects_redirect_without_logging_token(self, connection):
+        response = connection.return_value.getresponse.return_value
+        response.status = 302
+        with patch("sys.stderr", new_callable=io.StringIO) as log:
+            self.assertFalse(vercel_history.confirmed("a" * 40, "test-value"))
+        self.assertNotIn("test-value", log.getvalue())
+        connection.assert_called_once_with("api.vercel.com", timeout=5)
+        self.assertEqual(connection.return_value.request.call_count, 1)
+        connection.return_value.close.assert_called_once()
