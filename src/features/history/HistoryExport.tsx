@@ -2,6 +2,7 @@ import Download from '@mui/icons-material/Download';
 import { Button, Divider, Menu, MenuItem, Snackbar } from '@mui/material';
 import { useState } from 'react';
 import type { Workout } from '../../models/model';
+import { downloadFile } from '../downloadFile';
 import { type HistoryFormat, historyText } from './historyText';
 
 export const HistoryExport = ({ workouts, label }: { workouts: Workout[]; label: string }) => {
@@ -20,12 +21,7 @@ export const HistoryExport = ({ workouts, label }: { workouts: Workout[]; label:
   const download = (format: HistoryFormat) => {
     const type = format === 'md' ? 'text/markdown' : 'text/plain';
     const file = new Blob([historyText(workouts, format)], { type: `${type};charset=utf-8` });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(file);
-    link.href = url;
-    link.download = `opentore-history-${new Date().toISOString().slice(0, 10)}.${format}`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadFile(file, `opentore-history-${new Date().toISOString().slice(0, 10)}.${format}`);
     close();
   };
 

@@ -17,6 +17,7 @@ import {
 import { type ChangeEvent, useRef, useState } from 'react';
 import type { State } from '../../models/model';
 import { readBackup as parseBackup, toBackup } from '../../models/storage';
+import { downloadFile } from '../downloadFile';
 import type { UpdateState } from '../types';
 
 const repository = `https://github.com/${import.meta.env.SOURCE_REPOSITORY}`;
@@ -39,12 +40,7 @@ export const SettingsScreen = ({
     const file = new Blob([JSON.stringify(toBackup(latest.current ?? state), null, 2)], {
       type: 'application/json',
     });
-    const url = URL.createObjectURL(file);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `opentore-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadFile(file, `opentore-backup-${new Date().toISOString().slice(0, 10)}.json`);
     setToast('バックアップを書き出しました');
   };
   const readBackup = async (e: ChangeEvent<HTMLInputElement>) => {

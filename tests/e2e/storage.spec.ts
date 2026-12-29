@@ -16,7 +16,9 @@ test('休憩タイマーのオフを保持し、バックアップから復元�
   await expect(enabled).not.toBeChecked();
   const download = page.waitForEvent('download');
   await button('バックアップを書き出す').click();
-  const stream = await (await download).createReadStream();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^opentore-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  const stream = await file.createReadStream();
   const chunks: Buffer[] = [];
   for await (const chunk of stream) chunks.push(Buffer.from(chunk));
   const backup = Buffer.concat(chunks);
