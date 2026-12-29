@@ -8,6 +8,36 @@ const waitForCards = (page: Page) =>
     );
   });
 
+test('ホーム画面から起動したときはヘッダーを画面上端からさらに16px離す', async ({ page }) => {
+  await page.goto('/');
+  const header = page.getByRole('banner');
+  const top = () => header.evaluate((element) => element.getBoundingClientRect().top);
+  await expect.poll(top).toBe(16);
+  const session = await page.context().newCDPSession(page);
+  await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47 } });
+  await expect.poll(top).toBe(47);
+
+  // Chromium の通常タブでスタンドアロン用のメディア条件だけを切り替える。
+  await page.evaluate(() => {
+    for (const sheet of document.styleSheets) {
+      for (const rule of sheet.cssRules) {
+        if (
+          rule instanceof CSSMediaRule &&
+          rule.conditionText.includes('display-mode: standalone')
+        ) {
+          rule.media.mediaText = rule.conditionText.replace(
+            'display-mode: standalone',
+            'display-mode: browser',
+          );
+        }
+      }
+    }
+  });
+  await expect.poll(top).toBe(63);
+  await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0 } });
+  await expect.poll(top).toBe(32);
+});
+
 for (const width of [320, 375, 430]) {
   test(`幅${width}pxで横スクロールせずセットを記録できる`, async ({ page }) => {
     await page.setViewportSize({ width, height: 760 });
