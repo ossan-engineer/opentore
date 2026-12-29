@@ -326,6 +326,17 @@ test('別の記録の一時データを破棄して保存済みの記録を維�
   expect(await page.evaluate(() => sessionStorage.getItem('opentore:pending-workout'))).toBeNull();
 });
 
+test('壊れた一時 JSON は再読み込み時に破棄し、保存済みの記録を維持する', async ({ page }) => {
+  await seed(page, legacy);
+  const field = page.getByRole('textbox', { name: 'Row セット1 重量' });
+  await expect(field).toHaveValue('42');
+  await page.evaluate(() => sessionStorage.setItem('opentore:pending-workout', '{'));
+  await page.reload();
+  await expect(field).toHaveValue('42');
+  await expect(page.getByRole('button', { name: 'タイマー停止' })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem('opentore:pending-workout'))).toBeNull();
+});
+
 test('未完了の入力を直後の再読み込みで維持する', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '開始', exact: true }).first().click();
