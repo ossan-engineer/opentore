@@ -146,6 +146,29 @@ export const volume = (w: Workout) =>
         .reduce((v, s) => v + Number(s.weight) * Number(s.reps), 0),
     0,
   );
+
+// 確認画面に表示した時刻と内容をそのまま履歴に保存する。
+export const prepareWorkoutFinish = (active: Workout, finishedAt: number) => {
+  const exercises = active.exercises
+    .map((exercise) => ({ ...exercise, sets: exercise.sets.filter((set) => set.done) }))
+    .filter((exercise) => exercise.sets.length > 0);
+  if (!exercises.length) return null;
+
+  const record = { ...active, finishedAt, exercises };
+  return {
+    record,
+    pending: pendingSetCount(active),
+    elapsedSeconds: (finishedAt - active.startedAt) / 1000,
+    completedSets: setCount(record),
+    totalWeight: volume(record),
+  };
+};
+
+export const finishWorkout = (state: State, record: Workout & { finishedAt: number }): State => {
+  if (state.active?.id !== record.id) return state;
+  return { ...state, history: [record, ...state.history], active: null, rest: null };
+};
+
 // 復元した履歴の保存順を維持し、同時刻の記録は元の順で参照する。
 export const historyByFinish = (history: readonly Workout[]) =>
   [...history].sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0));

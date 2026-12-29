@@ -8,6 +8,7 @@ import {
   createPreviousLookup,
   currentWeek,
   dateLabel,
+  finishWorkout,
   initial,
   isState,
   matchPreviousSets,
@@ -16,6 +17,7 @@ import {
   newSet,
   pendingSetCount,
   prefillRir,
+  prepareWorkoutFinish,
   recommendRoutine,
   type SetEntry,
   setCount,
@@ -140,6 +142,54 @@ describe('ワークアウトの集計', () => {
     });
     expect(set.done).toBe(true);
     expect(set.rir).toBe('2');
+  });
+});
+
+describe('トレーニングの終了', () => {
+  it('種目がない場合や入力があっても完了セットがない場合は終了できない', () => {
+    expect(prepareWorkoutFinish({ ...workout([]), exercises: [] }, 2000)).toBeNull();
+    expect(prepareWorkoutFinish(workout([completed({ done: false })]), 2000)).toBeNull();
+  });
+
+  it('確認時刻と完了分だけを記録し、入力済みの未完了分を元の記録から数える', () => {
+    const warmup = completed({ warmup: true });
+    const regular = completed();
+    const base = workout([warmup, newSet(), regular]);
+    const active = {
+      ...base,
+      exercises: [
+        ...base.exercises,
+        { ...newExercise('未完了'), sets: [{ ...newSet(), weight: '0' }] },
+      ],
+    };
+    const summary = prepareWorkoutFinish(active, 76000);
+    expect(summary).toEqual({
+      record: {
+        ...active,
+        finishedAt: 76000,
+        exercises: [{ ...base.exercises[0], sets: [warmup, regular] }],
+      },
+      pending: 1,
+      elapsedSeconds: 75,
+      completedSets: 2,
+      totalWeight: 320,
+    });
+    expect(active.exercises).toHaveLength(2);
+    expect(active.exercises[0].sets).toHaveLength(3);
+    expect(active.finishedAt).toBeUndefined();
+  });
+
+  it('確認した記録を一度だけ先頭に追加し、別の記録は終了させない', () => {
+    const active = workout([completed()]);
+    const older = workout([completed()], 500);
+    const state = { ...initial(), active, history: [older], rest: { end: 60000, duration: 30 } };
+    const record = { ...active, finishedAt: 2000 };
+    const next = finishWorkout(state, record);
+    expect(next).toEqual({ ...state, active: null, rest: null, history: [record, older] });
+    expect(finishWorkout(next, record)).toBe(next);
+    const other = { ...state, active: { ...active, id: 'other' } };
+    expect(finishWorkout(other, record)).toBe(other);
+    expect(state.history).toEqual([older]);
   });
 });
 

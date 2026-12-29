@@ -444,6 +444,9 @@ test('終了前に保存対象を確認し、入力に戻ってから完了分�
   const tap = tapFirstButton(page);
   const field = setField(page, 'バーベルベンチプレス');
   await tap('開始');
+  await tap('終了');
+  await expect(page.getByText('セットを1つ以上完了してください')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await tap('セット1 ウォームアップ切替');
   for (const [i, weight] of ['40', '72.5'].entries()) {
     await field(i === 0 ? 'W1' : 1, '重量').fill(weight);

@@ -28,15 +28,15 @@ import {
   clock,
   createPreviousLookup,
   type Exercise,
+  finishWorkout,
   matchPreviousSets,
   newSet,
-  pendingSetCount,
   prefillRir,
+  prepareWorkoutFinish,
   type SetEntry,
   type State,
   setCount,
   setLabels,
-  volume,
   type Workout,
 } from '../../models/model';
 import { startRest, updateSet } from '../../models/setUpdates';
@@ -131,22 +131,16 @@ export const WorkoutScreen = ({
     );
   };
   const finish = () => {
-    if (!active || setCount(active) === 0) {
+    const summary = prepareWorkoutFinish(active, Date.now());
+    if (!summary) {
       setToast('セットを1つ以上完了してください');
       return;
     }
-    const pending = pendingSetCount(active);
-    const record = {
-      ...active,
-      finishedAt: Date.now(),
-      exercises: active.exercises
-        .map((e) => ({ ...e, sets: e.sets.filter((set) => set.done) }))
-        .filter((e) => e.sets.length),
-    };
+    const { record, pending, elapsedSeconds, completedSets, totalWeight } = summary;
     const metrics = [
-      ['経過時間', clock((record.finishedAt - record.startedAt) / 1000)],
-      ['完了セット', `${setCount(record)}セット`],
-      ['総重量', `${volume(record).toLocaleString('ja-JP')} kg`],
+      ['経過時間', clock(elapsedSeconds)],
+      ['完了セット', `${completedSets}セット`],
+      ['総重量', `${totalWeight.toLocaleString('ja-JP')} kg`],
     ];
     setConfirm({
       title: 'トレーニングの終了',
@@ -195,10 +189,7 @@ export const WorkoutScreen = ({
       actionLabel: '保存して終了',
       action: () => {
         update(
-          (s) =>
-            s.active?.id === active.id
-              ? { ...s, history: [record, ...s.history], active: null, rest: null }
-              : s,
+          (s) => finishWorkout(s, record),
           () => setToast('トレーニングを保存しました'),
         );
         setTab('history');
