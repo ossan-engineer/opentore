@@ -21,7 +21,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { useMemo, useState } from 'react';
+import { type Dispatch, type SetStateAction, useMemo, useState } from 'react';
 import { ExercisePicker } from '../../components/ExercisePicker';
 import { moveExercise, useExerciseDrag } from '../../components/useExerciseDrag';
 import {
@@ -54,6 +54,8 @@ const labelStyle = {
 export const WorkoutScreen = ({
   state,
   active,
+  collapsed,
+  setCollapsed,
   update,
   setConfirm,
   setToast,
@@ -61,13 +63,14 @@ export const WorkoutScreen = ({
 }: {
   state: State;
   active: Workout;
+  collapsed: string[];
+  setCollapsed: Dispatch<SetStateAction<string[]>>;
   update: UpdateState;
   setConfirm: (confirmation: Confirmation) => void;
   setToast: (message: string) => void;
   setTab: (tab: 'history') => void;
 }) => {
   const previousRecord = useMemo(() => createPreviousLookup(state.history), [state.history]);
-  const [collapsed, setCollapsed] = useState<string[]>([]);
   const total = active.exercises.reduce((count, e) => count + e.sets.length, 0);
   const completed = setCount(active);
   const [editingNote, setEditingNote] = useState<string | null>(null);
