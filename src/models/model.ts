@@ -96,6 +96,14 @@ export const initial = (): State => ({
     },
   ],
 });
+export const prepareRoutine = (draft: Routine): Routine | null => {
+  const name = draft.name.trim();
+  if (!name || !draft.exercises.length) return null;
+  const exercises = draft.exercises.map((e) => ({ ...e, name: e.name.trim() }));
+  if (exercises.some((e) => !e.name)) return null;
+  return { ...draft, name, exercises };
+};
+
 export const cloneExercises = (items: Exercise[]): Exercise[] =>
   items.map((e) => ({ ...e, id: uid(), sets: e.sets.map((s) => newSet(s)) }));
 export const validSetField = {

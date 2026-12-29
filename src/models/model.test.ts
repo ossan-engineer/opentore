@@ -17,6 +17,7 @@ import {
   newSet,
   pendingSetCount,
   prefillRir,
+  prepareRoutine,
   prepareWorkoutFinish,
   recommendRoutine,
   type SetEntry,
@@ -42,6 +43,27 @@ function workout(sets: SetEntry[], finishedAt?: number): Workout {
     exercises: [{ ...newExercise('Bench Press', 0, 'barbell-bench-press'), sets }],
   };
 }
+
+describe('ルーティンの保存', () => {
+  const row = { ...newExercise(' Row ', 2), note: ' メモ ' };
+  const draft = { id: 'routine', name: ' 背中　', exercises: [row, newExercise('Pull Up')] };
+
+  it('名前や種目が不足した場合は保存できない', () => {
+    expect(prepareRoutine({ ...draft, name: '　 ' })).toBeNull();
+    expect(prepareRoutine({ ...draft, exercises: [] })).toBeNull();
+    expect(prepareRoutine({ ...draft, exercises: [row, newExercise(' ')] })).toBeNull();
+  });
+
+  it('元のデータを変更せず、名前の前後の空白だけを取り除く', () => {
+    const before = structuredClone(draft);
+    expect(prepareRoutine(draft)).toEqual({
+      ...before,
+      name: '背中',
+      exercises: [{ ...before.exercises[0], name: 'Row' }, before.exercises[1]],
+    });
+    expect(draft).toEqual(before);
+  });
+});
 
 describe('セットの訂正', () => {
   it('未完了なら入力途中の値を保持し、完了後は不正な訂正を拒否する', () => {

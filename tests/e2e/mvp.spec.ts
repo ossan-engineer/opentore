@@ -83,16 +83,22 @@ test('create and edit routine, custom exercise, export backup', async ({ page })
   await page.goto('/');
   await page.getByRole('button', { name: 'ルーティン', exact: true }).click();
   await page.getByRole('button', { name: 'ルーティンを作成' }).click();
-  await page.getByRole('textbox', { name: 'ルーティン名' }).fill('背中');
+  const name = page.getByRole('textbox', { name: 'ルーティン名' });
+  const save = page.getByRole('button', { name: '保存', exact: true });
+  await name.fill(' 背中 ');
+  await expect(save).toBeDisabled();
   await page.getByRole('textbox', { name: '種目を検索・入力' }).fill('Pull Up');
   await page
     .getByRole('button', { name: '「Pull Up」をカスタム種目として新規登録', exact: true })
     .click();
-  await page.getByRole('button', { name: '保存', exact: true }).click();
+  await save.click();
   await expect(page.getByRole('heading', { name: '背中', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '背中を編集' }).click();
-  await page.getByRole('textbox', { name: 'ルーティン名' }).fill('背中の日');
-  await page.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(name).toHaveValue('背中');
+  await name.fill('　');
+  await expect(save).toBeDisabled();
+  await name.fill(' 背中の日 ');
+  await save.click();
   await expect(page.getByRole('heading', { name: '背中の日', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'ホーム', exact: true }).click();
   await expect(page.getByRole('button', { name: '開始', exact: true })).toHaveCount(3);
