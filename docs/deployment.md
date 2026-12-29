@@ -16,7 +16,7 @@ Vercel の New Project で GitHub の `ossan-engineer/opentore` をインポー�
 
 GitHub の既定ブランチ、PR の取り込み先、Vercel の Production Branch はすべて `main` です。Git 連携の再設定時にも確認してください。
 
-ビルド設定は [vercel.json](../vercel.json) で管理します。Corepack が package.json の packageManager を参照します。本番は [opentore.vercel.app](https://opentore.vercel.app/) です。GitHub Actions はテストと並行して版更新時の本番配信を確認し、[自動公開](release.md#自動公開)に使う SHA を記録します。Vercel API の履歴確認には、[OIDC による短期の読み取り権限](release.md#vercel-の本番配信履歴)を使います。
+ビルド設定は [vercel.json](../vercel.json) で管理します。Corepack が package.json の packageManager を参照します。本番は [opentore.vercel.app](https://opentore.vercel.app/) です。
 
 ## 配信の判定
 
@@ -25,6 +25,10 @@ Git 連携はソース取得に使い、`vercel.json` の `git.deploymentEnabled
 [判定](../scripts/docs-only.mjs)でルート直下と `docs/` 以下の Markdown（`.md`）だけが変わった場合は、認証とデプロイを省略します。削除も対象で、改名は移動元と移動先を確認します。`public/` のファイル、コード、設定を含む場合と空の差分は配信します。比較に失敗した場合はジョブも失敗します。
 
 文書だけでも PR と main の品質チェックを確認します。各実行の概要に対象 SHA と「文書のみ true」があり、配信判定が成功し、認証と配信のステップが省略されたことを確認してください。新しい URL は発行されず、本番は直近に配信された SHA のままです。
+
+## 配信の権限
+
+GitHub の Actions ポリシー `OpenTore Vercel deploy` で、対象を `.github/workflows/deploy.yml` に限定し、`push` と `pull_request_target` を許可します。公開リポジトリの[既定の制限](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target)で PR の実行が開始前に止まる場合は、このポリシーの対象パスと有効状態を確認します。
 
 配信専用の OIDC ポリシー `opentore-actions-deploy` は OpenTore の deploy コマンドに限定します。GitHub Actions の発行元、専用の audience、リポジトリ名と ID、main の ref と deploy.yml、push または pull_request_target の条件を照合します。履歴確認用の読み取り権限とは分離します。PR のコードを権限のあるランナーで実行せず、[Vercel API](../scripts/deploy.mjs) に対象 SHA を指定してビルドを依頼します。
 
@@ -46,6 +50,8 @@ Vercel でもセルフホストでも `pnpm build` を最後まで実行し、�
 
 ## レビューと公開
 
+以下は配信対象の変更に適用します。文書のみの場合は[配信の判定](#配信の判定)を参照してください。
+
 1. 配信対象の PR は「Vercel 配信」の実行概要で PR 先端の SHA と Preview URL を確認し、リンクを開きます。
 2. スマートフォンで架空のセットを入力し、再読み込みして記録が残ること、設定から開いたソースと LICENSE の SHA が配信コミットと一致することを確認します。
 3. 外部フォークは自動配信しません。メンテナーがビルド設定・依存・スクリプトを確認し、承認した変更を同一リポジトリのブランチに取り込んで PR から Preview を確認します。
@@ -53,7 +59,7 @@ Vercel でもセルフホストでも `pnpm build` を最後まで実行し、�
 5. 配信対象の変更を main にマージすると、本番デプロイと main の CI が並行して始まります。Production が Ready になり、対象 SHA がマージコミットと一致することを確認します。
 6. 本番 URL で基本操作を試し、「設定」のソースコードとライセンスのリンク先を配信 SHA と照合します。後続のマージがある場合は最新の成功した本番デプロイと照合します。
 
-固定の main Preview は使用しません。タグ作成や GitHub Releases の公開を待たず、本番ビルドが成功すると利用者に変更が届きます。
+本番ビルドが成功するとタグや GitHub Releases の公開前に変更が利用者に届きます。版を更新した場合は[自動公開の条件と確認手順](release.md#自動公開)も確認してください。
 
 ## 障害時の対応
 
@@ -67,11 +73,18 @@ Preview に本番の秘密情報を渡しません。外部の変更をビルド
 
 Vercel の [システム環境変数](https://vercel.com/docs/environment-variables/system-environment-variables) を有効にします。ビルドでは VERCEL_GIT_COMMIT_SHA と GitHub の所有者・リポジトリ名をリンクに使用します。システム環境変数全体をクライアントに公開する必要はありません。
 
-セルフホストでは Git の HEAD を使用できます。Git 情報のないアーカイブでは既定の参照先が main になるため、公開前にビルド元の正確な SHA を指定してください。独自のフォークを配信する場合は、公開したソースの所有者とリポジトリ名も指定します。
+Git で取得したソースをセルフホストする場合は、変更をコミットしてから次のようにビルドします。フォークでは所有者とリポジトリ名を公開先に合わせてください。
 
 ```sh
 VERCEL_GIT_REPO_OWNER=ossan-engineer VERCEL_GIT_REPO_SLUG=opentore \
   VERCEL_GIT_COMMIT_SHA="$(git rev-parse HEAD)" pnpm build
 ```
 
-[静的配信とデータ移行](../README.md) の手順も確認してください。
+Git 情報のないアーカイブでは、取得元で確認したコミットの完全な SHA（小文字の16進数40桁）を環境変数 `SOURCE_SHA` に設定してから実行します。未指定のままビルドするとリンク先が main になるため、この例では未設定時に停止します。
+
+```sh
+VERCEL_GIT_REPO_OWNER=ossan-engineer VERCEL_GIT_REPO_SLUG=opentore \
+  VERCEL_GIT_COMMIT_SHA="${SOURCE_SHA:?取得元のコミット SHA を設定してください}" pnpm build
+```
+
+公開前に「設定」の両リンクで所有者、リポジトリ、SHA を確認してください。配信先を変更する際は[記録の退避](../README.md#記録を守る)も必要です。
