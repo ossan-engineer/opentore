@@ -27,13 +27,13 @@
 
 ## 自動公開
 
-1. [CI](../.github/workflows/ci.yml) は PR と main の両方で、対象コミットと第1親の版を比較します。版の逆行、更新版の見出しの欠落や重複、空の本文はエラーになります。PR と据え置きの push では公開ジョブは動きません。
+1. [CI](../.github/workflows/ci.yml) は[デプロイの有無](deployment.md#配信の判定)にかかわらず PR と main の両方で、対象コミットと第1親の版を比較します。版の逆行、更新版の見出しの欠落や重複、空の本文はエラーになります。PR と据え置きの push では公開ジョブは動きません。
 2. このリポジトリの main では「本番配信の確認」が品質チェックと並行して動きます。版を更新した場合だけ、[公開スクリプト](../.github/scripts/release.py) が[本番](https://opentore.vercel.app/)の HTML から参照される JS で対象コミットの完全な SHA を最大40回確認します。直接確認できなければ [Vercel の本番配信履歴](#vercel-の本番配信履歴)も照合します。確認した SHA をジョブの出力とログに残します。Vercel の成功通知だけでは Preview と区別できないため、公開の根拠にはしません。
 3. 品質チェックと配信確認の両方が成功し、確認済みの SHA と公開対象の HEAD が一致した場合、後続の配信があってもそのコミットに注釈付きタグを作成し、該当版の本文だけを GitHub Releases に公開します。リポジトリ内への相対リンクはタグ固定の URL に変換します。
-4. Actions の結果、[本番の動作と SHA](deployment.md)、[公開版](https://github.com/ossan-engineer/opentore/releases)の本文、リンク、移行案内を確認します。次の例では末尾が ^{} の行の SHA をマージコミットと照合します。
+4. Actions の結果、[本番の動作と SHA](deployment.md#レビューと公開)、[公開版](https://github.com/ossan-engineer/opentore/releases)の本文、リンク、移行案内を確認します。公開対象のコミットで次の例を実行し、末尾が ^{} の行の SHA をマージコミットと照合します。
 
 ```sh
-tag=v0.4.1
+tag="v$(node -p 'require("./package.json").version')"
 git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}"
 gh release view "$tag" --json tagName,url,isDraft,isPrerelease,body
 gh release view --json tagName
