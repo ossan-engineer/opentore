@@ -233,8 +233,10 @@ test('設定ではヘッダーだけに版を表示し、両リンクは同じ�
   await page.getByRole('button', { name: '設定', exact: true }).click();
   const version = page.getByText(`v${pkg.version}`, { exact: true });
   await expect(version).toHaveCount(1);
-  await expect(page.getByRole('banner').locator(version)).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'OpenTore', exact: true })).toBeVisible();
+  const header = page.getByRole('banner');
+  await expect(header.locator(version)).toBeVisible();
+  await expect(header.getByText('OpenTore', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'アプリ情報', exact: true })).toBeVisible();
   const source = page.getByRole('link', { name: 'ソースコード' });
   await expect(source).toHaveAttribute(
     'href',
