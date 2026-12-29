@@ -1,4 +1,5 @@
 import Download from '@mui/icons-material/Download';
+import OpenInNew from '@mui/icons-material/OpenInNew';
 import Upload from '@mui/icons-material/Upload';
 import {
   Button,
@@ -8,6 +9,7 @@ import {
   DialogContent,
   DialogTitle,
   FormControlLabel,
+  Link,
   MenuItem,
   Stack,
   Switch,
@@ -22,6 +24,19 @@ import type { UpdateState } from '../types';
 
 const repository = `https://github.com/${import.meta.env.SOURCE_REPOSITORY}`;
 const revision = import.meta.env.SOURCE_REVISION;
+
+const ExternalLink = ({ href, label }: { href: string; label: string }) => (
+  <Link
+    href={href}
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label={`${label}（新しいタブで開く）`}
+    sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, minHeight: 44 }}
+  >
+    {label}
+    <OpenInNew sx={{ fontSize: 16 }} />
+  </Link>
+);
 
 export const SettingsScreen = ({
   state,
@@ -129,9 +144,12 @@ export const SettingsScreen = ({
         </Card>
         <Card sx={{ p: 2 }}>
           <Typography variant="h6">アプリ情報</Typography>
-          <Stack gap={1} sx={{ mt: 1 }}>
-            <a href={`${repository}/tree/${revision}`}>ソースコード</a>
-            <a href={`${repository}/blob/${revision}/LICENSE`}>ライセンス（AGPL v3）</a>
+          <Stack alignItems="flex-start" sx={{ mt: 1 }}>
+            <ExternalLink href={`${repository}/tree/${revision}`} label="ソースコード" />
+            <ExternalLink
+              href={`${repository}/blob/${revision}/LICENSE`}
+              label="ライセンス（AGPL v3）"
+            />
           </Stack>
         </Card>
       </Stack>

@@ -249,6 +249,31 @@ test('設定ではヘッダーだけに版を表示し、両リンクは同じ�
   );
 });
 
+test('アプリ情報のアイコンから別タブを開き、元のタブで記録を再開できる', async ({
+  page,
+  context,
+}) => {
+  await context.route('https://github.com/**', (route) => route.fulfill({ body: '外部ページ' }));
+  await page.goto('/');
+  const tap = tapFirstButton(page);
+  await tap('開始');
+  const weight = page.getByRole('textbox', { name: 'バーベルベンチプレス セット1 重量' });
+  await weight.fill('45');
+  await tap('設定');
+  for (const label of ['ソースコード', 'ライセンス（AGPL v3）']) {
+    const link = page.getByRole('link', { name: `${label}（新しいタブで開く）`, exact: true });
+    const icon = link.locator('svg');
+    await expect(icon).toHaveCSS('width', '16px');
+    await expect(icon).toHaveCSS('color', await link.evaluate((el) => getComputedStyle(el).color));
+    const [popup] = await Promise.all([page.waitForEvent('popup'), icon.tap()]);
+    await expect(popup).toHaveURL((await link.getAttribute('href')) ?? '');
+    expect(await popup.evaluate(() => window.opener === null)).toBe(true);
+    await popup.close();
+  }
+  await tap('記録を再開');
+  await expect(weight).toHaveValue('45');
+});
+
 test('和名と英語で同じ標準種目を検索し、部位を確認して追加できる', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '空のトレーニングを開始' }).click();
