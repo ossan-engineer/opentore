@@ -13,7 +13,7 @@
 
 最新の main を取り込み、package.json の version を更新します。[変更履歴](../CHANGELOG.md)の「未リリース」直下に新しい版の見出し（例 `## 0.4.2`）を置き、何が変わるか、利用者の操作が必要か、関連 PR を記載します。セキュリティ上の詳細は[公開方針](../SECURITY.md)に従います。
 
-**main へのマージごとに本番デプロイが始まります。** 利用者が更新版を開くと DB 移行が始まることがあります。並行する PR では番号の重複を避け、少なくとも前の版の「本番 JS の SHA を確認」が成功してから次をマージします。短時間で配信が切り替わると、確認前に前の版が置き換わることがあります。
+**main へのマージごとに本番デプロイが始まります。** 利用者が更新版を開くと DB 移行が始まることがあります。並行する PR では番号の重複を避け、少なくとも前の版の「本番配信の SHA を確認」が成功してから次をマージします。先に配信が切り替わっても、本番ドメインへの割り当てを履歴で確認できれば自動公開を続けられます。
 
 破壊的変更やデータ移行がある場合は、該当する変更の main へのマージ前に、影響する旧版、変更点、必要な操作、旧版に戻せるかを公開 Issue などで告知します。事前操作が必要なら旧版を使えるうちに告知し、移行手段を用意してから配信します。変更履歴とリリース本文の冒頭にも「更新前の注意」を載せます。
 
@@ -28,7 +28,7 @@
 ## 自動公開
 
 1. [CI](../.github/workflows/ci.yml) は PR と main の両方で、対象コミットと第1親の版を比較します。版の逆行、更新版の見出しの欠落や重複、空の本文はエラーになります。PR と据え置きの push では公開ジョブは動きません。
-2. このリポジトリの main では「本番配信の確認」が品質チェックと並行して動きます。版を更新した場合だけ、[公開スクリプト](../.github/scripts/release.py) が[本番](https://opentore.vercel.app/)の HTML から参照される JS で対象コミットの完全な SHA を最大40回確認します。確認した SHA をジョブの出力とログに残します。Vercel の成功通知だけでは Preview と区別できないため、公開の根拠にはしません。
+2. このリポジトリの main では「本番配信の確認」が品質チェックと並行して動きます。版を更新した場合だけ、[公開スクリプト](../.github/scripts/release.py) が[本番](https://opentore.vercel.app/)の HTML から参照される JS で対象コミットの完全な SHA を最大40回確認します。直接確認できなければ [Vercel の本番配信履歴](#vercel-の本番配信履歴)も照合します。確認した SHA をジョブの出力とログに残します。Vercel の成功通知だけでは Preview と区別できないため、公開の根拠にはしません。
 3. 品質チェックと配信確認の両方が成功し、確認済みの SHA と公開対象の HEAD が一致した場合、後続の配信があってもそのコミットに注釈付きタグを作成し、該当版の本文だけを GitHub Releases に公開します。リポジトリ内への相対リンクはタグ固定の URL に変換します。
 4. Actions の結果、[本番の動作と SHA](deployment.md)、[公開版](https://github.com/ossan-engineer/opentore/releases)の本文、リンク、移行案内を確認します。次の例では末尾が ^{} の行の SHA をマージコミットと照合します。
 
@@ -39,11 +39,26 @@ gh release view "$tag" --json tagName,url,isDraft,isPrerelease,body
 gh release view --json tagName
 ```
 
-配信確認にはリポジトリと Actions の読み取り権限だけを使い、公開ジョブだけに contents の書き込み権限を与えます。Vercel のトークンは不要です。
+## Vercel の本番配信履歴
+
+[履歴確認処理](../.github/scripts/vercel_history.py)は、本番 JS で確認できなかった4、20、40回目に [配信一覧](https://vercel.com/docs/rest-api/deployments/list-deployments)をプロジェクトと対象 SHA で絞り込み、[配信詳細](https://vercel.com/docs/rest-api/deployments/get-a-deployment-by-id-or-url)を確認します。次の条件をすべて満たした配信だけを採用します。
+
+- 一覧と詳細で配信 ID が一致し、どちらも OpenTore のプロジェクト、GitHub リポジトリ ID、main、対象 SHA が一致する。
+- 本番環境（production）で READY になっている。
+- 配信詳細の alias に `opentore.vercel.app` があり、割り当て成功と日時が記録され、エラーがない。
+
+### 認証と権限
+
+[OIDC 連携](https://vercel.com/docs/cli/oidc)を使い、長期トークンを保存しません。GitHub の `id-token: write` は main の配信確認ジョブにだけ与え、リポジトリと Actions へのアクセスは読み取りに限定します。公開ジョブだけが contents の書き込み権限を持ちます。
+
+- Vercel のポリシー `opentore-release-history` は GitHub Actions の発行元、専用の audience、リポジトリ名と ID、main への push、`.github/workflows/ci.yml` の workflow_ref を完全一致で制限します。対象は OpenTore だけで、許可コマンドは `ls`（`read:deployment`）だけです。
+- [ポリシーの確認](https://vercel.com/docs/cli/oidc-policies)には `vercel oidc-policies inspect <ポリシーID>` を使います。再作成した場合は CI の policy を更新し、プロジェクト移転時はチーム・プロジェクト・リポジトリの ID とドメインも照合します。
+- 公開せずに認証を試すには、Actions のリポジトリ変数 `VERCEL_HISTORY_CHECK_SHA` に過去に本番配信された完全な SHA を設定し、版据え置きの main の push で「指定した過去の本番配信を検証（公開なし）」の結果を確認します。検証後は変数を削除します。このステップは公開用の SHA を出力しません。
 
 ## 失敗時の対応
 
-- 配信の遅延や一時障害は、対象 SHA の本番反映を確認し、GitHub Actions で元の CI の失敗ジョブを再実行します。配信確認も再実行される場合は、[Actions のジョブ履歴](https://docs.github.com/en/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run)で同じ実行 ID・main・対象 SHA の過去の試行を調べます。「本番配信の確認」ジョブと「本番 JS の SHA を確認」ステップが両方成功した履歴があれば再利用します。履歴がない場合や取得できない場合は本番を直接確認します。
+- 配信の遅延や一時障害は、対象 SHA の本番反映を確認し、GitHub Actions で元の CI の失敗ジョブを再実行します。配信確認も再実行される場合は、[Actions のジョブ履歴](https://docs.github.com/en/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run)で同じ実行 ID・main・対象 SHA の過去の試行を調べます。「本番配信の確認」ジョブと「本番配信の SHA を確認」ステップが両方成功した履歴があれば再利用します。履歴がない場合や取得できない場合は本番 JS と Vercel の履歴を確認します。
+- OIDC 認証や API が失敗しても本番 JS の監視を続けます。どの方法でも本番反映が確認できなければ公開を停止します。ポリシーと権限、Vercel の稼働状況を確認して再実行します。
 - 同じ SHA の注釈付きタグがあれば公開だけ再開します。正式版の本文まで一致すれば何も変更しません。
 - 監視開始前や確認の合間に後続の配信へ進み、成功履歴もない場合は、別の SHA にタグを付けません。対象版が実際に配信されたか Vercel の Production 履歴で確認し、未配信なら次の修正版に変更内容を含めます。配信済みで公開だけが抜けた場合は、元の CI と配信 SHA を照合し、そのコミットの変更履歴を使って手動で補います。
 - タグの形式や SHA、公開状態、本文が異なる場合は上書きせず、元の PR に差異を記録して原因を調べます。配信後の不具合は[障害時の対応](deployment.md#障害時の対応)に従い、新しい版で修正します。

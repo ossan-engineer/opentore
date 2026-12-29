@@ -6,9 +6,14 @@ import subprocess
 import sys
 import time
 
+import vercel_history
+
 
 def run(*args):
-    return subprocess.check_output(args, text=True).strip()
+    # 短期トークンは Vercel API だけで使う。
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("VERCEL_TOKEN", "ACTIONS_ID_TOKEN_REQUEST_TOKEN")}
+    return subprocess.check_output(args, text=True, env=env).strip()
 
 
 def version(value):
@@ -47,13 +52,14 @@ def previously_observed(repo, sha, run_id, attempt):
         and job.get("head_sha") == sha and job.get("name") == "本番配信の確認"
         and job.get("run_attempt") in range(1, attempt)
         and job.get("conclusion") == "success"
-        and any(step.get("name") == "本番 JS の SHA を確認" and step.get("conclusion") == "success"
+        and any(step.get("name") == "本番配信の SHA を確認" and step.get("conclusion") == "success"
                 for step in job.get("steps", []))
         for page in pages for job in page["jobs"]
     )
 
 
 def deployed(sha):
+    token = os.environ.get("VERCEL_TOKEN")
     for index in range(40):
         try:
             html = run("curl", "-fsS", "--max-time", "7", "https://opentore.vercel.app/")
@@ -62,13 +68,16 @@ def deployed(sha):
                 script = run("curl", "-fsS", "--max-time", "7",
                              "https://opentore.vercel.app" + asset[1])
                 if any(f"{quote}{sha}{quote}" in script for quote in ('"', "'", '`')):
+                    print(f"本番 JS で配信を確認 {sha}", file=sys.stderr)
                     return
         except subprocess.CalledProcessError:
             pass
+        if index in (3, 19, 39) and vercel_history.confirmed(sha, token):
+            return
         # 配信直後の短い切り替わりも拾えるよう、最初の1分は間隔を短くする。
         if index < 39:
             time.sleep(3 if index < 20 else 10)
-    raise RuntimeError("本番 JS と対象 SHA が一致しません")
+    raise RuntimeError("対象 SHA の本番配信を確認できません")
 
 
 def observe(repo, sha, run_id, attempt):
@@ -76,7 +85,6 @@ def observe(repo, sha, run_id, attempt):
         print(f"過去の試行で本番配信を確認済み {sha}", file=sys.stderr)
     else:
         deployed(sha)
-        print(f"本番 JS で配信を確認 {sha}", file=sys.stderr)
     print(f"sha={sha}")
 
 

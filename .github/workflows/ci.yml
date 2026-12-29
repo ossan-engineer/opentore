@@ -75,6 +75,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      id-token: write
     outputs:
       sha: ${{ steps.production.outputs.sha }}
     steps:
@@ -84,7 +85,21 @@ jobs:
           fetch-depth: 2
       - id: version
         run: python3 .github/scripts/release.py check "$GITHUB_REPOSITORY" >> "$GITHUB_OUTPUT"
-      - name: 本番 JS の SHA を確認
+      - name: Vercel の配信履歴を読む短期トークンを取得
+        if: steps.version.outputs.changed == 'true' || vars.VERCEL_HISTORY_CHECK_SHA != ''
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a # v1.0.0
+        with:
+          team: team_8wbwevcrF1sC9AKyBPuGBzxp
+          audience: https://github.com/ossan-engineer/opentore/release-history
+          policy: pol_28f0b179-9480-4f8d-b5ee-c9813541b1bb
+      - name: 指定した過去の本番配信を検証（公開なし）
+        if: steps.version.outputs.changed == 'false' && vars.VERCEL_HISTORY_CHECK_SHA != ''
+        run: python3 .github/scripts/vercel_history.py "$CHECK_SHA"
+        env:
+          CHECK_SHA: ${{ vars.VERCEL_HISTORY_CHECK_SHA }}
+      - name: 本番配信の SHA を確認
         id: production
         if: steps.version.outputs.changed == 'true'
         run: python3 .github/scripts/release.py observe "$GITHUB_REPOSITORY" >> "$GITHUB_OUTPUT"
