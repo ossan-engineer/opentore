@@ -70,3 +70,17 @@ export function searchExercises(options: Choice[], query: string) {
     return terms.every((term) => text.includes(term));
   });
 }
+
+export const canRegisterExercise = (
+  query: string,
+  matches: readonly Choice[],
+  current: readonly Pick<Exercise, 'name'>[],
+) => {
+  const name = normalize(query);
+  if (!name) return false;
+  // 候補は ID ごとにまとまるため、編集中の改名も別途確認する。
+  if (current.some((item) => normalize(item.name) === name)) return false;
+  return !matches.some(
+    (item) => normalize(item.name) === name || normalize(item.english ?? '') === name,
+  );
+};

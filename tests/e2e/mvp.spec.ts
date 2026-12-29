@@ -499,4 +499,8 @@ test('部分一致の候補と新規登録を区別し、同名の登録を防�
   await input.fill('片手懸垂');
   await expect(page.getByRole('button', { name: /新規登録/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /片手懸垂.*編集中/ })).toBeVisible();
+  await page.getByRole('textbox', { name: '種目名', exact: true }).last().fill(' 片手懸垂　');
+  await input.fill('片手懸垂');
+  await expect(page.getByRole('button', { name: /新規登録/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /片手懸垂.*編集中/ })).toBeVisible();
 });

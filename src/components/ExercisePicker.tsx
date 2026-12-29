@@ -1,6 +1,6 @@
 import { Button, Stack, TextField, Typography } from '@mui/material';
 import { useMemo, useState } from 'react';
-import { type Choice, choices, searchExercises } from '../models/catalog';
+import { type Choice, canRegisterExercise, choices, searchExercises } from '../models/catalog';
 import { type Exercise, newExercise, type State } from '../models/model';
 
 export const ExercisePicker = ({
@@ -18,9 +18,6 @@ export const ExercisePicker = ({
   const options = useMemo(() => choices(state, current), [state, current]);
   const matches = searchExercises(options, query);
   const text = query.trim();
-  const exact = matches.filter((item) =>
-    [item.name, item.english].some((alias) => alias?.toLowerCase() === text.toLowerCase()),
-  );
   const add = (item?: Choice) => {
     onAdd(item ? newExercise(item.name, 3, item.exerciseId) : newExercise(text));
     setQuery('');
@@ -58,7 +55,7 @@ export const ExercisePicker = ({
           ))}
         </Stack>
       )}
-      {text && !exact.length && (
+      {canRegisterExercise(text, matches, current) && (
         <Button
           fullWidth
           sx={{ overflowWrap: 'anywhere' }}
