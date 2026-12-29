@@ -1,7 +1,7 @@
 # ADR-0010 AGPL-3.0-only を採用する
 
 - 状態　Accepted
-- 実装状況　ライセンス適用済み。配信コミットへのリンクは計画中。
+- 実装状況　ライセンス適用済み。[設定画面](../../src/features/settings/SettingsScreen.tsx)から配信版に対応するソースコードとライセンスを参照できる。
 - 関連 Issue　[#7](https://github.com/ossan-engineer/opentore/issues/7)
 
 ## 背景
