@@ -396,6 +396,25 @@ test('順不同の履歴を復元し、最新回を削除すると次の前回�
   ]);
 });
 
+test('古い記録が先頭でも、最後に行ったルーティンの次を開始できる', async ({ page }) => {
+  await seed(page, {
+    ...legacy,
+    active: null,
+    rest: null,
+    routines: ['胸', '肩・脚', '腕'].map((name) => ({
+      id: name,
+      name,
+      exercises: workout.exercises,
+    })),
+    history: [
+      { ...workout, id: 'older', routineId: '胸', finishedAt: 200 },
+      { ...workout, id: 'latest', routineId: '肩・脚', finishedAt: 300 },
+    ],
+  });
+  await page.getByRole('button', { name: 'おすすめを開始' }).tap();
+  await expect(page.getByRole('textbox', { name: 'トレーニング名' })).toHaveValue('腕');
+});
+
 test('ホームは復元した履歴を日時で集計し、未来の記録はその時刻に表示する', async ({ page }) => {
   const now = Date.UTC(2026, 0, 8, 12);
   await page.clock.install({ time: now });

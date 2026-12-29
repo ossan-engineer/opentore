@@ -480,6 +480,19 @@ describe('次のおすすめ', () => {
     expect(recommend(0, 2, 0, 1, 0, 1, 0, 2, 0)?.routine.name).toBe('腕');
   });
 
+  it('保存順を変えずに終了時刻順で次のルーティンを選ぶ', () => {
+    const state = initial();
+    const [chest, legs, arms] = state.routines;
+    const older = { ...workout([completed()], 2000), routineId: chest.id };
+    const latest = { ...workout([completed()], 3000), routineId: legs.id };
+    const history = [older, latest];
+    expect(recommendRoutine({ ...state, history })?.routine).toBe(arms);
+    expect(history).toEqual([older, latest]);
+    expect(recommendRoutine({ ...state, history: [latest, older] })?.routine).toBe(arms);
+    const tied = { ...older, finishedAt: latest.finishedAt };
+    expect(recommendRoutine({ ...state, history: [tied, latest] })?.routine).toBe(legs);
+  });
+
   it('前回と同じルーティンに続く直近10回だけを使う', () => {
     const pairs = (n: number, index: number) => Array(n).fill([index, 0]).flat();
     expect(recommend(0, ...pairs(5, 2), ...pairs(6, 1))?.routine.name).toBe('腕');
