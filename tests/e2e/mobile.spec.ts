@@ -68,7 +68,7 @@ test('小さい画面でも記録名を編集でき、最初のセットがナ�
   await page.goto('/');
   const tap = tapFirstButton(page);
   await tap('開始');
-  await expect(page.getByText('OpenTore', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('OpenTore', { exact: true })).toBeInViewport();
   await expect(page.getByText('記録中')).toBeVisible();
   await expect(page.getByText('経過時間')).toBeVisible();
   const name = page.getByRole('textbox', { name: 'トレーニング名' });
@@ -746,6 +746,10 @@ test('幅320pxで休憩を調整し、終了通知と入力を維持する', asy
   expect(
     await page.locator('[data-rest-timer]').evaluate((el) => el.clientHeight),
   ).toBeLessThanOrEqual(60);
+  await page.evaluate(() => window.scrollTo(0, 500));
+  await expect(page.getByText('OpenTore', { exact: true })).not.toBeInViewport();
+  await expect(page.getByText('記録中')).not.toBeInViewport();
+  await expect(timer).toBeInViewport({ ratio: 1 });
   await tap('−15秒');
   await expect(timer).toHaveText('01:45');
   await tap('+15秒');
