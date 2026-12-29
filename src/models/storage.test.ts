@@ -37,6 +37,11 @@ it('重複、参照切れ、未知の形式を拒否する', () => {
     { ...state, routines: [state.routines[0], state.routines[0]] },
     { ...backup, workouts: state.history },
     { ...backup, workouts: [active, active] },
+    { ...backup, workouts: {} },
+    { ...backup, session: null },
+    { ...backup, session: { ...backup.session, id: 'other' } },
+    { ...backup, settings: null },
+    { ...backup, settings: { ...backup.settings, id: 'other' } },
     { ...backup, version: 3 },
   ])
     expect(() => readBackup(invalid)).toThrow();

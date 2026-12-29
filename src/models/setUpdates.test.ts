@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { initial, newExercise, type State } from './model';
+import { initial, newExercise, newSet, type State } from './model';
 import { startRest, updateSet } from './setUpdates';
 
 const exercise = newExercise('種目A');
@@ -52,3 +52,40 @@ it('タイマー無効時は休憩を開始せず、対象がない場合は状�
   const empty = { ...state, active: null };
   expect(updateSet(empty, exercise.id, entry.id, patch, 200)).toBe(empty);
 });
+
+it.each(['0', ''])(
+  'ウォームアップへの変更で未編集のRIRだけを再対応し、手入力「%s」を保つ',
+  (rir) => {
+    const sets = [
+      { ...entry, rir: '2', rirPrefilled: true },
+      { ...exercise.sets[1], rir: '1', rirPrefilled: true },
+      { ...exercise.sets[2], rir },
+    ];
+    const prior = ['4', '2', '1'].map((value, i) => ({
+      ...newSet(),
+      weight: '40',
+      reps: '8',
+      done: true,
+      warmup: i === 0,
+      rir: value,
+    }));
+    const current = {
+      ...state,
+      active: { id: 'active', name: '記録', startedAt: 100, exercises: [{ ...exercise, sets }] },
+      history: [
+        {
+          id: 'prior',
+          name: '前回',
+          startedAt: 10,
+          finishedAt: 90,
+          exercises: [{ ...exercise, id: 'previous', sets: prior }],
+        },
+      ],
+      rest: { end: 30200, duration: 30 },
+    };
+    const next = updateSet(current, exercise.id, entry.id, { warmup: true, done: false }, 300);
+    expect(next.active?.exercises[0].sets.map((s) => s.rir)).toEqual(['4', '2', rir]);
+    expect(next.rest).toEqual(current.rest);
+    expect(sets[0]).toMatchObject({ warmup: false, rir: '2' });
+  },
+);
