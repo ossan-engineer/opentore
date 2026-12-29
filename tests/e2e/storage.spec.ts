@@ -384,3 +384,27 @@ test('順不同の履歴を復元し、最新回を削除すると次の前回�
     '中間',
   ]);
 });
+
+test('ホームは復元した履歴を日時で集計し、未来の記録はその時刻に表示する', async ({ page }) => {
+  const now = Date.UTC(2026, 0, 8, 12);
+  await page.clock.install({ time: now });
+  const history = [
+    { ...workout, id: 'old', name: '古い記録', startedAt: now - 9 * 86400000 },
+    {
+      ...workout,
+      id: 'future',
+      name: '未来の記録',
+      startedAt: now - 5000,
+      finishedAt: now + 60000,
+    },
+    { ...workout, id: 'latest', name: '終了日時のない記録', startedAt: now - 1000 },
+  ];
+  await seed(page, { ...legacy, history, active: null, rest: null });
+  const count = page.getByText('実施回数').locator('..');
+  await expect(count).toContainText('1回');
+  await expect(page.getByText('終了日時のない記録')).toBeVisible();
+  await expect(page.getByText('未来の記録')).toHaveCount(0);
+  await page.clock.fastForward('01:01');
+  await expect(count).toContainText('2回');
+  await expect(page.getByText('未来の記録')).toBeVisible();
+});

@@ -6,14 +6,12 @@ import { Metric } from '../../components/Metric';
 import {
   currentWeek,
   dateLabel,
-  nextSummaryChange,
   type Routine,
   recommendRoutine,
   type State,
   setCount,
-  volume,
+  summarizeHistory,
   type Workout,
-  weekDuration,
 } from '../../models/model';
 
 const SectionTitle = ({
@@ -143,12 +141,10 @@ const HistorySummary = ({
   setDetail: (detail: Workout) => void;
 }) => {
   const [now, setNow] = useState(Date.now);
+  const { recent, sessions, sets, weight, nextChange } = summarizeHistory(state.history, now);
   useEffect(() => {
     const refresh = () => setNow(Date.now());
-    const id = window.setTimeout(
-      refresh,
-      Math.max(0, nextSummaryChange(state.history, now) - Date.now()),
-    );
+    const id = window.setTimeout(refresh, Math.max(0, nextChange - Date.now()));
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('pageshow', refresh);
     return () => {
@@ -156,10 +152,8 @@ const HistorySummary = ({
       document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener('pageshow', refresh);
     };
-  }, [state.history, now]);
-  const recent = state.history[0];
+  }, [nextChange]);
   const days = currentWeek(state.history, now);
-  const week = state.history.filter((w) => now - (w.finishedAt ?? 0) < weekDuration);
   return (
     <>
       <Card sx={{ p: 2 }}>
@@ -209,13 +203,9 @@ const HistorySummary = ({
           直近7日間
         </Typography>
         <Stack direction="row" divider={<Divider orientation="vertical" flexItem />} gap={1}>
-          <Metric label="実施回数" value={week.length} unit="回" />
-          <Metric label="完了セット" value={week.reduce((n, w) => n + setCount(w), 0)} unit="set" />
-          <Metric
-            label="総重量"
-            value={(week.reduce((n, w) => n + volume(w), 0) / 1000).toFixed(1)}
-            unit="t"
-          />
+          <Metric label="実施回数" value={sessions} unit="回" />
+          <Metric label="完了セット" value={sets} unit="set" />
+          <Metric label="総重量" value={(weight / 1000).toFixed(1)} unit="t" />
         </Stack>
       </Card>
       <Box>
