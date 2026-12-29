@@ -20,7 +20,7 @@ import {
 import { useState } from 'react';
 import { ExercisePicker } from '../../components/ExercisePicker';
 import { moveExercise, useExerciseDrag } from '../../components/useExerciseDrag';
-import { newSet, type Routine, type State, uid } from '../../models/model';
+import { newSet, prepareRoutine, type Routine, type State, uid } from '../../models/model';
 import type { Confirmation, UpdateState } from '../types';
 
 const setCounts = Array.from({ length: 12 }, (_, index) => index + 1);
@@ -37,6 +37,7 @@ const RoutineEditor = ({
 }) => {
   const [helpOpen, setHelpOpen] = useState(false);
   const [draft, setDraft] = useState(routine);
+  const prepared = prepareRoutine(draft);
   function move(from: number, to: number) {
     setDraft((r) => ({ ...r, exercises: moveExercise(r.exercises, from, to) }));
   }
@@ -187,18 +188,10 @@ const RoutineEditor = ({
         <Button onClick={onClose}>キャンセル</Button>
         <Button
           variant="contained"
-          disabled={
-            !draft.name.trim() ||
-            !draft.exercises.length ||
-            draft.exercises.some((e) => !e.name.trim())
-          }
-          onClick={() =>
-            onSave({
-              ...draft,
-              name: draft.name.trim(),
-              exercises: draft.exercises.map((e) => ({ ...e, name: e.name.trim() })),
-            })
-          }
+          disabled={!prepared}
+          onClick={() => {
+            if (prepared) onSave(prepared);
+          }}
         >
           保存
         </Button>
