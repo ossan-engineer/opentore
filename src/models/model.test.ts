@@ -489,6 +489,8 @@ describe('次のおすすめ', () => {
     expect(recommendRoutine({ ...state, history })?.routine).toBe(arms);
     expect(history).toEqual([older, latest]);
     expect(recommendRoutine({ ...state, history: [latest, older] })?.routine).toBe(arms);
+    const tied = { ...older, finishedAt: latest.finishedAt };
+    expect(recommendRoutine({ ...state, history: [tied, latest] })?.routine).toBe(legs);
   });
 
   it('前回と同じルーティンに続く直近10回だけを使う', () => {
