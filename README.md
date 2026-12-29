@@ -89,7 +89,7 @@ pnpm preview
 
 提案や不具合の報告は日本語で歓迎します。脆弱性が疑われる場合は公開 Issue に詳細を書かず、[セキュリティ方針](SECURITY.md)に沿って非公開で報告してください。
 
-- [設計方針と移行計画](docs/architecture.md)
+- [設計方針](docs/architecture.md)
 - [開発・テスト・プルリクエストの手順](CONTRIBUTING.md)
 - [変更履歴と更新時の注意](CHANGELOG.md)
 - [main の最新の検証結果](https://github.com/ossan-engineer/opentore/actions/workflows/ci.yml?query=branch%3Amain)
