@@ -228,11 +228,13 @@ test('OpenTore branding and compatibility with Repbase v1 data', async ({ page, 
   await expect(page.getByText('前回', { exact: true })).toBeVisible();
 });
 
-test('設定のソースコードとライセンスは同じ配布コミットを参照する', async ({ page }) => {
+test('設定ではヘッダーだけに版を表示し、両リンクは同じ配布コミットを参照する', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '設定', exact: true }).click();
-  const info = page.getByRole('heading', { name: 'OpenTore' }).locator('..');
-  await expect(info.getByText(`v${pkg.version}`, { exact: true })).toBeVisible();
+  const version = page.getByText(`v${pkg.version}`, { exact: true });
+  await expect(version).toHaveCount(1);
+  await expect(page.getByRole('banner').locator(version)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'OpenTore', exact: true })).toBeVisible();
   const source = page.getByRole('link', { name: 'ソースコード' });
   await expect(source).toHaveAttribute(
     'href',
