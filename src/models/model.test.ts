@@ -5,6 +5,7 @@ import {
   clock,
   cloneExercises,
   copySetValues,
+  createPreviousLookup,
   currentWeek,
   dateLabel,
   initial,
@@ -16,8 +17,6 @@ import {
   nextSummaryChange,
   pendingSetCount,
   prefillRir,
-  previous,
-  previousRecord,
   recommendRoutine,
   type SetEntry,
   setCount,
@@ -145,19 +144,28 @@ describe('ワークアウトの集計', () => {
 });
 
 describe('前回記録', () => {
+  it('同時刻なら保存順を優先し、別の履歴を検索しても元の結果を変えない', () => {
+    const first = workout([completed({ weight: '40' })], 3000);
+    const second = { ...workout([completed({ weight: '60' })], 3000), id: 'second' };
+    const lookup = createPreviousLookup([first, second]);
+    expect(lookup('barbell-bench-press').sets[0].weight).toBe('40');
+    expect(createPreviousLookup([second])('barbell-bench-press').sets[0].weight).toBe('60');
+    expect(lookup('barbell-bench-press').sets[0].weight).toBe('40');
+  });
+
   it('前回の同じ区分から RIR を初期入力し、編集済みの空欄と既存の値は保持する', () => {
-    const history = [
+    const lookup = createPreviousLookup([
       workout([completed({ warmup: true, rir: '3' }), completed({ rir: '0' })], 2000),
-    ];
+    ]);
     const [exercise] = workout([newSet(), newSet(), newSet()]).exercises;
-    const initialized = prefillRir(exercise, history, true);
+    const initialized = prefillRir(exercise, lookup, true);
     expect(initialized.sets.map((s) => s.rir)).toEqual(['0', '', '']);
     const changed = prefillRir(
       {
         ...initialized,
         sets: [{ ...initialized.sets[0], warmup: true }, ...initialized.sets.slice(1)],
       },
-      history,
+      lookup,
     );
     expect(changed.sets.map((s) => s.rir)).toEqual(['3', '0', '']);
     const edited = {
@@ -168,8 +176,8 @@ describe('前回記録', () => {
         changed.sets[2],
       ],
     };
-    expect(prefillRir(edited, history).sets.map((s) => s.rir)).toEqual(['', '4', '']);
-    expect(prefillRir(exercise, history)).toEqual(exercise);
+    expect(prefillRir(edited, lookup).sets.map((s) => s.rir)).toEqual(['', '4', '']);
+    expect(prefillRir(exercise, lookup)).toEqual(exercise);
   });
 
   it('W と通常セットが混在し、本数が違っても同じ区分の順番で対応する', () => {
@@ -192,7 +200,9 @@ describe('前回記録', () => {
   it('直近が W のみなら通常セットに古い記録を補わず、総重量もゼロになる', () => {
     const warmup = completed({ warmup: true });
     const latest = workout([warmup], 3000);
-    const prior = previous([workout([completed()], 2000), latest], 'barbell-bench-press');
+    const prior = createPreviousLookup([workout([completed()], 2000), latest])(
+      'barbell-bench-press',
+    ).sets;
     expect(matchPreviousSets([newSet()], prior)).toEqual([undefined]);
     expect(volume(latest)).toBe(0);
   });
@@ -209,7 +219,7 @@ describe('前回記録', () => {
       ],
     };
     const history = [workout([completed()], 2000), workout([newSet()], 4000), match];
-    expect(previous(history, 'barbell-bench-press')).toEqual([first, second]);
+    expect(createPreviousLookup(history)('barbell-bench-press').sets).toEqual([first, second]);
     expect(history.map((w) => w.finishedAt)).toEqual([2000, 4000, 3000]);
   });
 
@@ -217,13 +227,13 @@ describe('前回記録', () => {
     const set = completed({ weight: '60' });
     const dated = workout([set], 2000);
     const undated = workout([completed()]);
-    expect(previous([undated, dated], 'barbell-bench-press')).toEqual([set]);
-    expect(previous([dated, undated], 'barbell-bench-press')).toEqual([set]);
+    expect(createPreviousLookup([undated, dated])('barbell-bench-press').sets).toEqual([set]);
+    expect(createPreviousLookup([dated, undated])('barbell-bench-press').sets).toEqual([set]);
   });
 
   it('履歴が空、または一致する種目がない場合は空配列を返す', () => {
-    expect(previous([], 'barbell-bench-press')).toEqual([]);
-    expect(previous([workout([completed()], 2000)], 'Press')).toEqual([]);
+    expect(createPreviousLookup([])('barbell-bench-press').sets).toEqual([]);
+    expect(createPreviousLookup([workout([completed()], 2000)])('Press').sets).toEqual([]);
   });
 });
 
@@ -278,8 +288,10 @@ it('種目名に依存せず最新の記録だけからメモを取得する', (
     ...base,
     exercises: [{ ...base.exercises[0], name: '旧名称', note: '肩を下げる' }],
   };
-  expect(previousRecord([old], 'barbell-bench-press').note).toBe('肩を下げる');
-  expect(previousRecord([old, workout([completed()], 2000)], 'barbell-bench-press').note).toBe('');
+  expect(createPreviousLookup([old])('barbell-bench-press').note).toBe('肩を下げる');
+  expect(
+    createPreviousLookup([old, workout([completed()], 2000)])('barbell-bench-press').note,
+  ).toBe('');
 });
 
 it('旧記録の候補は一意な場合に限り、開始元IDは改名後も優先する', () => {

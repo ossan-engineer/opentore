@@ -21,17 +21,17 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ExercisePicker } from '../../components/ExercisePicker';
 import { moveExercise, useExerciseDrag } from '../../components/useExerciseDrag';
 import {
   clock,
+  createPreviousLookup,
   type Exercise,
   matchPreviousSets,
   newSet,
   pendingSetCount,
   prefillRir,
-  previousRecord,
   type SetEntry,
   type State,
   setCount,
@@ -66,6 +66,7 @@ export const WorkoutScreen = ({
   setToast: (message: string) => void;
   setTab: (tab: 'history') => void;
 }) => {
+  const previousRecord = useMemo(() => createPreviousLookup(state.history), [state.history]);
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const total = active.exercises.reduce((count, e) => count + e.sets.length, 0);
   const completed = setCount(active);
@@ -97,7 +98,7 @@ export const WorkoutScreen = ({
   const modifyExercise = (id: string, fn: (e: Exercise) => Exercise) =>
     changeActive((w) => ({ ...w, exercises: w.exercises.map((e) => (e.id === id ? fn(e) : e)) }));
   const changeSetOrder = (id: string, fn: (e: Exercise) => Exercise) =>
-    modifyExercise(id, (e) => prefillRir(fn(e), state.history));
+    modifyExercise(id, (e) => prefillRir(fn(e), previousRecord));
   const modifySet = (eid: string, sid: string, patch: Partial<SetEntry>) =>
     update((s) => updateSet(s, eid, sid, patch, Date.now()));
   const undoAt = (exerciseId: string, index: number) => {
@@ -211,7 +212,7 @@ export const WorkoutScreen = ({
   const addExercise = (exercise: Exercise) => {
     changeActive((w) => ({
       ...w,
-      exercises: [...w.exercises, prefillRir(exercise, state.history, true)],
+      exercises: [...w.exercises, prefillRir(exercise, previousRecord, true)],
     }));
     setAddOpen(false);
   };
@@ -313,7 +314,7 @@ export const WorkoutScreen = ({
           )}
         </WorkoutClock>
         {active.exercises.map((e, i) => {
-          const prior = previousRecord(state.history, e.exerciseId);
+          const prior = previousRecord(e.exerciseId);
           const prev = matchPreviousSets(e.sets, prior.sets);
           const done = e.sets.filter((set) => set.done).length;
           const closed = collapsed.includes(e.id);

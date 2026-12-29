@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { catalog, choices, identify, searchExercises } from './catalog';
-import { cloneExercises, initial, newExercise, previous } from './model';
+import { cloneExercises, createPreviousLookup, initial, newExercise } from './model';
 import { readBackup, toBackup } from './storage';
 
 it('全19種目に固有IDと一意な旧英語名があり、日本語・英語・部位で検索できる', () => {
@@ -37,7 +37,7 @@ it('旧英語名から固定IDを引き継ぎ、ルーティンの改名とJSON�
   const [copy] = cloneExercises(restored.routines[0].exercises);
   expect(copy.name).toBe(renamed.name);
   expect(copy.id).not.toBe(e.id);
-  expect(previous(restored.history, copy.exerciseId)).toEqual([set]);
+  expect(createPreviousLookup(restored.history)(copy.exerciseId).sets).toEqual([set]);
 });
 it('曖昧な旧名や同名の別種目は統合せず、選択したカスタム種目だけを追跡する', () => {
   const make = () => identify({ ...newExercise('Bench Press'), exerciseId: undefined });
@@ -45,8 +45,8 @@ it('曖昧な旧名や同名の別種目は統合せず、選択したカスタ�
     b = make();
   const set = { ...a.sets[0], weight: '20', reps: '5', done: true };
   const history = [{ id: 'w', name: '前回', startedAt: 1, exercises: [{ ...a, sets: [set] }] }];
-  expect(previous(history, b.exerciseId)).toEqual([]);
-  expect(previous(history, 'barbell-bench-press')).toEqual([]);
+  expect(createPreviousLookup(history)(b.exerciseId).sets).toEqual([]);
+  expect(createPreviousLookup(history)('barbell-bench-press').sets).toEqual([]);
   const renamed = { ...a, name: 'Bench Press (Barbell)' };
   const restored = readBackup(
     toBackup({
@@ -55,6 +55,8 @@ it('曖昧な旧名や同名の別種目は統合せず、選択したカスタ�
       routines: [{ id: 'r', name: '別種目', exercises: [renamed, b] }],
     }),
   );
-  expect(previous(restored.history, restored.routines[0].exercises[0].exerciseId)).toEqual([set]);
+  expect(
+    createPreviousLookup(restored.history)(restored.routines[0].exercises[0].exerciseId).sets,
+  ).toEqual([set]);
   expect(choices(restored).filter((x) => x.exerciseId.startsWith('custom:'))).toHaveLength(2);
 });

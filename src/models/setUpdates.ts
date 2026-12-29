@@ -1,4 +1,4 @@
-import { prefillRir, type SetEntry, type State } from './model';
+import { createPreviousLookup, prefillRir, type SetEntry, type State } from './model';
 
 export const startRest = (state: State, now: number): State['rest'] =>
   state.restEnabled === false
@@ -24,7 +24,7 @@ export const updateSet = (
   // 区分の変更で前回値の対応順が変わる場合だけ、未編集の RIR を再計算する。
   const next =
     patch.warmup !== undefined && patch.warmup !== entry.warmup
-      ? prefillRir(updated, state.history)
+      ? prefillRir(updated, createPreviousLookup(state.history))
       : updated;
   return {
     ...state,
