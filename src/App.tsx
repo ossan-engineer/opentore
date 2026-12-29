@@ -18,7 +18,7 @@ import {
   ThemeProvider,
   Typography,
 } from '@mui/material';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PullToRefresh } from './components/PullToRefresh';
 import { useKeyboardInset } from './components/useKeyboardInset';
 import { loadState, saveState } from './db/db';
@@ -43,6 +43,8 @@ const tabs = [
 const App = () => {
   const keyboardInset = useKeyboardInset();
   const [state, setState] = useState<State | null>(null);
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  const workoutScroll = useRef(0);
   const [tab, setTab] = useState<Tab>('home');
   const [toast, setToast] = useState('');
   const [error, setError] = useState('');
@@ -60,6 +62,10 @@ const App = () => {
   const update = useCallback((fn: (s: State) => State, onSaved?: () => void) => {
     if (!latest.current) return;
     const next = fn(latest.current);
+    if (latest.current.active?.id !== next.active?.id) {
+      setCollapsed([]);
+      workoutScroll.current = 0;
+    }
     if (
       persisted.current &&
       (latest.current.active !== next.active || latest.current.rest !== next.rest)
@@ -144,6 +150,9 @@ const App = () => {
     setTab('home');
   };
   const recording = active && tab === 'home';
+  useLayoutEffect(() => {
+    if (recording) window.scrollTo(0, workoutScroll.current);
+  }, [recording]);
   const title = { home: 'ホーム', routines: 'ルーティン', history: '履歴', settings: '設定' }[tab];
   return (
     <ThemeProvider theme={lightTheme}>
@@ -210,14 +219,7 @@ const App = () => {
             </Stack>
           )}
           {active && tab !== 'home' ? (
-            <Button
-              variant="contained"
-              color="secondary"
-              onClick={() => {
-                setTab('home');
-                window.scrollTo(0, 0);
-              }}
-            >
+            <Button variant="contained" color="secondary" onClick={() => setTab('home')}>
               記録を再開
             </Button>
           ) : (
@@ -249,6 +251,8 @@ const App = () => {
           <WorkoutScreen
             state={state}
             active={active}
+            collapsed={collapsed}
+            setCollapsed={setCollapsed}
             update={update}
             setConfirm={setConfirm}
             setToast={setToast}
@@ -294,7 +298,10 @@ const App = () => {
               key={key}
               disabled={!state}
               aria-current={tab === key ? 'page' : undefined}
-              onClick={() => setTab(key)}
+              onClick={() => {
+                if (recording && key !== 'home') workoutScroll.current = window.scrollY;
+                setTab(key);
+              }}
               sx={{
                 flex: 1,
                 flexDirection: 'column',

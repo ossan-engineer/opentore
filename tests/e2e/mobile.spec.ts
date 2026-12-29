@@ -439,6 +439,13 @@ test('トレーニングの種目を画面外へドラッグしても入力と�
   await expect(button(`${fly}を開く`)).toBeVisible();
   await expect(field(`${bench} セット2 重量`)).toHaveValue('40');
   await expect(page.locator('[data-drag-position="3"]')).toHaveCount(0);
+  const order = await titles.allTextContents();
+  await button('設定').tap();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await button('ホーム').tap();
+  await expect(titles).toHaveText(order);
+  await expect(button(`${fly}を開く`)).toBeVisible();
+  await expect(titles.last()).toBeInViewport({ ratio: 1 });
   await page.reload();
   await expect(titles.last()).toHaveText(bench);
   await expect(titles.nth(1)).toHaveText(fly);
