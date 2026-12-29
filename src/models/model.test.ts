@@ -25,6 +25,7 @@ import {
   setCount,
   setFieldPatch,
   setForCompletion,
+  startExercises,
   summarizeHistory,
   validSet,
   volume,
@@ -194,6 +195,29 @@ describe('ワークアウトの集計', () => {
     const empty = { ...workout([]), exercises: [] };
     expect(setCount(empty)).toBe(0);
     expect(volume(empty)).toBe(0);
+  });
+
+  it('開始時は新しいIDで複製し、種目と区分に対応する前回RIRを補完する', () => {
+    const set = completed({ warmup: true, rir: '1' });
+    const [exercise] = workout([set]).exercises;
+    const routine = { id: 'routine', name: '胸', exercises: [exercise] };
+    const history = [
+      workout([completed({ rir: '2' }), completed({ warmup: true, rir: '4' })], 2000),
+    ];
+    const before = structuredClone({ routine, history });
+    const [started] = startExercises(routine, history);
+    expect(started.id).not.toBe(exercise.id);
+    expect(started.exerciseId).toBe(exercise.exerciseId);
+    expect(started.sets[0].id).not.toBe(set.id);
+    expect(started.sets[0]).toMatchObject({
+      weight: '40',
+      reps: '8',
+      warmup: true,
+      done: false,
+      rir: '4',
+      rirPrefilled: true,
+    });
+    expect({ routine, history }).toEqual(before);
   });
 
   it('複製した種目とセットは別の ID を持ち、RIR を空欄にして未完了に戻る', () => {
