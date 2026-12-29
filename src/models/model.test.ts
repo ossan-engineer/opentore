@@ -14,13 +14,13 @@ import {
   matchRoutine,
   newExercise,
   newSet,
-  nextSummaryChange,
   pendingSetCount,
   prefillRir,
   recommendRoutine,
   type SetEntry,
   setCount,
   setForCompletion,
+  summarizeHistory,
   validSet,
   volume,
   type Workout,
@@ -390,8 +390,37 @@ it('ホームは日付が変わるか、記録が直近7日から外れるとき
   const now = new Date(2026, 0, 4, 23, 59).getTime();
   const monday = new Date(2026, 0, 5).getTime();
   const week = 7 * 86400000;
-  expect(nextSummaryChange([], now)).toBe(monday);
-  expect(nextSummaryChange([workout([], now - week + 1000)], now)).toBe(now + 1000);
-  expect(nextSummaryChange([workout([], now - week)], now)).toBe(monday);
-  expect(nextSummaryChange([workout([], now + 2000)], now)).toBe(now + 2000);
+  expect(summarizeHistory([], now).nextChange).toBe(monday);
+  expect(summarizeHistory([workout([], now - week + 1000)], now).nextChange).toBe(now + 1000);
+  expect(summarizeHistory([workout([], now - week)], now).nextChange).toBe(monday);
+  expect(summarizeHistory([workout([], now + 2000)], now).nextChange).toBe(now + 2000);
+});
+
+it('直近7日間は終了日時を優先し、現在と旧記録を含めて未来と7日前を除く', () => {
+  const now = new Date(2026, 0, 8, 12).getTime();
+  const start = now - 7 * 86400000;
+  const legacy = { ...workout([completed()]), startedAt: start + 1 };
+  const latest = workout([completed(), completed({ warmup: true }), newSet()], now);
+  const history = [
+    workout([completed()], start),
+    legacy,
+    workout([completed()], now + 500),
+    latest,
+  ];
+  const summary = summarizeHistory(history, now);
+  expect(summary.recent).toBe(latest);
+  expect(summary).toMatchObject({ sessions: 2, sets: 3, weight: 640, nextChange: now + 1 });
+  expect(summarizeHistory(history, now + 1).sessions).toBe(1);
+  expect(summarizeHistory(history, now + 500).recent).toBe(history[2]);
+});
+
+it('前回は7日より古くても表示し、同時刻なら保存順を保ち、未来しかなければ表示しない', () => {
+  const now = 10 * 86400000;
+  const first = { ...workout([]), startedAt: 2000 };
+  const history = [workout([], 1000), first, workout([], 2000)];
+  expect(summarizeHistory(history, now)).toMatchObject({ sessions: 0, sets: 0, weight: 0 });
+  expect(summarizeHistory(history, now).recent).toBe(first);
+  expect(history[1]).toBe(first);
+  expect(summarizeHistory([workout([], now + 1)], now).recent).toBeUndefined();
+  expect(summarizeHistory([], now).recent).toBeUndefined();
 });
