@@ -4,6 +4,14 @@ import { isState, type State } from './model';
 export function sessionOf(state: State) {
   return { id: 'current' as const, activeId: state.active?.id ?? null, rest: state.rest };
 }
+type Settings = { id: 'preferences' } & Pick<State, 'restSeconds' | 'restEnabled'>;
+
+export const settingsOf = ({ restSeconds, restEnabled }: State): Settings => ({
+  id: 'preferences',
+  restSeconds,
+  restEnabled,
+});
+
 export function workoutsOf(state: State) {
   return state.active ? [state.active, ...state.history] : state.history;
 }
@@ -13,7 +21,7 @@ export function toBackup(state: State) {
     workouts: workoutsOf(state),
     routines: state.routines,
     session: sessionOf(state),
-    settings: { id: 'preferences', restSeconds: state.restSeconds, restEnabled: state.restEnabled },
+    settings: settingsOf(state),
   };
 }
 function unique(rows: { id: string }[]) {

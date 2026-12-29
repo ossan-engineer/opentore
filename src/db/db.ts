@@ -1,11 +1,11 @@
 import Dexie, { type Table, type Transaction } from 'dexie';
 import { initial, type Routine, type State, type Workout } from '../models/model';
-import { sessionOf, validateState, workoutsOf } from '../models/storage';
+import { sessionOf, settingsOf, validateState, workoutsOf } from '../models/storage';
 
 // ID や終了時刻の有無にかかわらず、配列の順序を保持する。
 type Ordered<T> = { id: string; position: number; value: T };
 type Session = ReturnType<typeof sessionOf>;
-type Settings = { id: 'preferences'; restSeconds: number; restEnabled?: boolean };
+type Settings = ReturnType<typeof settingsOf>;
 const stores = { workouts: 'id,position', routines: 'id,position', session: 'id', settings: 'id' };
 
 async function populate(tx: Transaction, state: State) {
@@ -17,9 +17,7 @@ async function populate(tx: Transaction, state: State) {
   await tx.table('workouts').bulkAdd(workoutsOf(state).map(ordered));
   await tx.table('routines').bulkAdd(state.routines.map(ordered));
   await tx.table('session').add(sessionOf(state));
-  await tx
-    .table('settings')
-    .add({ id: 'preferences', restSeconds: state.restSeconds, restEnabled: state.restEnabled });
+  await tx.table('settings').add(settingsOf(state));
 }
 
 class OpenToreDB extends Dexie {
@@ -141,10 +139,6 @@ export async function saveState(before: State, next: State) {
     if (before.active?.id !== next.active?.id || before.rest !== next.rest)
       await db.session.put(sessionOf(next));
     if (before.restSeconds !== next.restSeconds || before.restEnabled !== next.restEnabled)
-      await db.settings.put({
-        id: 'preferences',
-        restSeconds: next.restSeconds,
-        restEnabled: next.restEnabled,
-      });
+      await db.settings.put(settingsOf(next));
   });
 }

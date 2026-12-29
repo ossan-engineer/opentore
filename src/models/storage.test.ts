@@ -41,3 +41,19 @@ it('重複、参照切れ、未知の形式を拒否する', () => {
   ])
     expect(() => readBackup(invalid)).toThrow();
 });
+
+it.each([undefined, false, true])(
+  '旧 JSON の restEnabled が %s のときも設定を保つ',
+  (restEnabled) => {
+    const legacy = JSON.parse(JSON.stringify({ ...state, restSeconds: 45, restEnabled }));
+    const backup = JSON.parse(JSON.stringify(toBackup(readBackup(legacy))));
+    expect(backup.settings).toStrictEqual({
+      id: 'preferences',
+      restSeconds: 45,
+      ...(restEnabled === undefined ? {} : { restEnabled }),
+    });
+    const restored = readBackup(backup);
+    expect(restored.restEnabled).toBe(restEnabled);
+    expect(restored.restSeconds).toBe(45);
+  },
+);
