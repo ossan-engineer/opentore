@@ -8,7 +8,7 @@
 
 通常の不具合報告には、端末・ブラウザ、再現手順、期待する結果、実際の結果を添えてください。公開リポジトリのため、個人の記録やバックアップ JSON は投稿せず、サンプルデータで再現してください。
 
-作業は個別の Issue のみで管理し、マイルストーンや親 Issue は使いません。独立して対応できる作業は Issue を分け、関連する作業は本文に Issue 番号を記載してください。
+作業は個別の Issue のみで管理し、マイルストーン、親 Issue、Sub-issues は使いません。原則として 1 件の Issue に 1 件の PR を作成します。独立して対応できる作業は Issue を分け、関連する作業は本文に Issue 番号を記載してください。
 
 ## Issue の着手と完了
 
@@ -19,19 +19,15 @@
 ## 変更を提案する
 
 1. リポジトリをフォークし、自分のフォークをクローンします。最新の `main` から作業ブランチを作成します。
-2. [README](README.md) の環境を用意し、次のコマンドで確認します。
+2. [README](README.md#ローカルで起動する) に従って Node.js と pnpm を用意し、依存関係と E2E 用の Chromium を導入します。
+3. 提出前にポート 3000 の開発サーバーとプレビューを停止し、`pnpm verify` を実行します。Biome、型チェック、単体テスト、ビルド、E2E の順に実行し、失敗した時点で停止します。Playwright が自動で `pnpm preview` を起動し、ビルド済みの `dist/` を検証します。
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm check
-pnpm typecheck
-pnpm test
-pnpm build
 pnpm exec playwright install chromium
-pnpm test:e2e
+pnpm verify
 ```
 
-3. E2E テスト時は開発サーバーと手動で起動したプレビューを停止してください。Playwright がポート 3000 で `pnpm preview` を起動し、ビルド済みの `dist/` を検証します。
 4. PR 作成前に差分を確認し、目的外の変更や個人情報・秘密情報が含まれていないことを確認してください。
 5. フォークに push し、上流の `main` 宛てにプルリクエストを作成します。[PR テンプレート](.github/pull_request_template.md)に沿って目的、関連 Issue、変更内容、確認結果、画面変更、データ互換性を日本語で記載してください。未実施の確認には理由を添えてください。
 
@@ -43,18 +39,18 @@ pnpm test:e2e
 
 [CI](.github/workflows/ci.yml) は PR の作成・更新・再オープンと main への push で実行します。文書のみでも品質チェックは必要です。マージ前には[配信判定](docs/deployment.md#配信の判定)を確認し、対象の変更は Preview でも検証してください。同じ PR に追加で push すると、前の CI はキャンセルされます。
 
-PR の Checks から「品質チェック」を開き、最初に失敗したステップを確認してください。Biome、型チェック、単体テスト、ビルド、Chromium での E2E の順に実行します。失敗時には生成済みの Vitest の JUnit XML、Playwright の HTML レポート、テスト結果を実行ページの Artifacts に7日間保存します。テスト開始前に失敗した場合はログを確認してください。
+PR の Checks から「品質チェック」を開き、最初に失敗したステップを確認してください。CI では最初に Python の単体テストと[リリース条件](docs/release.md#自動公開)の検証を行います。続いて依存関係の導入、配信判定のテスト、Biome、型チェック、単体テスト、ビルド、Chromium での E2E の順に実行します。失敗時には生成済みの Vitest の JUnit XML、Playwright の HTML レポート、テスト結果を実行ページの Artifacts に7日間保存します。テスト開始前に失敗した場合はログを確認してください。
 
 外部フォークや Renovate の PR も同じ手順で検証します。リポジトリの権限は読み取り専用で、独自のシークレットは不要です。外部からの初回 PR などでは、実行にメンテナーの承認が必要な場合があります。
 
 ## テストの使い分け
 
-依存関係の導入後、実装中は `pnpm verify:quick` で Biome、型チェック、単体テストを順に実行できます。提出前は Chromium を導入し、ポート 3000 の開発・プレビューサーバーを停止して `pnpm verify` を実行します。短時間の確認に続いてビルドと E2E を実行し、途中で失敗したらそこで止まります。
+実装中は `pnpm verify:quick` で Biome、型チェック、単体テストまでをまとめて確認できます。
 
-- `pnpm test` は Vitest で単体テストを1回実行します。ブラウザのインストールや事前ビルドは不要です。テストは lib または src 内で対象コードの隣に `*.test.ts` として置きます。
+- `pnpm test` は Vitest で単体テストを1回実行します。ブラウザのインストールや事前ビルドは不要です。テストは `src/` 内で対象コードの隣に `*.test.ts` として置きます。
 - `pnpm test:watch` は変更を監視して再実行します。終了するには q を押します。
 - `pnpm test:coverage` はモデル層のカバレッジを集計します。端末の出力と `coverage/index.html` で結果を確認できます。
-- `pnpm test:e2e` は tests 内の Playwright テストを実行します。画面操作や IndexedDB、JSON 復元はこちらで検証します。コードを変更したら先に `pnpm build` を実行してください。
+- `pnpm test:e2e` は `tests/e2e/` 内の Playwright テストを実行します。画面操作や IndexedDB、JSON 復元はこちらで検証します。コードを変更したら先に `pnpm build` を実行してください。
 
 Playwright のモバイル設定は Chromium で画面幅やタッチ操作を再現します。iOS Safari、ホーム画面への追加、画面ロック時の通知に関わる変更では、実機で確認した範囲と未確認の項目を PR に記載してください。
 
@@ -75,7 +71,7 @@ Lint、整形、import の整理をプロジェクトで固定した Biome に�
 
 GitHub Flow を採用します。最新の `main` から変更目的ごとにブランチを作り、プルリクエスト（PR）で取り込みます。
 
-- ブランチ名は `feat/123-workout-history` のように目的、関連 Issue 番号、英語の概要を組み合わせます。Issue がなければ番号は省略できます。
+- ブランチ名は `feat/123-workout-history` のように英語の種別、関連 Issue 番号、英語の概要を組み合わせます。Issue がなければ番号は省略できます。
 - コミットメッセージと PR タイトルは Conventional Commits 形式に統一します。種別と任意のスコープは英語、PR タイトルの説明は日本語で書きます。例は `fix(timer): 休憩タイマーの残り時間を復元する` です。コミットの説明と本文は日本語・英語のどちらでも構いません。
 - Issue と PR 本文は日本語で記載し、この PR で完了する Issue には `Closes #番号`、関連するだけの Issue や一部のみ対応する Issue には `Refs #番号` を使います。
 - レビューと動作確認を終えた PR は Squash and merge で取り込みます。最終コミットの件名には PR タイトルを使います。
