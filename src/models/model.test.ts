@@ -21,6 +21,7 @@ import {
   recommendRoutine,
   type SetEntry,
   setCount,
+  setFieldPatch,
   setForCompletion,
   summarizeHistory,
   validSet,
@@ -41,6 +42,28 @@ function workout(sets: SetEntry[], finishedAt?: number): Workout {
     exercises: [{ ...newExercise('Bench Press', 0, 'barbell-bench-press'), sets }],
   };
 }
+
+describe('セットの訂正', () => {
+  it('未完了なら入力途中の値を保持し、完了後は不正な訂正を拒否する', () => {
+    expect(setFieldPatch(newSet(), 'reps', '')).toEqual({ reps: '' });
+    expect(setFieldPatch(newSet(), 'weight', '.')).toEqual({ weight: '.' });
+    const entry = completed();
+    expect(setFieldPatch(entry, 'weight', '')).toBeNull();
+    expect(setFieldPatch(entry, 'weight', '0')).toEqual({ weight: '0' });
+    expect(setFieldPatch(entry, 'reps', '0')).toBeNull();
+    expect(setFieldPatch(entry, 'reps', '1.5')).toBeNull();
+    expect(setFieldPatch(entry, 'reps', '1')).toEqual({ reps: '1' });
+    expect(setFieldPatch(entry, 'rir', '11')).toBeNull();
+  });
+
+  it('RIRを手入力または空欄にすると補完フラグを解除する', () => {
+    const entry = completed({ rir: '2', rirPrefilled: true });
+    for (const rir of ['0', '']) {
+      expect(setFieldPatch(entry, 'rir', rir)).toStrictEqual({ rir, rirPrefilled: undefined });
+    }
+    expect(entry).toMatchObject({ rir: '2', rirPrefilled: true });
+  });
+});
 
 describe('セットの入力検証', () => {
   it('空欄だけを前回値で補完し、0kgと手動で消したRIRを優先する', () => {

@@ -107,6 +107,15 @@ export const validSetField = {
 export const validSet = (s: SetEntry) =>
   validSetField.weight(s.weight) && validSetField.reps(s.reps) && validSetField.rir(s.rir);
 
+export const setFieldPatch = (
+  entry: SetEntry,
+  key: keyof typeof validSetField,
+  value: string,
+): Partial<SetEntry> | null => {
+  if (entry.done && !validSet({ ...entry, [key]: value })) return null;
+  return key === 'rir' ? { rir: value, rirPrefilled: undefined } : { [key]: value };
+};
+
 // ボタンの有効判定と実際に保存する値を一致させる。手動で消したRIRは補完しない。
 export function setForCompletion(entry: SetEntry, previous?: SetEntry): SetEntry | null {
   const filled = {

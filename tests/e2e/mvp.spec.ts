@@ -291,8 +291,11 @@ test('完了したセットを訂正しても休憩と完了状態を維持し�
   await expect(page.getByText('02:15')).toBeVisible();
   await reps.fill('0');
   await expect(reps).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByText('回数は1以上の整数で入力してください')).toBeVisible();
   await reps.blur();
   await expect(reps).toHaveValue('7');
+  await expect(reps).toHaveAttribute('aria-invalid', 'false');
+  await expect(page.getByText('入力が無効なため、直前の値に戻しました')).toBeVisible();
   await rir.fill('11');
   await expect(rir).toHaveAttribute('aria-invalid', 'true');
   await page.reload();
