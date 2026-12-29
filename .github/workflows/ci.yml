@@ -65,9 +65,35 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  observe:
+    name: 本番配信の確認
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.repository == 'ossan-engineer/opentore'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      sha: ${{ steps.production.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: version
+        run: python3 .github/scripts/release.py check "$GITHUB_REPOSITORY" >> "$GITHUB_OUTPUT"
+      - name: 本番 JS の SHA を確認
+        id: production
+        if: steps.version.outputs.changed == 'true'
+        run: python3 .github/scripts/release.py observe "$GITHUB_REPOSITORY" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   release:
     name: バージョン更新時の公開
-    needs: verify
+    needs: [verify, observe]
     if: >-
       github.event_name == 'push' && needs.verify.outputs.changed == 'true' &&
       github.ref == 'refs/heads/main' && github.repository == 'ossan-engineer/opentore'
@@ -80,7 +106,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
-      - name: 本番の SHA を確認して注釈付きタグと正式版を公開
+      - name: 配信確認済みの SHA に注釈付きタグと正式版を公開
         run: python3 .github/scripts/release.py publish "$GITHUB_REPOSITORY"
         env:
+          DEPLOYED_SHA: ${{ needs.observe.outputs.sha }}
           GH_TOKEN: ${{ github.token }}
