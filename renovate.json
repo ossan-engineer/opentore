@@ -5,12 +5,15 @@
   "timezone": "Asia/Tokyo",
   "schedule": ["* 0-5 * * *"],
   "prConcurrentLimit": 5,
+  "minimumReleaseAge": "7 days",
+  "minimumReleaseAgePackageManagerSync": true,
   "automerge": false,
   "labels": ["dependencies"],
   "lockFileMaintenance": { "enabled": true, "schedule": ["* 0-5 * * 1"] },
   "vulnerabilityAlerts": {
     "enabled": true,
     "schedule": ["at any time"],
+    "minimumReleaseAge": null,
     "prCreation": "immediate",
     "groupName": null
   },
