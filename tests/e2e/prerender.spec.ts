@@ -59,10 +59,10 @@ test('JS の取得前にホームを表示し、復元後も同じ見出しと�
   await start.tap();
   const workout = page.getByRole('heading', { name: 'トレーニング', exact: true });
   await expect(workout).toBeVisible();
-  await expect(version).toHaveCount(0);
+  await expect(version).toBeVisible();
   await page.reload();
   await expect(workout).toBeVisible();
-  await expect(version).toHaveCount(0);
+  await expect(version).toBeVisible();
   await page.getByRole('button', { name: '履歴', exact: true }).tap();
   await expect(version).toHaveCount(0);
   expect(errors).toEqual([]);
