@@ -160,26 +160,64 @@ test('重複IDで移行に失敗しても旧スキーマと元の行を保持す
   );
   expect(result).toEqual([10, ['snapshots'], invalid]);
 });
+const exportBackup = async (page: Page) => {
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'バックアップを書き出す' }).click();
+  const { readFile } = await import('node:fs/promises');
+  return readFile(await (await pending).path(), 'utf8');
+};
+
+const failWrite = async (page: Page, store: 'session' | 'settings') => {
+  await page.evaluate((name) => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (this.name === name) throw new Error('simulated failure');
+      return put.call(this, value, key);
+    };
+  }, store);
+};
+
+test('復元時に設定の保存が失敗したら履歴・進行中の記録・設定をすべて元に戻す', async ({ page }) => {
+  await seed(page, legacy);
+  const button = firstButton(page);
+  await button('設定').click();
+  await failWrite(page, 'settings');
+  const replacement = {
+    ...legacy,
+    active: null,
+    rest: null,
+    history: [],
+    restSeconds: 45,
+    restEnabled: false,
+  };
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'replacement.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(replacement)),
+  });
+  await button('復元する').click();
+  await expect(page.getByText(/データの保存に失敗/)).toBeVisible();
+  await page.reload();
+  await expect(button('タイマー停止')).toBeVisible();
+  await button('設定').click();
+  const backup = JSON.parse(await exportBackup(page));
+  expect(backup.workouts).toMatchObject([workout, ...legacy.history]);
+  expect(backup.session).toEqual({ id: 'current', activeId: workout.id, rest: legacy.rest });
+  expect(backup.settings).toStrictEqual({ id: 'preferences', restSeconds: legacy.restSeconds });
+  await expect(page.getByRole('switch', { name: '休憩タイマーを使う' })).toBeChecked();
+});
+
 test('終了時にsessionの書き込みが失敗したら進行中の記録もロールバックする', async ({ page }) => {
   await seed(page, legacy);
   await expect(page.getByRole('button', { name: 'タイマー停止' })).toBeVisible();
-  await page.evaluate(() => {
-    const put = IDBObjectStore.prototype.put;
-    IDBObjectStore.prototype.put = function (value, key) {
-      if (this.name === 'session') throw new Error('simulated failure');
-      return put.call(this, value, key);
-    };
-  });
+  await failWrite(page, 'session');
   await page.getByRole('button', { name: '終了', exact: true }).click();
   await page.getByRole('button', { name: '保存して終了', exact: true }).click();
   await expect(page.getByText(/データの保存に失敗/)).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'タイマー停止' })).toBeVisible();
   await page.getByRole('button', { name: '設定', exact: true }).click();
-  const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'バックアップを書き出す' }).click();
-  const { readFile } = await import('node:fs/promises');
-  const backup = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+  const backup = JSON.parse(await exportBackup(page));
   expect(backup.workouts).toMatchObject([workout, ...legacy.history]);
   expect(backup.workouts).toHaveLength(2);
   expect(backup.session.rest).toEqual(legacy.rest);
@@ -215,20 +253,14 @@ test('旧DBから書き出した現行JSONを復元し、不正な復元後も�
   const weight = page.getByRole('textbox', { name: 'Row セット1 重量' });
   const settings = page.getByRole('button', { name: '設定', exact: true });
   const file = page.locator('input[type=file]');
-  const exportBackup = async () => {
-    const pending = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'バックアップを書き出す' }).click();
-    const { readFile } = await import('node:fs/promises');
-    return readFile(await (await pending).path(), 'utf8');
-  };
   await expect(weight).toHaveValue('42');
   await settings.click();
-  const original = await exportBackup();
+  const original = await exportBackup(page);
   expect(JSON.parse(original).workouts).toMatchObject([workout, ...legacy.history]);
   await page.reload();
   await weight.fill('77');
   await settings.click();
-  expect(JSON.parse(await exportBackup()).workouts[0].exercises[0].sets[0].weight).toBe('77');
+  expect(JSON.parse(await exportBackup(page)).workouts[0].exercises[0].sets[0].weight).toBe('77');
   await file.setInputFiles({
     name: 'backup.json',
     mimeType: 'application/json',
@@ -248,7 +280,7 @@ test('旧DBから書き出した現行JSONを復元し、不正な復元後も�
   await page.reload();
   await expect(weight).toHaveValue('42');
   await settings.click();
-  expect(JSON.parse(await exportBackup())).toEqual(JSON.parse(original));
+  expect(JSON.parse(await exportBackup(page))).toEqual(JSON.parse(original));
 });
 
 test('未保存の入力と完了を再読み込みで復元し、次の読み込みにも残す', async ({ page }) => {
@@ -344,10 +376,7 @@ test('順不同の履歴を復元し、最新回を削除すると次の前回�
   await page.reload();
   await expect(field).toHaveAttribute('placeholder', '30');
   await button('設定').click();
-  const download = page.waitForEvent('download');
-  await button('バックアップを書き出す').click();
-  const { readFile } = await import('node:fs/promises');
-  const backup = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+  const backup = JSON.parse(await exportBackup(page));
   expect(backup.workouts.map((w: { id: string }) => w.id)).toEqual([
     'active',
     '初回',
