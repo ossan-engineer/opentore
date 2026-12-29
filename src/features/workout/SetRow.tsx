@@ -5,8 +5,8 @@ import {
   adjustSetValue,
   copySetValues,
   type SetEntry,
+  setFieldPatch,
   setForCompletion,
-  validSet,
   validSetField,
 } from '../../models/model';
 import { SwipeableSetRow } from './SwipeableSetRow';
@@ -104,12 +104,13 @@ export const SetRow = ({
             placeholder={key === 'rir' ? '–' : previous?.[key] || '–'}
             onChange={(ev) => {
               const value = ev.target.value;
-              if (entry.done && !validSet({ ...entry, [key]: value })) {
+              const patch = setFieldPatch(entry, key, value);
+              if (!patch) {
                 onError({ key, value });
                 return;
               }
               onError(null);
-              onChange(key === 'rir' ? { rir: value, rirPrefilled: undefined } : { [key]: value });
+              onChange(patch);
             }}
             onFocus={() => onFocus(key)}
             onBlur={() => {
