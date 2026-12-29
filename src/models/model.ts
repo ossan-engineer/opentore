@@ -96,6 +96,14 @@ export const initial = (): State => ({
     },
   ],
 });
+export const nextIncompleteExercise = (exercises: readonly Exercise[], index: number) => {
+  const current = exercises[index];
+  if (!current?.sets.length || current.sets.some((set) => !set.done)) return undefined;
+  return [...exercises.slice(index + 1), ...exercises.slice(0, index)].find((item) =>
+    item.sets.some((set) => !set.done),
+  );
+};
+
 export const prepareRoutine = (draft: Routine): Routine | null => {
   const name = draft.name.trim();
   if (!name || !draft.exercises.length) return null;

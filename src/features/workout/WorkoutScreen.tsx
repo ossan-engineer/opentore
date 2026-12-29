@@ -31,6 +31,7 @@ import {
   finishWorkout,
   matchPreviousSets,
   newSet,
+  nextIncompleteExercise,
   prefillRir,
   prepareWorkoutFinish,
   type SetEntry,
@@ -312,12 +313,7 @@ export const WorkoutScreen = ({
           const prev = matchPreviousSets(e.sets, prior.sets);
           const done = e.sets.filter((set) => set.done).length;
           const closed = collapsed.includes(e.id);
-          const next =
-            done && done === e.sets.length
-              ? [...active.exercises.slice(i + 1), ...active.exercises.slice(0, i)].find((item) =>
-                  item.sets.some((set) => !set.done),
-                )
-              : undefined;
+          const next = nextIncompleteExercise(active.exercises, i);
           const labels = setLabels(e.sets);
           const removeSet = (index: number) => {
             const entry = e.sets[index];
