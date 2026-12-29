@@ -16,7 +16,8 @@ export function moveExercise(items: Exercise[], from: number, to: number) {
 }
 
 type Drag = { from: number; to: number };
-const dragThreshold = 5;
+const holdMs = 350;
+const holdTolerance = 8;
 // 表示領域の端に近いほど高速にし、タイマーやナビの上でも速度に上限を設ける。
 export function edgeScrollSpeed(y: number, top: number, bottom: number) {
   const zone = Math.min(28, Math.max(0, (bottom - top) / 4));
@@ -32,7 +33,7 @@ const noSelection = {
   WebkitUserSelect: 'none',
   WebkitTouchCallout: 'none',
 } as const;
-type Pointer = { id: number; start: number; y: number };
+type Pointer = { id: number; x: number; start: number; y?: number };
 
 function target(cards: NodeListOf<Element>, y: number) {
   for (let i = 0; i < cards.length; i++) {
@@ -76,13 +77,28 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
     positions.current.clear();
   }, []);
   const pointer = useRef<Pointer | null>(null);
+  const hold = useRef<number | undefined>(undefined);
   const restore = useRef<{ scroll: number; drop?: number } | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const cancel = useCallback(() => {
+    window.clearTimeout(hold.current);
     if (restore.current && pointer.current) rememberPositions();
     pointer.current = null;
     setDrag(null);
   }, [rememberPositions]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') cancel();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('blur', cancel);
+    return () => {
+      window.clearTimeout(hold.current);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('blur', cancel);
+    };
+  }, [cancel]);
 
   const dragging = drag !== null;
   const source = drag?.from;
@@ -113,7 +129,7 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
     const gap = start - cards[source].getBoundingClientRect().top - rect.height / 2;
     if (gap > 1) first.style.marginTop = `${gap}px`;
     const lifted = cards[source];
-    lifted.style.setProperty('--lift', `${pointer.current.y - start}px`);
+    lifted.style.setProperty('--lift', `${(pointer.current.y ?? start) - start}px`);
     animateCards();
     return () => {
       lifted.style.removeProperty('--lift');
@@ -136,6 +152,11 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
     function animate(now: number) {
       if (!pointer.current || !panel || !cards.length) return;
       const { y } = pointer.current;
+      if (y === undefined) {
+        frame = requestAnimationFrame(animate);
+        previousTime = now;
+        return;
+      }
       // 休憩タイマーと固定ナビに隠れる手前でスクロールする。
       const { top, bottom } = inDialog
         ? panel.getBoundingClientRect()
@@ -173,29 +194,23 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
       setDrag((prev) => (prev && prev.to !== to ? { ...prev, to } : prev));
       frame = requestAnimationFrame(animate);
     }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') cancel();
-    }
     frame = requestAnimationFrame(animate);
     window.addEventListener('touchmove', preventScroll, { passive: false });
     window.addEventListener('wheel', preventScroll, { passive: false });
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('blur', cancel);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('touchmove', preventScroll);
       window.removeEventListener('wheel', preventScroll);
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('blur', cancel);
     };
-  }, [dragging, cancel, source]);
+  }, [dragging, source]);
 
   function surface(from: number) {
     if (items.length < 2) return {};
     return {
-      title: `${items[from].name}をドラッグして並べ替え`,
+      'data-drag-surface': '',
+      title: `${items[from].name}を長押しして並べ替え`,
       style: {
-        touchAction: 'none',
+        touchAction: dragging ? 'none' : 'pan-y pinch-zoom',
         ...noSelection,
         cursor: dragging ? 'grabbing' : 'grab',
       } as const,
@@ -206,28 +221,32 @@ export function useExerciseDrag(items: Exercise[], move: (from: number, to: numb
         if (!event.isPrimary || event.button !== 0 || pointer.current) return;
         event.preventDefault();
         event.currentTarget.setPointerCapture(event.pointerId);
-        pointer.current = { id: event.pointerId, start: event.clientY, y: event.clientY };
-      },
-      onPointerMove(event: PointerEvent) {
-        const p = pointer.current;
-        if (p?.id !== event.pointerId) return;
-        pointer.current = { ...p, y: event.clientY };
-        if (!dragging && Math.abs(event.clientY - p.start) >= dragThreshold) {
+        const { pointerId: id, clientX: x, clientY: start } = event;
+        pointer.current = { id, x, start };
+        hold.current = window.setTimeout(() => {
           const panel = content.current;
           rememberPositions();
           restore.current = {
             scroll: panel?.closest('[role="dialog"]') ? panel.scrollTop : window.scrollY,
           };
           setDrag({ from, to: from });
+        }, holdMs);
+      },
+      onPointerMove(event: PointerEvent) {
+        const p = pointer.current;
+        if (p?.id !== event.pointerId) return;
+        if (!dragging) {
+          if (Math.hypot(event.clientX - p.x, event.clientY - p.start) > holdTolerance) cancel();
+          return;
         }
+        pointer.current = { ...p, y: event.clientY };
       },
       onPointerUp(event: PointerEvent) {
         const p = pointer.current;
         if (p?.id !== event.pointerId) return;
         const cards = content.current?.querySelectorAll('[data-exercise]');
         cancel();
-        // 短いスワイプではプレビューを描画する前に指が離れることがある。
-        if (!cards?.length || (!drag && Math.abs(event.clientY - p.start) < dragThreshold)) return;
+        if (!cards?.length || !drag || p.y === undefined) return;
         const to = target(cards, event.clientY);
         if (to !== from) {
           if (restore.current) restore.current = { ...restore.current, drop: to };

@@ -594,7 +594,7 @@ export const WorkoutScreen = ({
             </Typography>
             {active.exercises.length > 1 && (
               <Typography>
-                種目名をドラッグすると、今回のトレーニングだけ順番を変更できます。
+                種目名を長押しし、カードが浮いてからドラッグすると、今回のトレーニングだけ順番を変更できます。
               </Typography>
             )}
           </Stack>
