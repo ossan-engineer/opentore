@@ -26,6 +26,10 @@ GitHub Actions で検証し、Vercel で PR をプレビューする。#47 で�
 
 [公開処理](../../.github/scripts/release.py)は品質チェックと配信確認の両方が成功し、確認済みの SHA が公開対象と一致した場合だけ、そのコミットに注釈付きタグを付けて GitHub Releases に公開する。本番配信を確認できなければ公開を止める。
 
+### 文書だけの更新で配信枠を消費しない
+
+[Vercel のビルド中止](https://vercel.com/docs/project-configuration/project-settings)でもデプロイ件数に含まれる。そこで [#264](https://github.com/ossan-engineer/opentore/issues/264) で Git からの自動デプロイを無効化し、GitHub Actions が[変更範囲を判定](../deployment.md#配信の判定)してから必要な配信だけを依頼する。短期の配信権限の管理が必要になるため、判定と API 呼び出しには main のコードだけを使う。
+
 ## 不利益と対応
 
 正式版の公開前に利用者へ変更が届く。移行案内とレビューは該当 PR のマージ前に済ませる。ホスティングサービスの条件に左右される。別オリジンのプレビューには架空データを使い、静的セルフホストも維持する。

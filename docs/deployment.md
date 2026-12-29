@@ -18,6 +18,16 @@ GitHub の既定ブランチ、PR の取り込み先、Vercel の Production Bra
 
 ビルド設定は [vercel.json](../vercel.json) で管理します。Corepack が package.json の packageManager を参照します。本番は [opentore.vercel.app](https://opentore.vercel.app/) です。GitHub Actions はテストと並行して版更新時の本番配信を確認し、[自動公開](release.md#自動公開)に使う SHA を記録します。Vercel API の履歴確認には、[OIDC による短期の読み取り権限](release.md#vercel-の本番配信履歴)を使います。
 
+## 配信の判定
+
+Git 連携はソース取得に使い、`vercel.json` の `git.deploymentEnabled` を false にして二重配信を防ぎます。[Vercel 配信](../.github/workflows/deploy.yml) が同一リポジトリの main 宛て PR と main への push で動きます。PR は共通祖先から先端まで、main は push 前後の差分を調べます。
+
+[判定](../scripts/docs-only.mjs)でルート直下と `docs/` 以下の Markdown（`.md`）だけが変わった場合は、認証とデプロイを省略します。削除も対象で、改名は移動元と移動先を確認します。`public/` のファイル、コード、設定を含む場合と空の差分は配信します。比較に失敗した場合はジョブも失敗します。
+
+文書だけでも PR と main の品質チェックを確認します。各実行の概要に対象 SHA と「文書のみ true」があり、配信判定が成功し、認証と配信のステップが省略されたことを確認してください。新しい URL は発行されず、本番は直近に配信された SHA のままです。
+
+配信専用の OIDC ポリシー `opentore-actions-deploy` は OpenTore の deploy コマンドに限定します。GitHub Actions の発行元、専用の audience、リポジトリ名と ID、main の ref と deploy.yml、push または pull_request_target の条件を照合します。履歴確認用の読み取り権限とは分離します。PR のコードを権限のあるランナーで実行せず、[Vercel API](../scripts/deploy.mjs) に対象 SHA を指定してビルドを依頼します。
+
 ## 初期画面の配信
 
 Vercel でもセルフホストでも `pnpm build` を最後まで実行し、成功した場合だけ `dist/` を配信します。`vite build` 単体では初期 HTML の生成が完了しません。静的生成用の中間出力 `.ssg/` は公開しません。配信時の Node.js サーバーは不要です。
@@ -36,11 +46,11 @@ Vercel でもセルフホストでも `pnpm build` を最後まで実行し、�
 
 ## レビューと公開
 
-1. 作業ブランチに push して、GitHub の PR に表示される Vercel のチェックから Preview を開きます。対象のコミットを確認してください。
+1. 配信対象の PR は「Vercel 配信」の実行概要で PR 先端の SHA と Preview URL を確認し、リンクを開きます。
 2. スマートフォンで架空のセットを入力し、再読み込みして記録が残ること、設定から開いたソースと LICENSE の SHA が配信コミットと一致することを確認します。
-3. 外部フォークでは [Vercel の承認手順](https://vercel.com/docs/git#deploying-forks-of-public-git-repositories) に従います。承認前にビルド設定・依存・スクリプトを確認してください。チームメンバーの変更では承認が省略されることがあります。
+3. 外部フォークは自動配信しません。メンテナーがビルド設定・依存・スクリプトを確認し、承認した変更を同一リポジトリのブランチに取り込んで PR から Preview を確認します。
 4. PR の CI と Preview を確認します。データ移行が必要な場合は[事前告知と復元手順](release.md)をマージ前に案内します。
-5. main にマージすると、本番デプロイと main の CI が並行して始まります。Vercel の Deployments で Production が Ready になり、対象 SHA がマージコミットと一致することを確認します。
+5. 配信対象の変更を main にマージすると、本番デプロイと main の CI が並行して始まります。Production が Ready になり、対象 SHA がマージコミットと一致することを確認します。
 6. 本番 URL で基本操作を試し、「設定」のソースコードとライセンスのリンク先を配信 SHA と照合します。後続のマージがある場合は最新の成功した本番デプロイと照合します。
 
 固定の main Preview は使用しません。タグ作成や GitHub Releases の公開を待たず、本番ビルドが成功すると利用者に変更が届きます。
