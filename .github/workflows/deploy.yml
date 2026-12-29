@@ -1,0 +1,62 @@
+name: Vercel 配信
+
+on:
+  push:
+    branches: [main]
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request_target' }}
+
+jobs:
+  deploy:
+    name: 配信判定とデプロイ
+    if: >-
+      github.repository == 'ossan-engineer/opentore' &&
+      (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # PR のコードをチェックアウト・実行せず、main のスクリプトから差分だけを読む。
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .node-version
+      - name: 変更範囲を確認
+        id: changes
+        env:
+          BASE: ${{ github.event.before || github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request_target ]]; then
+            BASE=$(git merge-base "$BASE" "$HEAD_SHA")
+          fi
+          docs=$(node scripts/docs-only.mjs "$BASE" "$HEAD_SHA")
+          echo "docs=$docs" >> "$GITHUB_OUTPUT"
+          echo "文書のみ $docs ($HEAD_SHA)" >> "$GITHUB_STEP_SUMMARY"
+      - name: 配信用の短期トークンを取得
+        if: steps.changes.outputs.docs == 'false'
+        uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a
+        with:
+          team: team_8wbwevcrF1sC9AKyBPuGBzxp
+          audience: https://github.com/ossan-engineer/opentore/deploy
+          policy: pol_c3c7dc23-615d-49ab-a6b4-0a5b9a397920
+      - name: 対象コミットを配信
+        if: steps.changes.outputs.docs == 'false'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          SOURCE_REF: ${{ github.head_ref || 'main' }}
+        run: node scripts/deploy.mjs

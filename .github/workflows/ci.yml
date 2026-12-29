@@ -42,6 +42,7 @@ jobs:
           cache_dependency_path: pnpm-lock.yaml
 
       - run: pnpm install --frozen-lockfile
+      - run: node --test scripts/*.test.mjs
       - run: pnpm ci:check
       - run: pnpm typecheck
       - name: 単体テスト
