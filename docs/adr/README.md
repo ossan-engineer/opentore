@@ -22,3 +22,4 @@
 - [0010 AGPL-3.0-only を採用する](0010-license.md)
 - [0011 React の UI に MUI を継続利用する](0011-mui.md)
 - [0012 日本語で記録と開発に参加できるようにする](0012-japanese.md)
+- [0013 データベースと JSON バックアップの版を分ける](0013-backup-compatibility.md)
