@@ -30,14 +30,7 @@ import { RoutinesScreen } from './features/routines/RoutinesScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import type { Confirmation } from './features/types';
 import { WorkoutScreen } from './features/workout/WorkoutScreen';
-import {
-  cloneExercises,
-  prefillRir,
-  type Routine,
-  type State,
-  uid,
-  type Workout,
-} from './models/model';
+import { type Routine, type State, startExercises, uid, type Workout } from './models/model';
 import { lightTheme } from './theme';
 
 type Tab = 'home' | 'routines' | 'history' | 'settings';
@@ -144,7 +137,7 @@ const App = () => {
         name: r?.name ?? 'フリートレーニング',
         routineId: r?.id ?? null,
         startedAt: Date.now(),
-        exercises: r ? cloneExercises(r.exercises).map((e) => prefillRir(e, s.history, true)) : [],
+        exercises: r ? startExercises(r, s.history) : [],
       },
       rest: null,
     }));

@@ -303,3 +303,53 @@ test('未完了の入力を直後の再読み込みで維持する', async ({ pa
     page.getByRole('button', { name: 'セット1 完了', exact: true }).first(),
   ).toBeVisible();
 });
+
+test('順不同の履歴を復元し、最新回を削除すると次の前回値に切り替わる', async ({ page }) => {
+  const exercise = workout.exercises[0];
+  const record = (id: string, finishedAt: number, weight: string) => ({
+    ...workout,
+    id,
+    name: id,
+    finishedAt,
+    exercises: [{ ...exercise, sets: [{ ...exercise.sets[0], weight }] }],
+  });
+  const original = {
+    ...legacy,
+    active: {
+      ...workout,
+      exercises: [{ ...exercise, sets: [{ ...exercise.sets[0], weight: '', done: false }] }],
+    },
+    history: [record('初回', 200, '10'), record('最新', 400, '30'), record('中間', 300, '20')],
+  };
+  await seed(page, original);
+  const button = firstButton(page);
+  const field = page.getByRole('textbox', { name: 'Row セット1 重量' });
+  await expect(field).toHaveAttribute('placeholder', '30');
+  await button('履歴').click();
+  await button('最新の詳細').click();
+  await button('削除').click();
+  await button('削除する').click();
+  await button('記録を再開').click();
+  await expect(field).toHaveAttribute('placeholder', '20');
+  await button('設定').click();
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'history.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(original)),
+  });
+  await button('復元する').click();
+  await expect(page.getByText('復元しました')).toBeVisible();
+  await page.reload();
+  await expect(field).toHaveAttribute('placeholder', '30');
+  await button('設定').click();
+  const download = page.waitForEvent('download');
+  await button('バックアップを書き出す').click();
+  const { readFile } = await import('node:fs/promises');
+  const backup = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+  expect(backup.workouts.map((w: { id: string }) => w.id)).toEqual([
+    'active',
+    '初回',
+    '最新',
+    '中間',
+  ]);
+});

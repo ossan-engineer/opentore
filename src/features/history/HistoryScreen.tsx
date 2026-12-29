@@ -1,7 +1,14 @@
 import ArrowForward from '@mui/icons-material/ArrowForward';
 import History from '@mui/icons-material/History';
 import { Box, Button, Card, IconButton, Stack, Typography } from '@mui/material';
-import { clock, dateLabel, type State, setCount, type Workout } from '../../models/model';
+import {
+  clock,
+  dateLabel,
+  historyByFinish,
+  type State,
+  setCount,
+  type Workout,
+} from '../../models/model';
 
 import { HistoryExport } from './HistoryExport';
 
@@ -14,7 +21,7 @@ export const HistoryScreen = ({
   setDetail: (detail: Workout | null) => void;
   setTab: (tab: 'home') => void;
 }) => {
-  const history = [...state.history].sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0));
+  const history = historyByFinish(state.history);
   return (
     <Stack gap={1.5}>
       {!state.history.length && (
