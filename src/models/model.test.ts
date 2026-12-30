@@ -10,6 +10,7 @@ import {
   dateLabel,
   finishWorkout,
   initial,
+  isRestEnabled,
   isState,
   matchPreviousSets,
   matchRoutine,
@@ -46,6 +47,12 @@ function workout(sets: SetEntry[], finishedAt?: number): Workout {
     exercises: [{ ...newExercise('Bench Press', 0, 'barbell-bench-press'), sets }],
   };
 }
+
+it('休憩タイマーは明示的に無効にしたときだけ停止する', () => {
+  expect(isRestEnabled({})).toBe(true);
+  expect(isRestEnabled({ restEnabled: true })).toBe(true);
+  expect(isRestEnabled({ restEnabled: false })).toBe(false);
+});
 
 describe('次の未完了種目', () => {
   const done = { ...newExercise('完了', 0), sets: [completed()] };

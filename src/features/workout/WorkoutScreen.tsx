@@ -29,6 +29,7 @@ import {
   createPreviousLookup,
   type Exercise,
   finishWorkout,
+  isRestEnabled,
   matchPreviousSets,
   newSet,
   nextIncompleteExercise,
@@ -74,6 +75,7 @@ export const WorkoutScreen = ({
   setTab: (tab: 'history') => void;
 }) => {
   const previousRecord = useMemo(() => createPreviousLookup(state.history), [state.history]);
+  const restEnabled = isRestEnabled(state);
   const total = totalSetCount(active.exercises);
   const completed = setCount(active);
   const [editingNote, setEditingNote] = useState<string | null>(null);
@@ -243,7 +245,7 @@ export const WorkoutScreen = ({
                 onChange={(e) => changeActive((w) => ({ ...w, name: e.target.value }))}
                 inputProps={{ maxLength: 100 }}
               />
-              {state.restEnabled !== false && !state.rest && (
+              {restEnabled && !state.rest && (
                 <IconButton
                   aria-label="休憩タイマーを開始"
                   title={`休憩タイマーを開始（${clock(state.restSeconds)}）`}
@@ -290,7 +292,7 @@ export const WorkoutScreen = ({
               sx={{ mt: 0.75, borderRadius: 4 }}
             />
           </Card>
-          {state.restEnabled !== false && state.rest && (
+          {restEnabled && state.rest && (
             <Box
               ref={timer}
               data-rest-timer=""
