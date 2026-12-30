@@ -1,6 +1,6 @@
 import Dexie, { type Table, type Transaction } from 'dexie';
 import { initial, type Routine, type State, type Workout } from '../models/model';
-import { sessionOf, settingsOf, validateState, workoutsOf } from '../models/storage';
+import { restoreState, sessionOf, settingsOf, validateState, workoutsOf } from '../models/storage';
 
 // ID や終了時刻の有無にかかわらず、配列の順序を保持する。
 type Ordered<T> = { id: string; position: number; value: T };
@@ -70,17 +70,7 @@ export async function loadState(): Promise<State> {
       return state;
     }
     if (!session || !settings) throw Error('Incomplete database');
-    const active =
-      session.activeId === null ? null : workouts.find((w) => w.id === session.activeId);
-    return validateState({
-      version: 1,
-      active,
-      history: workouts.filter((w) => w !== active),
-      routines,
-      rest: session.rest,
-      restSeconds: settings.restSeconds,
-      restEnabled: settings.restEnabled,
-    });
+    return restoreState({ workouts, routines, session, settings });
   });
 }
 
