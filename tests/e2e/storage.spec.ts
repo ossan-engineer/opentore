@@ -135,6 +135,28 @@ test('空の旧DBを初期化し、旧JSONの進行中記録とタイマーを�
   await expect(page.getByRole('button', { name: 'タイマー停止' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Row セット1 重量' })).toHaveValue('42');
 });
+test('前回の記録をカードのタップとキーボードで開閉できる', async ({ page }) => {
+  await seed(page, { ...legacy, active: null, rest: null });
+  const card = page.getByRole('button', { name: /移行テスト.*詳細を見る/ });
+  const dialog = page.getByRole('dialog');
+  await expect(card).toBeVisible();
+  await expect(card.getByRole('button')).toHaveCount(0);
+  await card.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.screenshot({ path: 'test-results/recent-card.png' });
+  await card.getByText('移行テスト').tap();
+  await expect(dialog).toContainText('移行テスト');
+  await dialog.getByRole('button', { name: '閉じる' }).tap();
+  await expect(dialog).toBeHidden();
+  await card.focus();
+  for (const key of ['Enter', 'Space']) {
+    await page.keyboard.press(key);
+    await expect(dialog).toContainText('移行テスト');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(card).toBeFocused();
+  }
+});
+
 test('ルーティンが空でも履歴を復元して空の記録を開始できる', async ({ page }) => {
   await seed(page, { ...legacy, active: null, rest: null });
   await expect(page.getByText('移行テスト', { exact: true })).toBeVisible();

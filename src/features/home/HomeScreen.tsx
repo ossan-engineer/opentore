@@ -1,6 +1,6 @@
 import ArrowForward from '@mui/icons-material/ArrowForward';
 import PlayArrow from '@mui/icons-material/PlayArrow';
-import { Box, Button, Card, Divider, Stack, Typography } from '@mui/material';
+import { Box, Button, Card, CardActionArea, Divider, Stack, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { Metric } from '../../components/Metric';
 import {
@@ -212,14 +212,23 @@ const HistorySummary = ({
       <Box>
         <SectionTitle>前回の記録</SectionTitle>
         {recent ? (
-          <Card sx={{ p: 2, cursor: 'pointer' }} onClick={() => setDetail(recent)}>
-            <Typography fontWeight={800}>{recent.name}</Typography>
-            <Typography variant="body2" color="text.secondary">
-              {dateLabel(recent.finishedAt ?? recent.startedAt)} · {setCount(recent)} セット
-            </Typography>
-            <Button sx={{ mt: 1 }} onClick={() => setDetail(recent)}>
-              詳細を見る
-            </Button>
+          <Card>
+            <CardActionArea sx={{ p: 2 }} onClick={() => setDetail(recent)} aria-haspopup="dialog">
+              <Typography component="span" display="block" fontWeight={800}>
+                {recent.name}
+              </Typography>
+              <Typography component="span" display="block" variant="body2" color="text.secondary">
+                {dateLabel(recent.finishedAt ?? recent.startedAt)} · {setCount(recent)} セット
+              </Typography>
+              <Typography
+                component="span"
+                variant="button"
+                color="primary"
+                sx={{ display: 'inline-block', mt: 1, p: 1 }}
+              >
+                詳細を見る
+              </Typography>
+            </CardActionArea>
           </Card>
         ) : (
           <Typography color="text.secondary" variant="body2">
