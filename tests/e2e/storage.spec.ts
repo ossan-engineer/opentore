@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
 import { downloadBackup, firstButton } from './actions';
+import { readFirstActiveSet, waitForFirstSetSaved } from './persistence';
 
 const exportBackup = async (page: Page) => {
   const file = await downloadBackup(page);
@@ -101,6 +102,25 @@ async function seed(page: Page, state: unknown) {
   );
   await page.goto('/');
 }
+test('履歴がキー順の先頭でも進行中のセットの保存を待つ', async ({ page }) => {
+  const exercise = workout.exercises[0];
+  const set = { ...exercise.sets[0], done: false };
+  await seed(page, {
+    ...legacy,
+    active: { ...workout, id: 'z-active', exercises: [{ ...exercise, sets: [set] }] },
+  });
+  await expect(page.getByRole('textbox', { name: 'Row セット1 重量' })).toBeVisible();
+  expect(await readFirstActiveSet(page)).toMatchObject({ done: false });
+  await firstButton(page)('セット1 完了').click();
+  await waitForFirstSetSaved(page);
+});
+
+test('進行中の記録がなければ履歴のセットを返さない', async ({ page }) => {
+  await seed(page, { ...legacy, active: null, rest: null });
+  await expect(firstButton(page)('空のトレーニングを開始')).toBeEnabled();
+  expect(await readFirstActiveSet(page)).toBeUndefined();
+});
+
 test('空の旧DBを初期化し、旧JSONの進行中記録とタイマーを復元する', async ({ page }) => {
   await seed(page, null);
   await expect(page.getByRole('button', { name: '開始', exact: true }).first()).toBeVisible();
