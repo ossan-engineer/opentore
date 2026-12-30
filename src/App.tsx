@@ -167,6 +167,9 @@ const App = () => {
           px: { xs: 2, sm: 3 },
           pb: `calc(${110 + keyboardInset}px + env(safe-area-inset-bottom))`,
           pt: 'max(16px, env(safe-area-inset-top))',
+          '@media (display-mode: standalone) and (pointer: coarse)': {
+            pt: 'calc(max(16px, env(safe-area-inset-top)) + 16px)',
+          },
         }}
       >
         <Stack
