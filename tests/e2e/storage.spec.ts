@@ -440,3 +440,18 @@ test('ホームは復元した履歴を日時で集計し、未来の記録は�
   await expect(count).toContainText('2回');
   await expect(page.getByText('未来の記録')).toBeVisible();
 });
+
+test.describe('履歴一覧の現地時刻', () => {
+  test.use({ timezoneId: 'Asia/Tokyo' });
+  test('日付をまたぐ終了時刻と終了時刻がない記録の開始時刻を表示する', async ({ page }) => {
+    const startedAt = Date.UTC(2026, 0, 1, 14, 55);
+    const history = [
+      { ...workout, id: 'first', startedAt },
+      { ...workout, id: 'second', startedAt, finishedAt: startedAt + 600000 },
+    ];
+    await seed(page, { ...legacy, active: null, rest: null, history });
+    await firstButton(page)('履歴').click();
+    await expect(page.getByText(/1月1日.*木.*23:55/)).toBeVisible();
+    await expect(page.getByText(/1月2日.*金.*00:05/)).toBeVisible();
+  });
+});

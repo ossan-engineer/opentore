@@ -3,7 +3,7 @@ import History from '@mui/icons-material/History';
 import { Box, Button, Card, IconButton, Stack, Typography } from '@mui/material';
 import {
   clock,
-  dateLabel,
+  createDateFormatter,
   historyByFinish,
   type State,
   setCount,
@@ -22,6 +22,7 @@ export const HistoryScreen = ({
   setTab: (tab: 'home') => void;
 }) => {
   const history = historyByFinish(state.history);
+  const formatter = createDateFormatter();
   return (
     <Stack gap={1.5}>
       {!state.history.length && (
@@ -37,7 +38,7 @@ export const HistoryScreen = ({
           <Stack direction="row" alignItems="center" gap={1}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography variant="caption" color="text.secondary">
-                {dateLabel(w.finishedAt ?? w.startedAt)}
+                {formatter.format(w.finishedAt ?? w.startedAt)}
               </Typography>
               <Typography variant="h6">{w.name}</Typography>
               <Typography variant="body2" color="text.secondary">

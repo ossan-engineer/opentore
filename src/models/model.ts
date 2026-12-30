@@ -260,14 +260,15 @@ export const clock = (s: number) => {
   const t = Math.max(0, Math.floor(s));
   return [Math.floor(t / 60), t % 60].map((x) => String(x).padStart(2, '0')).join(':');
 };
-export const dateLabel = (time: number) =>
+export const createDateFormatter = () =>
   new Intl.DateTimeFormat('ja-JP', {
     month: 'short',
     day: 'numeric',
     weekday: 'short',
     hour: '2-digit',
     minute: '2-digit',
-  }).format(time);
+  });
+export const dateLabel = (time: number) => createDateFormatter().format(time);
 const obj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object';
 const str = (x: unknown): x is string => typeof x === 'string';
 const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
