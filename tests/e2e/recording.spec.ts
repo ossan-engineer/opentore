@@ -209,6 +209,7 @@ test('数値欄を直接入力し、完了後の訂正とRIRの空欄を再読�
   await page.getByRole('button', { name: 'セット1 完了', exact: true }).first().tap();
   await field('回数').clear();
   await expect(field('回数')).toHaveAttribute('aria-invalid', 'true');
+  await expect(field('回数')).toHaveAccessibleDescription('回数は1以上の整数で入力してください');
   await field('回数').blur();
   await expect(field('回数')).toHaveValue('9');
   await field('回数').fill('7');
