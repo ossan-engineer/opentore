@@ -55,18 +55,28 @@ export function readBackup(value: unknown): State {
     settings.id !== 'preferences'
   )
     throw Error('Invalid backup');
+  return restoreState({ workouts, routines, session, settings });
+}
+
+type StoredRows = {
+  workouts: readonly unknown[];
+  routines: unknown;
+  session: Record<string, unknown>;
+  settings: Record<string, unknown>;
+};
+
+export const restoreState = ({ workouts, routines, session, settings }: StoredRows): State => {
   const { activeId, rest } = session;
-  const rows: unknown[] = workouts;
   const index =
-    activeId === null ? -1 : rows.findIndex((row) => record(row) && row.id === activeId);
+    activeId === null ? -1 : workouts.findIndex((row) => record(row) && row.id === activeId);
   if (activeId !== null && index < 0) throw Error('Missing active workout');
   return validateState({
     version: 1,
-    active: index < 0 ? null : rows[index],
-    history: rows.filter((_, i) => i !== index),
+    active: index < 0 ? null : workouts[index],
+    history: workouts.filter((_, i) => i !== index),
     routines,
     rest,
     restSeconds: settings.restSeconds,
     restEnabled: settings.restEnabled,
   });
-}
+};

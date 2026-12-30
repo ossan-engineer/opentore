@@ -26,6 +26,12 @@ it('旧JSONから新形式に変換し、入力途中の値、順序、タイマ
   expect(backup.version).toBe(2);
   expect(readBackup(JSON.parse(JSON.stringify(backup)))).toEqual(state);
 });
+it('配列の途中にある進行中の記録を ID で取り出し、履歴の同時刻の順を保つ', () => {
+  const [first, second] = state.history;
+  const workouts = [first, active, second];
+  expect(readBackup({ ...toBackup(state), workouts })).toEqual(state);
+  expect(workouts).toEqual([first, active, second]);
+});
 it('進行中の記録がない状態も復元する', () => {
   const empty = initial();
   expect(readBackup(toBackup(empty))).toEqual(empty);

@@ -246,7 +246,8 @@ test('旧DBから書き出した現行JSONを復元し、不正な復元後も�
   await expect(weight).toHaveValue('42');
   await settings.click();
   const original = await exportBackup(page);
-  expect(JSON.parse(original).workouts).toMatchObject([workout, ...legacy.history]);
+  const backup = JSON.parse(original);
+  expect(backup.workouts).toMatchObject([workout, ...legacy.history]);
   await page.reload();
   await weight.fill('77');
   await settings.click();
@@ -257,12 +258,15 @@ test('旧DBから書き出した現行JSONを復元し、不正な復元後も�
   await page.reload();
   await expect(weight).toHaveValue('42');
   await settings.click();
-  await selectBackup(page, '{"version":2}');
-  await expect(page.getByText('有効なOpenToreのバックアップではありません')).toBeVisible();
-  await page.reload();
-  await expect(weight).toHaveValue('42');
-  await settings.click();
-  expect(JSON.parse(await exportBackup(page))).toEqual(JSON.parse(original));
+  const missing = { ...backup, session: { ...backup.session, activeId: 'missing' } };
+  for (const invalid of [missing, { version: 2 }]) {
+    await selectBackup(page, JSON.stringify(invalid));
+    await expect(page.getByText('有効なOpenToreのバックアップではありません')).toBeVisible();
+    await page.reload();
+    await expect(weight).toHaveValue('42');
+    await settings.click();
+    expect(JSON.parse(await exportBackup(page))).toEqual(backup);
+  }
 });
 
 test('未保存の入力と完了を再読み込みで復元し、次の読み込みにも残す', async ({ page }) => {
