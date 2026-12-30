@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import pkg from '../../package.json' with { type: 'json' };
-import { firstButton, setField, tapFirstButton } from './actions';
+import { downloadBackup, firstButton, setField, tapFirstButton } from './actions';
 import { waitForFirstSetSaved } from './persistence';
 
 test('タブの並び順と選択した画面の見出しが一致する', async ({ page }) => {
@@ -124,9 +124,7 @@ test('create and edit routine, custom exercise, export backup', async ({ page })
   await page.getByRole('button', { name: '「Custom Row」をカスタム種目として新規登録' }).click();
   await expect(page.getByRole('textbox', { name: 'Custom Row セット1 重量' })).toBeVisible();
   await page.getByRole('button', { name: '設定', exact: true }).click();
-  const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'バックアップを書き出す' }).click();
-  const exported = await download;
+  const exported = await downloadBackup(page);
   expect(exported.suggestedFilename()).toMatch(/^opentore-backup-.*\.json$/);
   const backupPath = await exported.path();
   if (!backupPath) throw new Error('Missing backup file');
