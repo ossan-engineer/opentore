@@ -29,11 +29,14 @@ test('休憩タイマーのオフを保持し、バックアップから復元�
   const enabled = page.getByRole('switch', { name: '休憩タイマーを使う' });
   await enabled.uncheck();
   await expect(enabled).not.toBeChecked();
+  const duration = page.getByRole('combobox', { name: 'デフォルト休憩時間' });
+  await expect(duration).toBeDisabled();
   const backup = await exportBackup(page);
   const { settings, session } = JSON.parse(backup);
   expect(settings.restEnabled).toBe(false);
   expect(session.rest).toBeNull();
   await enabled.check();
+  await expect(duration).toBeEnabled();
   await selectBackup(page, backup);
   await button('復元する').click();
   await expect(enabled).not.toBeChecked();

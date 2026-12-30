@@ -30,7 +30,14 @@ import { RoutinesScreen } from './features/routines/RoutinesScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import type { Confirmation } from './features/types';
 import { WorkoutScreen } from './features/workout/WorkoutScreen';
-import { type Routine, type State, startExercises, uid, type Workout } from './models/model';
+import {
+  isRestEnabled,
+  type Routine,
+  type State,
+  startExercises,
+  uid,
+  type Workout,
+} from './models/model';
 import { lightTheme } from './theme';
 
 const tabs = [
@@ -100,7 +107,7 @@ const App = () => {
         setError('データベースを開けません。ブラウザのストレージ設定を確認してください。'),
       );
   }, [update]);
-  const restEnd = state?.restEnabled === false ? undefined : state?.rest?.end;
+  const restEnd = state && isRestEnabled(state) ? state.rest?.end : undefined;
   // 記録画面を離れても休憩終了を通知する。
   useEffect(() => {
     if (restEnd === undefined) {

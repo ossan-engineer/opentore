@@ -1,9 +1,15 @@
-import { createPreviousLookup, prefillRir, type SetEntry, type State } from './model';
+import {
+  createPreviousLookup,
+  isRestEnabled,
+  prefillRir,
+  type SetEntry,
+  type State,
+} from './model';
 
 export const startRest = (state: State, now: number): State['rest'] =>
-  state.restEnabled === false
-    ? null
-    : { end: now + state.restSeconds * 1000, duration: state.restSeconds };
+  isRestEnabled(state)
+    ? { end: now + state.restSeconds * 1000, duration: state.restSeconds }
+    : null;
 
 export const updateSet = (
   state: State,

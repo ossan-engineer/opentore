@@ -17,7 +17,7 @@ import {
   Typography,
 } from '@mui/material';
 import { type ChangeEvent, useRef, useState } from 'react';
-import type { State } from '../../models/model';
+import { isRestEnabled, type State } from '../../models/model';
 import { readBackup as parseBackup, toBackup } from '../../models/storage';
 import { downloadFile } from '../downloadFile';
 import type { UpdateState } from '../types';
@@ -50,6 +50,7 @@ export const SettingsScreen = ({
   setToast: (message: string) => void;
 }) => {
   const [backup, setBackup] = useState<State | null>(null);
+  const restEnabled = isRestEnabled(state);
   const upload = useRef<HTMLInputElement>(null);
   const download = () => {
     const file = new Blob([JSON.stringify(toBackup(latest.current ?? state), null, 2)], {
@@ -80,7 +81,7 @@ export const SettingsScreen = ({
           <FormControlLabel
             control={
               <Switch
-                checked={state.restEnabled !== false}
+                checked={restEnabled}
                 onChange={(e) =>
                   update((s) => ({
                     ...s,
@@ -97,7 +98,7 @@ export const SettingsScreen = ({
             fullWidth
             label="デフォルト休憩時間"
             value={state.restSeconds}
-            disabled={state.restEnabled === false}
+            disabled={!restEnabled}
             onChange={(e) => update((s) => ({ ...s, restSeconds: +e.target.value }))}
           >
             {[15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 600].map((s) => (

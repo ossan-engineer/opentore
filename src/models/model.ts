@@ -379,6 +379,9 @@ export function copySetValues(target: SetEntry, source: SetEntry): Partial<SetEn
   return Object.keys(patch).length ? patch : null;
 }
 
+// 設定のない旧データでも休憩タイマーを利用できる。
+export const isRestEnabled = (state: Pick<State, 'restEnabled'>) => state.restEnabled !== false;
+
 export function adjustRest(rest: NonNullable<State['rest']>, seconds: -15 | 15, now: number) {
   // 終了後の延長はその時点から数え直し、短縮は残り0秒で止める。
   const remaining = Math.max(0, rest.end - now);
