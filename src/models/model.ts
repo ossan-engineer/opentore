@@ -120,12 +120,14 @@ export const validSetField = {
   rir: (value: string) => value === '' || (Number.isInteger(+value) && +value >= 0 && +value <= 10),
 };
 
+export type SetField = keyof typeof validSetField;
+
 export const validSet = (s: SetEntry) =>
   validSetField.weight(s.weight) && validSetField.reps(s.reps) && validSetField.rir(s.rir);
 
 export const setFieldPatch = (
   entry: SetEntry,
-  key: keyof typeof validSetField,
+  key: SetField,
   value: string,
 ): Partial<SetEntry> | null => {
   if (entry.done && !validSet({ ...entry, [key]: value })) return null;

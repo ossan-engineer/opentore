@@ -5,19 +5,37 @@ import {
   adjustSetValue,
   copySetValues,
   type SetEntry,
+  type SetField,
   setFieldPatch,
   setForCompletion,
   validSetField,
 } from '../../models/model';
 import { SwipeableSetRow } from './SwipeableSetRow';
 
-const correctionErrors = {
-  weight: '重量は0以上で入力してください（自重は0kg）',
-  reps: '回数は1以上の整数で入力してください',
-  rir: 'RIR は0〜10の整数または空欄にしてください',
-};
+const fields = {
+  weight: {
+    label: '重量',
+    heading: 'kg',
+    inputMode: 'decimal',
+    error: '重量は0以上で入力してください（自重は0kg）',
+  },
+  reps: {
+    label: '回数',
+    heading: 'Reps',
+    inputMode: 'numeric',
+    error: '回数は1以上の整数で入力してください',
+  },
+  rir: {
+    label: 'RIR',
+    heading: 'RIR',
+    inputMode: 'numeric',
+    error: 'RIR は0〜10の整数または空欄にしてください',
+  },
+} as const satisfies Record<SetField, unknown>;
 
-export type SetField = keyof typeof correctionErrors;
+const fieldKeys = Object.keys(fields) as SetField[];
+export const setHeadings = ['SET', ...fieldKeys.map((key) => fields[key].heading), '完了'];
+
 export type CorrectionError = { key: SetField; value: string };
 
 type SetRowProps = {
@@ -92,7 +110,7 @@ export const SetRow = ({
         >
           {entry.warmup ? 'W' : label}
         </Button>
-        {(['weight', 'reps', 'rir'] as const).map((key, k) => (
+        {fieldKeys.map((key) => (
           <TextField
             key={key}
             className="numeric"
@@ -122,8 +140,8 @@ export const SetRow = ({
               'aria-description':
                 key === 'weight' && !entry.weight && !previous?.weight ? '自重は0kg' : undefined,
               'aria-describedby': error?.key === key ? `error-${entry.id}` : undefined,
-              inputMode: k === 0 ? 'decimal' : 'numeric',
-              'aria-label': `${exerciseName} セット${label} ${['重量', '回数', 'RIR'][k]}`,
+              inputMode: fields[key].inputMode,
+              'aria-label': `${exerciseName} セット${label} ${fields[key].label}`,
             }}
           />
         ))}
@@ -195,7 +213,7 @@ export const SetRow = ({
       )}
       {error && (
         <Typography id={`error-${entry.id}`} role="alert" variant="caption" color="error">
-          {correctionErrors[error.key]}
+          {fields[error.key].error}
         </Typography>
       )}
     </Box>

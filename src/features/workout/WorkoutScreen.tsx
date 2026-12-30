@@ -35,6 +35,7 @@ import {
   prefillRir,
   prepareWorkoutFinish,
   type SetEntry,
+  type SetField,
   type State,
   setCount,
   setLabels,
@@ -43,7 +44,7 @@ import {
 } from '../../models/model';
 import { startRest, updateSet } from '../../models/setUpdates';
 import type { Confirmation, UpdateState } from '../types';
-import { type CorrectionError, type SetField, SetRow } from './SetRow';
+import { type CorrectionError, SetRow, setHeadings } from './SetRow';
 import { ElapsedTime, RestTimer, WorkoutClock } from './WorkoutTimers';
 
 const labelStyle = {
@@ -463,7 +464,7 @@ export const WorkoutScreen = ({
                       />
                     )}
                     <Box className="setGrid" sx={{ mb: 0.5 }}>
-                      {['SET', 'kg', 'Reps', 'RIR', '完了'].map((t) => (
+                      {setHeadings.map((t) => (
                         <Typography key={t} sx={labelStyle}>
                           {t}
                         </Typography>
