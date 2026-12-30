@@ -16,7 +16,12 @@ export function useKeyboardInset() {
       const lost = window.innerHeight - viewport.height;
       // ブラウザのツールバーやピンチズームだけでは切り替えない。
       const height = editing && viewport.scale === 1 && lost > 100 ? Math.ceil(lost) : 0;
-      setKeyboard({ inset: height, field: editing ? field : null });
+      const target = editing ? field : null;
+      setKeyboard((previous) =>
+        previous.inset === height && previous.field === target
+          ? previous
+          : { inset: height, field: target },
+      );
     }
     viewport.addEventListener('resize', sync);
     document.addEventListener('focusin', sync);

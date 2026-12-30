@@ -865,6 +865,19 @@ test('キーボードで表示領域が縮むと入力欄と増減ボタンを�
   expect(await field.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(60);
   await page.getByRole('button', { name: '+2.5kg', exact: true }).tap();
   await expect(field).toHaveValue('2.5');
+  await resize(340);
+  const reps = setField(page, 'バーベルベンチプレス')(1, '回数');
+  await reps.evaluate((el) => (el as HTMLInputElement).focus({ preventScroll: true }));
+  await expect.poll(() => reps.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(0);
+  await resize(280);
+  await expect(nav).toBeHidden();
+  await expect
+    .poll(() =>
+      page
+        .getByRole('group', { name: '回数を調整' })
+        .evaluate((el) => el.getBoundingClientRect().bottom),
+    )
+    .toBeLessThanOrEqual(280);
   await resize(740);
   await expect(nav).toBeVisible();
 });
