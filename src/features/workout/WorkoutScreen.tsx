@@ -38,6 +38,7 @@ import {
   type State,
   setCount,
   setLabels,
+  totalSetCount,
   type Workout,
 } from '../../models/model';
 import { startRest, updateSet } from '../../models/setUpdates';
@@ -72,7 +73,7 @@ export const WorkoutScreen = ({
   setTab: (tab: 'history') => void;
 }) => {
   const previousRecord = useMemo(() => createPreviousLookup(state.history), [state.history]);
-  const total = active.exercises.reduce((count, e) => count + e.sets.length, 0);
+  const total = totalSetCount(active.exercises);
   const completed = setCount(active);
   const [editingNote, setEditingNote] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);

@@ -27,6 +27,7 @@ import {
   setForCompletion,
   startExercises,
   summarizeHistory,
+  totalSetCount,
   validSet,
   volume,
   type Workout,
@@ -177,7 +178,7 @@ describe('ワークアウトの集計', () => {
     expect(pendingSetCount(pending)).toBe(4);
   });
 
-  it('ウォームアップは完了数だけに含め、未完了セットは両方から除く', () => {
+  it('総数は全セットを含み、完了数は未完了を、総重量はさらにウォームアップを除く', () => {
     const base = workout([
       completed({ warmup: true }),
       completed({ weight: '12.5', reps: '4' }),
@@ -187,12 +188,14 @@ describe('ワークアウトの集計', () => {
       ...base,
       exercises: [...base.exercises, { ...newExercise('Row', 0), sets: [completed()] }],
     };
+    expect(totalSetCount(record.exercises)).toBe(4);
     expect(setCount(record)).toBe(3);
     expect(volume(record)).toBe(370);
   });
 
-  it('種目がなければ完了数も総重量もゼロになる', () => {
+  it('種目がなければ総数・完了数・総重量がゼロになる', () => {
     const empty = { ...workout([]), exercises: [] };
+    expect(totalSetCount(empty.exercises)).toBe(0);
     expect(setCount(empty)).toBe(0);
     expect(volume(empty)).toBe(0);
   });

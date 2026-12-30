@@ -11,6 +11,7 @@ import {
   type State,
   setCount,
   summarizeHistory,
+  totalSetCount,
   type Workout,
 } from '../../models/model';
 
@@ -68,7 +69,7 @@ export const HomeScreen = ({
               {recommendation ? (
                 <>
                   {recommendation.routine.exercises.length} 種目 ·{' '}
-                  {recommendation.routine.exercises.reduce((n, e) => n + e.sets.length, 0)}
+                  {totalSetCount(recommendation.routine.exercises)}
                   セット
                 </>
               ) : (
@@ -241,7 +242,7 @@ const RoutineCard = ({ r, begin }: { r: Routine; begin: (r: Routine) => void }) 
           <Typography variant="caption" color="text.secondary">
             {r.exercises.length}
             {' 種目 · '}
-            {r.exercises.reduce((n, e) => n + e.sets.length, 0)}セット
+            {totalSetCount(r.exercises)}セット
           </Typography>
         </Box>
         <Button variant="outlined" startIcon={<PlayArrow />} onClick={() => begin(r)}>
