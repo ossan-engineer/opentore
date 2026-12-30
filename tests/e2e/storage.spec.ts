@@ -1,5 +1,19 @@
+import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
-import { firstButton } from './actions';
+import { downloadBackup, firstButton } from './actions';
+
+const exportBackup = async (page: Page) => {
+  const file = await downloadBackup(page);
+  expect(file.suggestedFilename()).toMatch(/^opentore-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  return readFile(await file.path(), 'utf8');
+};
+
+const selectBackup = (page: Page, json: string) =>
+  page.locator('input[type=file]').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(json),
+  });
 
 test('休憩タイマーのオフを保持し、バックアップから復元して再びオンにできる', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
@@ -14,20 +28,12 @@ test('休憩タイマーのオフを保持し、バックアップから復元�
   const enabled = page.getByRole('switch', { name: '休憩タイマーを使う' });
   await enabled.uncheck();
   await expect(enabled).not.toBeChecked();
-  const download = page.waitForEvent('download');
-  await button('バックアップを書き出す').click();
-  const file = await download;
-  expect(file.suggestedFilename()).toMatch(/^opentore-backup-\d{4}-\d{2}-\d{2}\.json$/);
-  const stream = await file.createReadStream();
-  const chunks: Buffer[] = [];
-  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
-  const backup = Buffer.concat(chunks);
-  expect(JSON.parse(backup.toString()).settings.restEnabled).toBe(false);
-  expect(JSON.parse(backup.toString()).session.rest).toBeNull();
+  const backup = await exportBackup(page);
+  const { settings, session } = JSON.parse(backup);
+  expect(settings.restEnabled).toBe(false);
+  expect(session.rest).toBeNull();
   await enabled.check();
-  await page
-    .locator('input[type=file]')
-    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: backup });
+  await selectBackup(page, backup);
   await button('復元する').click();
   await expect(enabled).not.toBeChecked();
   await page.reload();
@@ -99,11 +105,7 @@ test('空の旧DBを初期化し、旧JSONの進行中記録とタイマーを�
   await seed(page, null);
   await expect(page.getByRole('button', { name: '開始', exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: '設定', exact: true }).click();
-  await page.locator('input[type=file]').setInputFiles({
-    name: 'old.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(legacy)),
-  });
+  await selectBackup(page, JSON.stringify(legacy));
   await page.getByRole('button', { name: '復元する', exact: true }).click();
   await expect(page.getByText('復元しました')).toBeVisible();
   await page.reload();
@@ -160,13 +162,6 @@ test('重複IDで移行に失敗しても旧スキーマと元の行を保持す
   );
   expect(result).toEqual([10, ['snapshots'], invalid]);
 });
-const exportBackup = async (page: Page) => {
-  const pending = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'バックアップを書き出す' }).click();
-  const { readFile } = await import('node:fs/promises');
-  return readFile(await (await pending).path(), 'utf8');
-};
-
 const failWrite = async (page: Page, store: 'session' | 'settings') => {
   await page.evaluate((name) => {
     const put = IDBObjectStore.prototype.put;
@@ -190,11 +185,7 @@ test('復元時に設定の保存が失敗したら履歴・進行中の記録�
     restSeconds: 45,
     restEnabled: false,
   };
-  await page.locator('input[type=file]').setInputFiles({
-    name: 'replacement.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(replacement)),
-  });
+  await selectBackup(page, JSON.stringify(replacement));
   await button('復元する').click();
   await expect(page.getByText(/データの保存に失敗/)).toBeVisible();
   await page.reload();
@@ -252,7 +243,6 @@ test('旧DBから書き出した現行JSONを復元し、不正な復元後も�
   await seed(page, legacy);
   const weight = page.getByRole('textbox', { name: 'Row セット1 重量' });
   const settings = page.getByRole('button', { name: '設定', exact: true });
-  const file = page.locator('input[type=file]');
   await expect(weight).toHaveValue('42');
   await settings.click();
   const original = await exportBackup(page);
@@ -261,21 +251,13 @@ test('旧DBから書き出した現行JSONを復元し、不正な復元後も�
   await weight.fill('77');
   await settings.click();
   expect(JSON.parse(await exportBackup(page)).workouts[0].exercises[0].sets[0].weight).toBe('77');
-  await file.setInputFiles({
-    name: 'backup.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(original),
-  });
+  await selectBackup(page, original);
   await page.getByRole('button', { name: '復元する', exact: true }).click();
   await expect(page.getByText('復元しました')).toBeVisible();
   await page.reload();
   await expect(weight).toHaveValue('42');
   await settings.click();
-  await file.setInputFiles({
-    name: 'broken.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from('{"version":2}'),
-  });
+  await selectBackup(page, '{"version":2}');
   await expect(page.getByText('有効なOpenToreのバックアップではありません')).toBeVisible();
   await page.reload();
   await expect(weight).toHaveValue('42');
@@ -377,11 +359,7 @@ test('順不同の履歴を復元し、最新回を削除すると次の前回�
   await button('記録を再開').click();
   await expect(field).toHaveAttribute('placeholder', '20');
   await button('設定').click();
-  await page.locator('input[type=file]').setInputFiles({
-    name: 'history.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(original)),
-  });
+  await selectBackup(page, JSON.stringify(original));
   await button('復元する').click();
   await expect(page.getByText('復元しました')).toBeVisible();
   await page.reload();
