@@ -160,6 +160,9 @@ export function pendingSetCount(workout: Workout) {
   );
 }
 
+export const totalSetCount = (exercises: readonly Exercise[]) =>
+  exercises.reduce((count, exercise) => count + exercise.sets.length, 0);
+
 export const setCount = (w: Workout) =>
   w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
 export const volume = (w: Workout) =>
