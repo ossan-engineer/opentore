@@ -310,11 +310,11 @@ export const WorkoutScreen = ({
           )}
         </WorkoutClock>
         {active.exercises.map((e, i) => {
-          const prior = previousRecord(e.exerciseId);
-          const prev = matchPreviousSets(e.sets, prior.sets);
-          const done = e.sets.filter((set) => set.done).length;
           const closed = collapsed.includes(e.id);
-          const next = nextIncompleteExercise(active.exercises, i);
+          const prior = closed ? undefined : previousRecord(e.exerciseId);
+          const prev = prior && matchPreviousSets(e.sets, prior.sets);
+          const next = closed ? undefined : nextIncompleteExercise(active.exercises, i);
+          const done = e.sets.filter((set) => set.done).length;
           const labels = setLabels(e.sets);
           const removeSet = (index: number) => {
             const entry = e.sets[index];
@@ -424,7 +424,7 @@ export const WorkoutScreen = ({
                 {heading}
                 {!closed && (
                   <>
-                    {prior.note && (
+                    {prior?.note && (
                       <Box sx={{ mb: 1, bgcolor: 'action.hover', p: 1, borderRadius: 1 }}>
                         <Typography variant="caption" color="text.secondary">
                           前回メモ
@@ -475,7 +475,7 @@ export const WorkoutScreen = ({
                         exerciseName={e.name}
                         entry={entry}
                         label={labels[index]}
-                        previous={prev[index]}
+                        previous={prev?.[index]}
                         last={e.sets[index - 1]}
                         current={currentSet === entry.id}
                         adjustKey={focused?.id === entry.id ? focused.key : null}

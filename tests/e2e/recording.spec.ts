@@ -54,7 +54,11 @@ test('前回メモは明示的にコピーしたときだけ入力する', async
   await expect(note).toBeFocused();
   await note.fill('胸を張る');
   await button('バーベルベンチプレスを折りたたむ').tap();
+  await expect(page.getByText('肩を下げる')).toBeHidden();
   await button('バーベルベンチプレスを開く').tap();
+  await expect(page.getByText('肩を下げる')).toBeVisible();
+  await expect(field(1, '重量')).toHaveAttribute('placeholder', '50');
+  await expect(field(1, '回数')).toHaveAttribute('placeholder', '8');
   await expect(note).toHaveValue('胸を張る');
 });
 test('自重の重量欄を案内し、0kgで完了した懸垂を保持する', async ({ page: p }) => {
