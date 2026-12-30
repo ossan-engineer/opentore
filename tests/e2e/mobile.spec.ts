@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { firstButton, setField, tapFirstButton } from './actions';
+import { firstButton, setField, tapFirstButton, touchActions } from './actions';
 
 const waitForCards = (page: Page) =>
   page.locator('[data-exercise] > *').evaluateAll(async (cards) => {
@@ -345,24 +345,24 @@ test('ルーティンの種目をドラッグして移動し、キャンセル�
       const { x, y, width, height } = el.getBoundingClientRect();
       return { x: x + width / 2, y: y + height / 2 };
     });
-  const session = await page.context().newCDPSession(page);
+  const touch = await touchActions(page);
   await names.nth(1).fill('編集途中の種目');
   const start = await center(fly);
   const end = await center(bench);
-  for (const type of ['touchCancel', 'touchEnd'] as const) {
+  for (const type of ['cancel', 'end'] as const) {
     await waitForCards(page);
-    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+    await touch.start(start);
     await expect(page.locator('[data-drag-position]')).toBeVisible();
-    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [end] });
+    await touch.move(end);
     await expect(names).toHaveCount(0);
     await expect(page.getByRole('combobox')).toHaveCount(0);
     await expect(page.locator('[data-drag-heading]')).toHaveText([bench, '編集途中の種目', fly]);
     await expect(handle(fly)).toHaveCSS('touch-action', 'none');
     await expect(page.locator('[data-drag-position="1"]')).toBeVisible();
     await waitForCards(page);
-    if (type === 'touchCancel') await page.screenshot({ path: 'test-results/routine-drag.png' });
-    await session.send('Input.dispatchTouchEvent', { type, touchPoints: [] });
-    await expect(names.first()).toHaveValue(type === 'touchCancel' ? bench : fly);
+    if (type === 'cancel') await page.screenshot({ path: 'test-results/routine-drag.png' });
+    await touch[type]();
+    await expect(names.first()).toHaveValue(type === 'cancel' ? bench : fly);
   }
   await page.getByRole('button', { name: '保存', exact: true }).click();
   await expect(page.getByText('ルーティンを保存しました')).toBeVisible();
@@ -417,19 +417,16 @@ test('種目名のタップや長押し前のスワイプでは並べ替えず�
     const rect = el.getBoundingClientRect();
     return { x: rect.left + 20, y: rect.top + 12 };
   });
-  const session = await page.context().newCDPSession(page);
-  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+  const touch = await touchActions(page);
+  await touch.start(start);
   await expect(lifted).toHaveCount(0);
   for (const dy of [30, 70]) {
-    await session.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [{ x: start.x, y: start.y - dy }],
-    });
+    await touch.move({ x: start.x, y: start.y - dy });
   }
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await page.waitForTimeout(450);
   await expect(lifted).toHaveCount(0);
-  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await touch.end();
   await expect(first).toHaveText('バーベルベンチプレス');
 });
 
@@ -492,16 +489,13 @@ test('トレーニングの種目を画面外へドラッグしても入力と�
     const rect = el.getBoundingClientRect();
     return { x: rect.left + 40, y: rect.top + 20 };
   });
-  const session = await page.context().newCDPSession(page);
-  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+  const touch = await touchActions(page);
+  await touch.start(start);
   await expect(page.locator('[data-drag-position]')).toBeVisible();
-  await session.send('Input.dispatchTouchEvent', {
-    type: 'touchMove',
-    touchPoints: [{ x: 120, y: 685 }],
-  });
+  await touch.move({ x: 120, y: 685 });
   await expect(page.locator('[data-drag-position="3"]')).toBeVisible();
   await expect(page.getByText('離して更新')).toBeHidden();
-  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await touch.end();
   await expect(titles.last()).toHaveText(bench);
   await expect(titles.last()).toBeInViewport({ ratio: 1 });
   await expect(button(`${fly}を開く`)).toBeVisible();
@@ -565,32 +559,24 @@ test('画面上端で十分に引いて離したときだけ更新し、進行�
   });
   await weight.fill('47');
   await weight.blur();
-  const session = await page.context().newCDPSession(page);
+  const touch = await touchActions(page);
   const pull = async (distance: number) => {
-    await session.send('Input.dispatchTouchEvent', {
-      type: 'touchStart',
-      touchPoints: [{ x: 50, y: 36 }],
-    });
-    await session.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [{ x: 50, y: 36 + distance }],
-    });
+    await touch.start({ x: 50, y: 36 });
+    await touch.move({ x: 50, y: 36 + distance });
   };
-  const release = () =>
-    session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await pull(60);
   await expect(page.getByText('下に引いて更新')).toBeVisible();
-  await release();
+  await touch.end();
   await expect(page.getByText('下に引いて更新')).toBeHidden();
   await pull(130);
   await expect(page.getByText('離して更新')).toBeVisible();
-  await session.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+  await touch.cancel();
   await expect(page.getByText('離して更新')).toBeHidden();
   await pull(130);
   await expect(page.getByText('離して更新')).toBeVisible();
   await Promise.all([
     page.waitForEvent('framenavigated', (frame) => frame === page.mainFrame()),
-    release(),
+    touch.end(),
   ]);
   await expect(weight).toHaveValue('47');
 });
@@ -696,7 +682,7 @@ test('セットを左スワイプで削除し、完了状態を復元できる',
   await field(3, '重量').fill('60');
   await button('セット2 完了').tap();
   await expect(button('セット2 完了解除')).toBeVisible();
-  const session = await page.context().newCDPSession(page);
+  const touch = await touchActions(page);
   const swipe = async (dx: number, dy = 0, finish: 'release' | 'return' | 'cancel' = 'release') => {
     const input = field(2, 'RIR');
     await input.evaluate((element) =>
@@ -707,20 +693,14 @@ test('セットを左スワイプで削除し、完了状態を復元できる',
       const { x, y, width, height } = element.getBoundingClientRect();
       return { x: x + width / 2, y: y + height / 2 };
     });
-    const move = (x: number, y: number) =>
-      session.send('Input.dispatchTouchEvent', {
-        type: 'touchMove',
-        touchPoints: [{ x: start.x + x, y: start.y + y }],
-      });
-    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+    const move = (x: number, y: number) => touch.move({ x: start.x + x, y: start.y + y });
+    await touch.start(start);
     // 1フレームで終点へ飛ばさず、指で行を引く途中の移動も送る。
     for (let step = 1; step <= 6; step++) await move((dx * step) / 6, (dy * step) / 6);
     if (dx === -110 && !dy) await expect(page.getByText('削除', { exact: true })).toBeVisible();
     if (finish === 'return') await move(-10, 0);
-    await session.send('Input.dispatchTouchEvent', {
-      type: finish === 'cancel' ? 'touchCancel' : 'touchEnd',
-      touchPoints: [],
-    });
+    if (finish === 'cancel') await touch.cancel();
+    else await touch.end();
   };
   await swipe(-40);
   await swipe(95);

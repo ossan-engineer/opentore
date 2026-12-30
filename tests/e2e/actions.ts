@@ -13,3 +13,18 @@ export const downloadBackup = async (page: Page) => {
   await page.getByRole('button', { name: 'バックアップを書き出す' }).click();
   return pending;
 };
+
+type TouchPoint = { x: number; y: number };
+
+export const touchActions = async (page: Page) => {
+  const session = await page.context().newCDPSession(page);
+  return {
+    start: (point: TouchPoint) =>
+      session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] }),
+    move: (point: TouchPoint) =>
+      session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] }),
+    end: () => session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+    cancel: () =>
+      session.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }),
+  };
+};
