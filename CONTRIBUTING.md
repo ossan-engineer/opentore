@@ -37,7 +37,7 @@ pnpm verify
 
 ## GitHub Actions での確認
 
-[CI](.github/workflows/ci.yml) は PR の作成・更新・再オープンと main への push で実行します。文書のみでも品質チェックは必要です。マージ前には[配信判定](docs/deployment.md#配信の判定)を確認し、対象の変更は Preview でも検証してください。同じ PR に追加で push すると、前の CI はキャンセルされます。
+[CI](.github/workflows/ci.yml) は PR の作成・更新・再オープンと main への push で実行します。文書・テストのみで配信を省略する場合も品質チェックは必要です。マージ前には[配信判定](docs/deployment.md#配信の判定)を確認し、対象の変更は Preview でも検証してください。同じ PR に追加で push すると、前の CI はキャンセルされます。
 
 PR の Checks から「品質チェック」を開き、最初に失敗したステップを確認してください。CI では最初に Python の単体テストと[リリース条件](docs/release.md#自動公開)の検証を行います。続いて依存関係の導入、配信判定のテスト、Biome、型チェック、単体テスト、ビルド、Chromium での E2E の順に実行します。失敗時には生成済みの Vitest の JUnit XML、Playwright の HTML レポート、テスト結果を実行ページの Artifacts に7日間保存します。テスト開始前に失敗した場合はログを確認してください。
 

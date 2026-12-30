@@ -4,27 +4,23 @@
 
 Vercel の New Project で GitHub の `ossan-engineer/opentore` をインポートします。GitHub App のアクセス対象はこのリポジトリだけで足ります。既存のプロジェクトがある場合は同じものを使用します。
 
-| 設定              | 値                                      |
-| ----------------- | --------------------------------------- |
-| Root Directory    | リポジトリのルート                      |
-| Production Branch | main                                    |
-| Node.js           | 24.x                                    |
-| Framework Preset  | Vite                                    |
-| Install Command   | corepack pnpm install --frozen-lockfile |
-| Build Command     | corepack pnpm build                     |
-| Output Directory  | dist                                    |
+Root Directory はリポジトリのルートにします。GitHub の既定ブランチ、PR の取り込み先、Vercel の Production Branch はすべて `main` にします。Node.js は [.node-version](../.node-version) と同じメジャーバージョンを選びます。Git 連携の再設定時にも確認してください。
 
-GitHub の既定ブランチ、PR の取り込み先、Vercel の Production Branch はすべて `main` です。Git 連携の再設定時にも確認してください。
-
-ビルド設定は [vercel.json](../vercel.json) で管理します。Corepack が package.json の packageManager を参照します。本番は [opentore.vercel.app](https://opentore.vercel.app/) です。
+フレームワーク、インストールとビルドのコマンド、出力先は [vercel.json](../vercel.json) で管理します。Corepack は [package.json](../package.json) の `packageManager` を参照します。本番は [opentore.vercel.app](https://opentore.vercel.app/) です。
 
 ## 配信の判定
 
 Git 連携はソース取得に使い、`vercel.json` の `git.deploymentEnabled` を false にして二重配信を防ぎます。[Vercel 配信](../.github/workflows/deploy.yml) が同一リポジトリの main 宛て PR と main への push で動きます。PR は共通祖先から先端まで、main は push 前後の差分を調べます。
 
-[判定](../scripts/docs-only.mjs)でルート直下と `docs/` 以下の Markdown（`.md`）だけが変わった場合は、認証とデプロイを省略します。削除も対象で、改名は移動元と移動先を確認します。`public/` のファイル、コード、設定を含む場合と空の差分は配信します。比較に失敗した場合はジョブも失敗します。
+[判定スクリプト](../scripts/skip-deployment.mjs)は、変更が1件以上あり、すべて次の範囲に収まるときに配信用の認証とデプロイを省略します。文書とテストが混在しても同じです。
 
-文書だけでも PR と main の品質チェックを確認します。各実行の概要に対象 SHA と「文書のみ true」があり、配信判定が成功し、認証と配信のステップが省略されたことを確認してください。新しい URL は発行されず、本番は直近に配信された SHA のままです。
+- ルート直下と `docs/` 以下の Markdown（`.md`）
+- `tests/e2e/` 以下のファイル（操作ヘルパーを含む）
+- `src/` 以下で名前が `.test.ts` で終わる単体テスト
+
+削除も判定対象です。改名は移動元と移動先の両方を調べます。アプリ本体、`public/`、依存関係、ワークフロー、設定などが含まれる場合と空の差分は配信します。比較に失敗した場合はジョブも失敗します。
+
+配信を省略しても、PR と main の[品質チェック](../CONTRIBUTING.md#github-actions-での確認)はビルドと E2E まで実行します。各実行の概要に対象 SHA と「配信省略 true」があり、配信判定が成功し、認証と配信のステップが省略されたことを確認してください。新しい URL は発行されず、本番は直近に配信された SHA のままです。
 
 ## 配信の権限
 
@@ -50,7 +46,7 @@ Vercel でもセルフホストでも `pnpm build` を最後まで実行し、�
 
 ## レビューと公開
 
-以下は配信対象の変更に適用します。文書のみの場合は[配信の判定](#配信の判定)を参照してください。
+以下は配信対象の変更に適用します。配信を省略する場合は[配信の判定](#配信の判定)を参照してください。
 
 1. 配信対象の PR は「Vercel 配信」の実行概要で PR 先端の SHA と Preview URL を確認し、リンクを開きます。
 2. スマートフォンで架空のセットを入力し、再読み込みして記録が残ること、設定から開いたソースと LICENSE の SHA が配信コミットと一致することを確認します。

@@ -44,18 +44,18 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == pull_request_target ]]; then
             BASE=$(git merge-base "$BASE" "$HEAD_SHA")
           fi
-          docs=$(node scripts/docs-only.mjs "$BASE" "$HEAD_SHA")
-          echo "docs=$docs" >> "$GITHUB_OUTPUT"
-          echo "文書のみ $docs ($HEAD_SHA)" >> "$GITHUB_STEP_SUMMARY"
+          skip=$(node scripts/skip-deployment.mjs "$BASE" "$HEAD_SHA")
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+          echo "配信省略 $skip ($HEAD_SHA)" >> "$GITHUB_STEP_SUMMARY"
       - name: 配信用の短期トークンを取得
-        if: steps.changes.outputs.docs == 'false'
+        if: steps.changes.outputs.skip == 'false'
         uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a
         with:
           team: team_8wbwevcrF1sC9AKyBPuGBzxp
           audience: https://github.com/ossan-engineer/opentore/deploy
           policy: pol_c3c7dc23-615d-49ab-a6b4-0a5b9a397920
       - name: 対象コミットを配信
-        if: steps.changes.outputs.docs == 'false'
+        if: steps.changes.outputs.skip == 'false'
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           SOURCE_REF: ${{ github.head_ref || 'main' }}
