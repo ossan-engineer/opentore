@@ -33,13 +33,14 @@ import { WorkoutScreen } from './features/workout/WorkoutScreen';
 import { type Routine, type State, startExercises, uid, type Workout } from './models/model';
 import { lightTheme } from './theme';
 
-type Tab = 'home' | 'routines' | 'history' | 'settings';
 const tabs = [
   { key: 'home', label: 'ホーム', Icon: HomeRounded },
   { key: 'routines', label: 'ルーティン', Icon: ViewListOutlined },
   { key: 'history', label: '履歴', Icon: History },
   { key: 'settings', label: '設定', Icon: SettingsOutlined },
 ] as const;
+type Tab = (typeof tabs)[number]['key'];
+
 const App = () => {
   const keyboardInset = useKeyboardInset();
   const [state, setState] = useState<State | null>(null);
@@ -153,7 +154,7 @@ const App = () => {
   useLayoutEffect(() => {
     if (recording) window.scrollTo(0, workoutScroll.current);
   }, [recording]);
-  const title = { home: 'ホーム', routines: 'ルーティン', history: '履歴', settings: '設定' }[tab];
+  const title = tabs.find(({ key }) => key === tab)?.label;
   return (
     <ThemeProvider theme={lightTheme}>
       <CssBaseline enableColorScheme />
