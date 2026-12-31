@@ -46,6 +46,7 @@ import {
 import { startRest, updateSet } from '../../models/setUpdates';
 import type { Confirmation, UpdateState } from '../types';
 import { type CorrectionError, SetRow, setHeadings } from './SetRow';
+import { type FinishSummary, WorkoutMetrics } from './WorkoutSavedDialog';
 import { ElapsedTime, RestTimer, WorkoutClock } from './WorkoutTimers';
 
 const labelStyle = {
@@ -64,6 +65,7 @@ export const WorkoutScreen = ({
   setConfirm,
   setToast,
   setTab,
+  onSaved,
 }: {
   state: State;
   active: Workout;
@@ -72,6 +74,7 @@ export const WorkoutScreen = ({
   update: UpdateState;
   setConfirm: (confirmation: Confirmation) => void;
   setToast: (message: string) => void;
+  onSaved: (summary: FinishSummary) => void;
   setTab: (tab: 'history') => void;
 }) => {
   const previousRecord = useMemo(() => createPreviousLookup(state.history), [state.history]);
@@ -141,39 +144,13 @@ export const WorkoutScreen = ({
       setToast('セットを1つ以上完了してください');
       return;
     }
-    const { record, pending, elapsedSeconds, completedSets, totalWeight } = summary;
-    const metrics = [
-      ['経過時間', clock(elapsedSeconds)],
-      ['完了セット', `${completedSets}セット`],
-      ['総重量', `${totalWeight.toLocaleString('ja-JP')} kg`],
-    ];
+    const { record, pending } = summary;
     setConfirm({
       title: 'トレーニングの終了',
       body: (
         <Stack gap={2}>
           <Typography variant="body2">完了分を履歴に保存します。</Typography>
-          <Box
-            component="dl"
-            sx={{ m: 0, bgcolor: 'background.default', borderRadius: 2, px: 2, py: 1 }}
-          >
-            {metrics.map(([label, value]) => (
-              <Stack
-                key={label}
-                direction="row"
-                alignItems="center"
-                justifyContent="space-between"
-                gap={1}
-                sx={{ py: 0.75 }}
-              >
-                <Typography component="dt" variant="body2" color="text.secondary">
-                  {label}
-                </Typography>
-                <Typography component="dd" className="mono" sx={{ fontWeight: 700 }}>
-                  {value}
-                </Typography>
-              </Stack>
-            ))}
-          </Box>
+          <WorkoutMetrics summary={summary} />
           {pending > 0 && (
             <Typography
               role="alert"
@@ -195,7 +172,7 @@ export const WorkoutScreen = ({
       action: () => {
         update(
           (s) => finishWorkout(s, record),
-          () => setToast('トレーニングを保存しました'),
+          () => onSaved(summary),
         );
         setTab('history');
       },

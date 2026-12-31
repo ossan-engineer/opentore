@@ -250,6 +250,7 @@ test('終了時にsessionの書き込みが失敗したら進行中の記録も�
   await page.getByRole('button', { name: '終了', exact: true }).click();
   await page.getByRole('button', { name: '保存して終了', exact: true }).click();
   await expect(page.getByText(/データの保存に失敗/)).toBeVisible();
+  await expect(page.getByText('トレーニングを保存しました')).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('button', { name: 'タイマー停止' })).toBeVisible();
   await page.getByRole('button', { name: '設定', exact: true }).click();

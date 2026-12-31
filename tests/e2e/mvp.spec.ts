@@ -48,33 +48,7 @@ test('routine, training, timer, persistence, prior sets', async ({ page }) => {
   await page.reload();
   await page.getByRole('button', { name: '履歴', exact: true }).click();
   await expect(page.getByRole('heading', { name: '履歴', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '履歴をすべて書き出す' }).click();
-  const txtDownload = page.waitForEvent('download');
-  await page.getByRole('menuitem', { name: '.txt' }).click();
-  const txt = await txtDownload;
-  expect(txt.suggestedFilename()).toMatch(/^opentore-history-\d{4}-\d{2}-\d{2}\.txt$/);
-  expect(await readFile(await txt.path(), 'utf8')).toContain('80 kg × 12 回（RIR 1）');
   await page.getByRole('button', { name: '胸の詳細' }).click();
-  await page.getByRole('button', { name: 'この記録を書き出す' }).click();
-  const mdDownload = page.waitForEvent('download');
-  await page.getByRole('menuitem', { name: '.md' }).click();
-  const md = await mdDownload;
-  expect(md.suggestedFilename()).toMatch(/^opentore-history-\d{4}-\d{2}-\d{2}\.md$/);
-  const markdown = await readFile(await md.path(), 'utf8');
-  expect(markdown).toContain('### バーベルベンチプレス');
-  await page.evaluate(() => {
-    Object.defineProperty(navigator, 'clipboard', {
-      value: {
-        writeText: async (text: string) => {
-          document.body.dataset.copied = text;
-        },
-      },
-    });
-  });
-  await page.getByRole('button', { name: 'この記録を書き出す' }).click();
-  await page.getByRole('menuitem', { name: 'Markdown でコピー' }).click();
-  await expect(page.getByText('コピーしました')).toBeVisible();
-  expect(await page.locator('body').getAttribute('data-copied')).toBe(markdown);
   await expect(page.getByText('80 kg × 12')).toBeVisible();
   await page.getByRole('button', { name: '閉じる', exact: true }).click();
   await page.getByRole('button', { name: 'ホーム', exact: true }).click();
@@ -356,6 +330,7 @@ test('完了したセットを訂正しても休憩と完了状態を維持し�
   await button('終了').click();
   await button('保存して終了').click();
   await page.getByText('トレーニングを保存しました').waitFor();
+  await button('閉じる').click();
   await button('胸の詳細').click();
   await expect(page.getByText('72.5 kg × 7')).toBeVisible();
   await expect(page.getByText('RIR 1')).toBeVisible();
@@ -382,6 +357,7 @@ test('ウォームアップを除いて番号を振り、履歴にも反映す�
   }
   await button('終了').click();
   await button('保存して終了').click();
+  await button('閉じる').click();
   await button('胸の詳細').click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText('40 kg × 8').locator('..')).toContainText('W');
@@ -395,6 +371,7 @@ test('前回のWを通常セットに流用せず、区分ごとに前回値を�
   const finish = async () => {
     await button('終了').click();
     await button('保存して終了').click();
+    await button('閉じる').click();
     await expect(page.getByRole('heading', { name: '履歴' })).toBeVisible();
     await button('ホーム').click();
   };
@@ -439,6 +416,7 @@ test('前回のRIRを初期入力し、削除した空欄・明示した0・初�
     await button('終了').click();
     await button('保存して終了').click();
     await expect(page.getByText('トレーニングを保存しました')).toBeVisible();
+    await button('閉じる').click();
   };
 
   await button('開始').click();
@@ -520,7 +498,12 @@ test('終了前に保存対象を確認し、入力に戻ってから完了分�
   await expect(dialog).toContainText('580 kg');
   await page.clock.setFixedTime(new Date('2026-01-01T00:01:25Z'));
   await tap('保存して終了');
-  await expect(page.getByText('トレーニングを保存しました')).toBeVisible();
+  await expect(dialog).toHaveAccessibleName('トレーニングを保存しました');
+  await expect(dialog).toContainText('胸');
+  await expect(dialog).toContainText('01:15');
+  await expect(dialog).toContainText('2セット');
+  await expect(dialog).toContainText('580 kg');
+  await tap('閉じる');
   await page.reload();
   await tap('履歴');
   await expect(page.getByText(/2 セット · 01:15/)).toBeVisible();
@@ -549,4 +532,78 @@ test('部分一致の候補と新規登録を区別し、同名の登録を防�
   await input.fill('片手懸垂');
   await expect(page.getByRole('button', { name: /新規登録/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /片手懸垂.*編集中/ })).toBeVisible();
+});
+
+test('保存後のコピーを再試行し、履歴詳細と一括出力の Markdown を照合する', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    let fail = true;
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (text: string) => {
+          if (fail) {
+            fail = false;
+            throw new Error('コピー失敗');
+          }
+          document.body.dataset.copied = text;
+        },
+      },
+    });
+  });
+  const tap = tapFirstButton(page);
+  const field = setField(page, 'バーベルベンチプレス');
+  const dialog = page.getByRole('dialog');
+  for (const weight of ['50', '70']) {
+    await tap('開始');
+    await field(1, '重量').fill(weight);
+    await field(1, '回数').fill('8');
+    await tap('セット1 完了');
+    await field(2, '重量').fill('65');
+    await field(2, '回数').fill('5');
+    await tap('終了');
+    await tap('保存して終了');
+    await expect(dialog).toHaveAccessibleName('トレーニングを保存しました');
+    if (weight === '50') {
+      await tap('閉じる');
+      await tap('ホーム');
+    }
+  }
+  await expect(dialog.getByRole('button', { name: 'Markdown でコピー' })).toBeInViewport();
+  await page.screenshot({ path: 'test-results/saved.png', animations: 'disabled', scale: 'css' });
+  await tap('Markdown でコピー');
+  await expect(dialog.getByRole('status')).toContainText('コピーできませんでした');
+  await tap('Markdown でコピー');
+  await expect(dialog.getByRole('status')).toHaveText('コピーしました');
+  const body = page.locator('body');
+  const saved = await body.getAttribute('data-copied');
+  expect(saved).toContain('### バーベルベンチプレス');
+  expect(saved).toContain('70 kg × 8 回');
+  expect(saved).not.toContain('50 kg');
+  expect(saved).not.toContain('65 kg');
+  await tap('閉じる');
+  await expect(page.getByRole('button', { name: '胸の詳細' })).toHaveCount(2);
+  const exportMarkdown = async (label: string) => {
+    await tap(label);
+    const items = page.getByRole('menuitem');
+    await expect(items).toHaveText(['Markdown でコピー', 'ファイル保存（.md）']);
+    const download = page.waitForEvent('download');
+    await items.last().click();
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/^opentore-history-\d{4}-\d{2}-\d{2}\.md$/);
+    const markdown = await readFile(await file.path(), 'utf8');
+    await page.evaluate(() => {
+      delete document.body.dataset.copied;
+    });
+    await tap(label);
+    await items.first().click();
+    await expect(page.getByText('コピーしました').first()).toBeVisible();
+    expect(await body.getAttribute('data-copied')).toBe(markdown);
+    return markdown;
+  };
+  const all = await exportMarkdown('履歴をすべて書き出す');
+  expect(all).toContain('50 kg × 8 回');
+  expect(all).toContain(saved);
+  expect(all.match(/^## /gm)).toHaveLength(2);
+  await tap('胸の詳細');
+  expect(await exportMarkdown('この記録を書き出す')).toBe(saved);
 });
