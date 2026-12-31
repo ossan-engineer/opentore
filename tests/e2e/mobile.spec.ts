@@ -858,6 +858,31 @@ test('キーボードで表示領域が縮むと入力欄と増減ボタンを�
         .evaluate((el) => el.getBoundingClientRect().bottom),
     )
     .toBeLessThanOrEqual(280);
+
+  // 入力欄を画面外へスクロールした後、表示領域が変わっても元の行に戻さない。
+  const touch = await touchActions(page);
+  const ended = page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        document.addEventListener('scrollend', () => resolve(), { once: true }),
+      ),
+  );
+  await touch.start({ x: 6, y: 270 });
+  await touch.move({ x: 6, y: 150 });
+  await touch.move({ x: 6, y: 30 });
+  await touch.cancel();
+  await ended;
+  await expect.poll(() => reps.evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThan(0);
+  const position = await page.evaluate(() => window.scrollY);
+  await resize(300);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  await expect(reps).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(position);
   await resize(740);
   await expect(nav).toBeVisible();
 });
