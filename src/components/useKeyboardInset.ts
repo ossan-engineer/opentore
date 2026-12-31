@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 export function useKeyboardInset() {
+  const manualScroll = useRef(false);
   const [{ inset, field }, setKeyboard] = useState<{ inset: number; field: Element | null }>({
     inset: 0,
     field: null,
@@ -23,12 +24,24 @@ export function useKeyboardInset() {
           : { inset: height, field: target },
       );
     }
+    // 手動でスクロールした後は、次の入力欄に移るまで表示位置を利用者に任せる。
+    const onScrollGesture = () => {
+      manualScroll.current = true;
+    };
+    const onFocus = () => {
+      manualScroll.current = false;
+      sync();
+    };
+    document.addEventListener('touchmove', onScrollGesture, { passive: true });
+    document.addEventListener('wheel', onScrollGesture, { passive: true });
     viewport.addEventListener('resize', sync);
-    document.addEventListener('focusin', sync);
+    document.addEventListener('focusin', onFocus);
     document.addEventListener('focusout', sync);
     return () => {
+      document.removeEventListener('touchmove', onScrollGesture);
+      document.removeEventListener('wheel', onScrollGesture);
       viewport.removeEventListener('resize', sync);
-      document.removeEventListener('focusin', sync);
+      document.removeEventListener('focusin', onFocus);
       document.removeEventListener('focusout', sync);
     };
   }, []);
@@ -37,7 +50,7 @@ export function useKeyboardInset() {
     const viewport = window.visualViewport;
     if (!viewport || !inset || !field || field.closest('[role="dialog"]')) return;
     const frame = requestAnimationFrame(() => {
-      if (field !== document.activeElement) return;
+      if (manualScroll.current || field !== document.activeElement) return;
       const rect = field.getBoundingClientRect();
       const adjust = field
         .closest('[data-set]')
