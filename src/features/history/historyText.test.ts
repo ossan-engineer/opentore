@@ -20,19 +20,19 @@ const workout: Workout = {
   ],
 };
 
-test('テキストは記録順とメモを保ち、ウォームアップと通常セット、RIR の空欄と 0 を区別する', () => {
-  const text = historyText([workout, { ...workout, name: '脚', finishedAt: undefined }], 'txt');
-  expect(text.startsWith('胸 [軽め]')).toBe(true);
+test('Markdown は記録順とメモを保ち、ウォームアップと通常セット、RIR の空欄と 0 を区別する', () => {
+  const text = historyText([workout, { ...workout, name: '脚', finishedAt: undefined }]);
+  expect(text.startsWith('## 胸 ')).toBe(true);
   expect(text).toContain('2026');
   expect(text).toContain('所要時間 15:00');
-  expect(text).toContain('メモ：ゆっくり\nメモ：# 注意 *肩*');
+  expect(text).toContain('> ゆっくり\n> \\# 注意 \\*肩\\*');
   expect(text).toContain('ウォームアップ W1：52.5 kg × 8 回（RIR —）');
   expect(text).toContain('セット 1：52.5 kg × 8 回（RIR 0）');
   expect(text.indexOf('脚')).toBeGreaterThan(text.indexOf('プレス'));
 });
 
 test('Markdown の見出しと引用内では入力した記号をエスケープする', () => {
-  const text = historyText([workout], 'md');
+  const text = historyText([workout]);
   expect(text).toContain('## 胸 \\[軽め\\]');
   expect(text).toContain('### プレス');
   expect(text).toContain('> ゆっくり\n> \\# 注意 \\*肩\\*');

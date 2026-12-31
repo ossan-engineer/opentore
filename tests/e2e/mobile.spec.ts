@@ -218,7 +218,7 @@ test('次のおすすめから開始でき、一覧の先頭3件も残る', asyn
     .getByRole('textbox', { name: /セット1 回数$/ })
     .first()
     .fill('8');
-  for (const n of ['セット1 完了', '終了', '保存して終了', 'ホーム']) await tap(n);
+  for (const n of ['セット1 完了', '終了', '保存して終了', '閉じる', 'ホーム']) await tap(n);
   await expect(page.getByText('次のおすすめ')).toBeVisible();
   const routines = page.getByRole('region', { name: 'ルーティンから開始' });
   await expect(routines.getByRole('button', { name: '開始', exact: true })).toHaveCount(3);
@@ -246,7 +246,8 @@ test('一覧順と違う胸から腕への繰り返しを再読み込み後も�
       .getByRole('textbox', { name: /セット1 回数$/ })
       .first()
       .fill('8');
-    for (const name of ['セット1 完了', '終了', '保存して終了', 'ホーム']) await tap(name);
+    for (const name of ['セット1 完了', '終了', '保存して終了', '閉じる', 'ホーム'])
+      await tap(name);
   }
   await page.reload();
   await expect(page.getByText('「胸」の次によく行っています')).toBeVisible();
@@ -293,6 +294,7 @@ test('ルーティンを先頭・末尾に並べ替えても進行中の記録�
   await expect(fields.first()).toHaveValue('70');
   await tap('終了');
   await tap('保存して終了');
+  await tap('閉じる');
   await tap('胸の詳細');
   await expect(page.getByRole('dialog')).toHaveText(/バーベルベンチプレス[\s\S]*ケーブルフライ/);
   await tap('閉じる');
@@ -899,7 +901,7 @@ test('今週の実施日を表示し、別タブから記録を再開できる',
   await tap('記録を再開');
   await expect(weight).toHaveValue('40');
   await page.getByRole('textbox', { name: 'バーベルベンチプレス セット1 回数' }).fill('6');
-  for (const name of ['セット1 完了', '終了', '保存して終了', 'ホーム']) await tap(name);
+  for (const name of ['セット1 完了', '終了', '保存して終了', '閉じる', 'ホーム']) await tap(name);
   const today = page.getByRole('listitem', { name: '水曜日 1回' });
   await expect(today).toHaveAttribute('aria-current', 'date');
   await expect(page.getByText('次のおすすめ').locator('..')).toContainText('4 種目 · 12セット');
@@ -952,6 +954,7 @@ test('明暗設定を切り替えてもセット入力、増減、履歴とナ�
   await btn('終了').tap();
   await expect(page.getByRole('dialog')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await btn('保存して終了').tap();
+  await btn('閉じる').tap();
   await btn('胸の詳細').tap();
   await expect(page.getByRole('dialog')).toContainText('42.5 kg × 8');
 });

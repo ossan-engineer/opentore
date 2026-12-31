@@ -43,7 +43,7 @@ test('前回メモは明示的にコピーしたときだけ入力する', async
   await note.fill('肩を下げる');
   await field(1, '重量').fill('50');
   await field(1, '回数').fill('8');
-  for (const n of ['セット1 完了', '終了', '保存して終了', 'ホーム', '開始'])
+  for (const n of ['セット1 完了', '終了', '保存して終了', '閉じる', 'ホーム', '開始'])
     await button(n).click();
   await expect(page.getByText('肩を下げる')).toBeVisible();
   await expect(note).toHaveCount(0);
@@ -87,6 +87,7 @@ test('自重の重量欄を案内し、0kgで完了した懸垂を保持する',
   await expect(reps).toHaveValue('8');
   await tap('終了');
   await tap('保存して終了');
+  await tap('閉じる');
   await p
     .getByRole('button', { name: /の詳細$/ })
     .first()
@@ -143,6 +144,7 @@ test('直前のコピーと前回値での完了は入力値と休憩状態を�
   await expect(page.getByLabel('タイマー停止')).toBeVisible();
   await tap('終了');
   await tap('保存して終了');
+  await tap('閉じる');
   await tap('ホーム');
   await tap('開始');
   await expect(page.getByText('前回をコピー')).toHaveCount(0);

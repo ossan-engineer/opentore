@@ -29,6 +29,7 @@ import { HomeScreen } from './features/home/HomeScreen';
 import { RoutinesScreen } from './features/routines/RoutinesScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import type { Confirmation } from './features/types';
+import { type FinishSummary, WorkoutSavedDialog } from './features/workout/WorkoutSavedDialog';
 import { WorkoutScreen } from './features/workout/WorkoutScreen';
 import {
   isRestEnabled,
@@ -56,6 +57,7 @@ const App = () => {
   const [tab, setTab] = useState<Tab>('home');
   const [toast, setToast] = useState('');
   const [error, setError] = useState('');
+  const [saved, setSaved] = useState<FinishSummary | null>(null);
   const [detail, setDetail] = useState<Workout | null>(null);
   const [confirm, setConfirm] = useState<Confirmation | null>(null);
   const latest = useRef<State | null>(null);
@@ -267,6 +269,7 @@ const App = () => {
         )}
         {state && tab === 'home' && active && (
           <WorkoutScreen
+            onSaved={setSaved}
             state={state}
             active={active}
             collapsed={collapsed}
@@ -353,6 +356,7 @@ const App = () => {
         setConfirm={setConfirm}
         update={update}
       />
+      {saved && <WorkoutSavedDialog summary={saved} onClose={() => setSaved(null)} />}
       <Dialog open={!!confirm} onClose={() => setConfirm(null)}>
         <DialogTitle>{confirm?.title}</DialogTitle>
         <DialogContent>{confirm?.body}</DialogContent>
