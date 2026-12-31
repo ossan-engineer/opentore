@@ -24,7 +24,11 @@ test('Markdown は記録順とメモを保ち、ウォームアップと通常�
   const text = historyText([workout, { ...workout, name: '脚', finishedAt: undefined }]);
   expect(text.startsWith('## 胸 ')).toBe(true);
   expect(text).toContain('2026');
-  expect(text).toContain('所要時間 15:00');
+  expect(text).toContain(
+    '- 所要時間：15:00\n- 完了セット数：2セット\n- 総レップ数：16回\n- 総重量：840 kg',
+  );
+  expect(text).toContain('所要時間：—');
+  expect(text.match(/総重量：840 kg/g)).toHaveLength(2);
   expect(text).toContain('> ゆっくり\n> \\# 注意 \\*肩\\*');
   expect(text).toContain('ウォームアップ W1：52.5 kg × 8 回（RIR —）');
   expect(text).toContain('セット 1：52.5 kg × 8 回（RIR 0）');

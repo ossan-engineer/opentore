@@ -44,9 +44,10 @@ import {
   type Workout,
 } from '../../models/model';
 import { startRest, updateSet } from '../../models/setUpdates';
+import { WorkoutMetrics } from '../history/WorkoutSummary';
 import type { Confirmation, UpdateState } from '../types';
 import { type CorrectionError, SetRow, setHeadings } from './SetRow';
-import { type FinishSummary, WorkoutMetrics } from './WorkoutSavedDialog';
+import type { FinishSummary } from './WorkoutSavedDialog';
 import { ElapsedTime, RestTimer, WorkoutClock } from './WorkoutTimers';
 
 const labelStyle = {

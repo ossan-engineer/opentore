@@ -167,15 +167,27 @@ export const totalSetCount = (exercises: readonly Exercise[]) =>
 
 export const setCount = (w: Workout) =>
   w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
-export const volume = (w: Workout) =>
-  w.exercises.reduce(
-    (n, e) =>
-      n +
-      e.sets
-        .filter((s) => s.done && !s.warmup)
-        .reduce((v, s) => v + Number(s.weight) * Number(s.reps), 0),
-    0,
-  );
+export const workoutTotals = (workout: Workout) => {
+  let completedSets = 0;
+  let totalReps = 0;
+  let totalWeight = 0;
+  for (const exercise of workout.exercises) {
+    for (const set of exercise.sets) {
+      if (!set.done) continue;
+      const reps = Number(set.reps);
+      completedSets += 1;
+      totalReps += reps;
+      totalWeight += Number(set.weight) * reps;
+    }
+  }
+  return {
+    elapsedSeconds:
+      workout.finishedAt == null ? null : (workout.finishedAt - workout.startedAt) / 1000,
+    completedSets,
+    totalReps,
+    totalWeight,
+  };
+};
 
 // 確認画面に表示した時刻と内容をそのまま履歴に保存する。
 export const prepareWorkoutFinish = (active: Workout, finishedAt: number) => {
@@ -188,9 +200,7 @@ export const prepareWorkoutFinish = (active: Workout, finishedAt: number) => {
   return {
     record,
     pending: pendingSetCount(active),
-    elapsedSeconds: (finishedAt - active.startedAt) / 1000,
-    completedSets: setCount(record),
-    totalWeight: volume(record),
+    ...workoutTotals(record),
   };
 };
 
@@ -448,8 +458,9 @@ export const summarizeHistory = (history: readonly Workout[], now: number) => {
     if (expiry <= now) continue;
     nextChange = Math.min(nextChange, expiry);
     sessions++;
-    sets += setCount(workout);
-    weight += volume(workout);
+    const totals = workoutTotals(workout);
+    sets += totals.completedSets;
+    weight += totals.totalWeight;
   }
   return { recent, sessions, sets, weight, nextChange };
 };

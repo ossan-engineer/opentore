@@ -1,5 +1,4 @@
 import {
-  Box,
   Button,
   Dialog,
   DialogActions,
@@ -8,10 +7,11 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { dateLabel, setLabels, type Workout } from '../../models/model';
+import { dateLabel, type Workout, workoutTotals } from '../../models/model';
 import type { Confirmation, UpdateState } from '../types';
 
 import { HistoryExport } from './HistoryExport';
+import { WorkoutExercises, WorkoutMetrics } from './WorkoutSummary';
 
 export const WorkoutDetail = ({
   detail,
@@ -37,38 +37,8 @@ export const WorkoutDetail = ({
           <DialogContent>
             <Stack gap={2}>
               <HistoryExport workouts={[detail]} label="この記録を書き出す" />
-              {detail.exercises.map((e) => {
-                const labels = setLabels(e.sets);
-                return (
-                  <Box key={e.id}>
-                    <Typography fontWeight={800}>{e.name}</Typography>
-                    {e.note && (
-                      <Typography variant="caption" color="text.secondary">
-                        {e.note}
-                      </Typography>
-                    )}
-                    {e.sets.map((s, i) => (
-                      <Stack
-                        key={s.id}
-                        direction="row"
-                        gap={1}
-                        alignItems="center"
-                        sx={{ py: 0.75, borderBottom: 1, borderColor: 'divider' }}
-                      >
-                        <Typography variant="caption" sx={{ width: 28 }}>
-                          {s.warmup ? 'W' : labels[i]}
-                        </Typography>
-                        <Typography sx={{ flex: 1, fontWeight: 700 }}>
-                          {s.weight} kg × {s.reps}
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary">
-                          RIR {s.rir || '—'}
-                        </Typography>
-                      </Stack>
-                    ))}
-                  </Box>
-                );
-              })}
+              <WorkoutMetrics summary={workoutTotals(detail)} />
+              <WorkoutExercises workout={detail} />
             </Stack>
           </DialogContent>
           <DialogActions>

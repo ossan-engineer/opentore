@@ -30,8 +30,8 @@ import {
   summarizeHistory,
   totalSetCount,
   validSet,
-  volume,
   type Workout,
+  workoutTotals,
 } from './model';
 
 function completed(overrides: Partial<SetEntry> = {}): SetEntry {
@@ -185,7 +185,7 @@ describe('ワークアウトの集計', () => {
     expect(pendingSetCount(pending)).toBe(4);
   });
 
-  it('総数は全セットを含み、完了数は未完了を、総重量はさらにウォームアップを除く', () => {
+  it('完了セット数・総レップ数・総重量はウォームアップを含み、未完了を除く', () => {
     const base = workout([
       completed({ warmup: true }),
       completed({ weight: '12.5', reps: '4' }),
@@ -197,14 +197,27 @@ describe('ワークアウトの集計', () => {
     };
     expect(totalSetCount(record.exercises)).toBe(4);
     expect(setCount(record)).toBe(3);
-    expect(volume(record)).toBe(370);
+    expect(workoutTotals(record)).toMatchObject({
+      completedSets: 3,
+      totalReps: 20,
+      totalWeight: 690,
+    });
+  });
+
+  it('自重はセット数とレップ数に含め、加重した分だけ総重量に加える', () => {
+    const record = workout([completed({ weight: '0' }), completed({ weight: '10' })]);
+    expect(workoutTotals(record)).toMatchObject({
+      completedSets: 2,
+      totalReps: 16,
+      totalWeight: 80,
+    });
   });
 
   it('種目がなければ総数・完了数・総重量がゼロになる', () => {
     const empty = { ...workout([]), exercises: [] };
     expect(totalSetCount(empty.exercises)).toBe(0);
     expect(setCount(empty)).toBe(0);
-    expect(volume(empty)).toBe(0);
+    expect(workoutTotals(empty)).toMatchObject({ completedSets: 0, totalReps: 0, totalWeight: 0 });
   });
 
   it('開始時は新しいIDで複製し、種目と区分に対応する前回RIRを補完する', () => {
@@ -275,7 +288,8 @@ describe('トレーニングの終了', () => {
       pending: 1,
       elapsedSeconds: 75,
       completedSets: 2,
-      totalWeight: 320,
+      totalReps: 16,
+      totalWeight: 640,
     });
     expect(active.exercises).toHaveLength(2);
     expect(active.exercises[0].sets).toHaveLength(3);
@@ -350,14 +364,14 @@ describe('前回記録', () => {
     expect(matchPreviousSets([w, newSet()], [first])).toEqual([undefined, first]);
   });
 
-  it('直近が W のみなら通常セットに古い記録を補わず、総重量もゼロになる', () => {
+  it('直近が W のみなら通常セットに古い記録を補わず、W の重量を集計する', () => {
     const warmup = completed({ warmup: true });
     const latest = workout([warmup], 3000);
     const prior = createPreviousLookup([workout([completed()], 2000), latest])(
       'barbell-bench-press',
     ).sets;
     expect(matchPreviousSets([newSet()], prior)).toEqual([undefined]);
-    expect(volume(latest)).toBe(0);
+    expect(workoutTotals(latest).totalWeight).toBe(320);
   });
 
   it('履歴の順序を変えず、対象種目が完了した最新回のセットを表示順で返す', () => {
@@ -575,7 +589,7 @@ it('直近7日間は終了日時を優先し、現在と旧記録を含めて未
   ];
   const summary = summarizeHistory(history, now);
   expect(summary.recent).toBe(latest);
-  expect(summary).toMatchObject({ sessions: 2, sets: 3, weight: 640, nextChange: now + 1 });
+  expect(summary).toMatchObject({ sessions: 2, sets: 3, weight: 960, nextChange: now + 1 });
   expect(summarizeHistory(history, now + 1).sessions).toBe(1);
   expect(summarizeHistory(history, now + 500).recent).toBe(history[2]);
 });
