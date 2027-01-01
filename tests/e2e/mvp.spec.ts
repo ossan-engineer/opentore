@@ -396,7 +396,8 @@ test('前回のWを通常セットに流用せず、区分ごとに前回値を�
   await field(1, '回数').fill('10');
   await button('セット1 完了').click();
   await finish();
-  await expect(page.getByText(/^0\.7\s*t$/)).toBeVisible();
+  // 2回のウォームアップ（各400 kg）と通常セット（700 kg）を合計する。
+  await expect(page.getByText(/^1\.5\s*t$/)).toBeVisible();
 
   await button('開始').click();
   await expect(field(1, '重量')).toHaveAttribute('placeholder', '70');
@@ -474,6 +475,9 @@ test('終了前に保存対象を確認し、入力に戻ってから完了分�
   await expect(page.getByText('セットを1つ以上完了してください')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await tap('セット1 ウォームアップ切替');
+  await tap('バーベルベンチプレスのメモを追加');
+  await page.getByRole('textbox', { name: 'バーベルベンチプレスのメモ' }).fill('肩を下げる');
+  await field(1, 'RIR').fill('0');
   for (const [i, weight] of ['40', '72.5'].entries()) {
     await field(i === 0 ? 'W1' : 1, '重量').fill(weight);
     await field(i === 0 ? 'W1' : 1, '回数').fill('8');
@@ -484,7 +488,7 @@ test('終了前に保存対象を確認し、入力に戻ってから完了分�
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('01:15');
   await expect(dialog).toContainText('2セット');
-  await expect(dialog).toContainText('580 kg');
+  await expect(dialog).toContainText('900 kg');
   await expect(dialog.getByRole('alert')).toHaveCount(0);
   await tap('記録に戻る');
   await field(2, '重量').fill('60');
@@ -495,19 +499,46 @@ test('終了前に保存対象を確認し、入力に戻ってから完了分�
   await expect(field(2, '重量')).toHaveValue('60');
   await expect(field(2, '回数')).toHaveValue('5');
   await tap('トレーニングを終了');
-  await expect(dialog).toContainText('580 kg');
+  await expect(dialog).toContainText('900 kg');
   await page.clock.setFixedTime(new Date('2026-01-01T00:01:25Z'));
   await tap('保存して終了');
   await expect(dialog).toHaveAccessibleName('トレーニングを保存しました');
   await expect(dialog).toContainText('胸');
   await expect(dialog).toContainText('01:15');
   await expect(dialog).toContainText('2セット');
-  await expect(dialog).toContainText('580 kg');
+  await expect(dialog).toContainText('900 kg');
+  await expect(dialog).toContainText('16回');
+  await page.setViewportSize({ width: 320, height: 568 });
+  const toggle = dialog.getByRole('button', { name: 'トレーニング詳細' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(dialog.getByText('肩を下げる')).toBeHidden();
+  await toggle.tap();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(dialog.getByText('肩を下げる')).toBeVisible();
+  await expect(dialog.getByText('40 kg × 8回').locator('..')).toContainText('W1');
+  const last = dialog.getByText('72.5 kg × 8回');
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport();
+  await expect(last.locator('..')).toContainText('RIR 0');
+  await expect(dialog).not.toContainText('60 kg × 5');
+  for (const name of ['Markdown でコピー', '閉じる']) {
+    await expect(dialog.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  }
+  await page.screenshot({
+    path: 'test-results/expanded.png',
+    animations: 'disabled',
+    scale: 'css',
+  });
+  await toggle.tap();
+  await expect(dialog.getByText('肩を下げる')).toBeHidden();
   await tap('閉じる');
   await page.reload();
   await tap('履歴');
   await expect(page.getByText(/2 セット · 01:15/)).toBeVisible();
   await tap('胸の詳細');
+  await expect(dialog).toContainText('900 kg');
+  await expect(dialog).toContainText('16回');
+  await expect(dialog).toContainText('肩を下げる');
   await expect(dialog).toContainText('40 kg × 8');
   await expect(dialog).toContainText('72.5 kg × 8');
   await expect(dialog).not.toContainText('60 kg × 5');
@@ -578,6 +609,7 @@ test('保存後のコピーを再試行し、履歴詳細と一括出力の Mark
   const saved = await body.getAttribute('data-copied');
   expect(saved).toContain('### バーベルベンチプレス');
   expect(saved).toContain('70 kg × 8 回');
+  expect(saved).toContain('- 完了セット数：1セット\n- 総レップ数：8回\n- 総重量：560 kg');
   expect(saved).not.toContain('50 kg');
   expect(saved).not.toContain('65 kg');
   await tap('閉じる');

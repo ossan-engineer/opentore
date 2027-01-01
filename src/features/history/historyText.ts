@@ -1,4 +1,5 @@
-import { clock, type Exercise, setLabels, type Workout } from '../../models/model';
+import { type Exercise, setLabels, type Workout, workoutTotals } from '../../models/model';
+import { metricRows } from './metricRows';
 
 const timestamp = new Intl.DateTimeFormat('ja-JP', {
   dateStyle: 'medium',
@@ -19,14 +20,13 @@ export function historyText(workouts: readonly Workout[]) {
     return [`### ${literal(exercise.name)}`, '', ...notes, ...sets, ''];
   };
   const lines = workouts.flatMap((workout) => {
-    const end = workout.finishedAt ?? workout.startedAt;
     return [
       `## ${literal(workout.name)}`,
       '',
       timestamp.format(workout.startedAt) +
-        (workout.finishedAt == null
-          ? ''
-          : ` ～ ${timestamp.format(end)}（所要時間 ${clock((end - workout.startedAt) / 1000)}）`),
+        (workout.finishedAt == null ? '' : ` ～ ${timestamp.format(workout.finishedAt)}`),
+      '',
+      ...metricRows(workoutTotals(workout)).map(([label, value]) => `- ${label}：${value}`),
       '',
       ...workout.exercises.flatMap(exerciseLines),
     ];
