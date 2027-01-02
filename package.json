@@ -4,7 +4,7 @@
   "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@11.29.1",
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "verify:quick": "pnpm check && pnpm typecheck && pnpm test",
     "verify": "pnpm verify:quick && pnpm build && pnpm test:e2e",
